@@ -33,6 +33,7 @@ package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base;
 import java.util.Objects;
 import java.util.Set;
 
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.CurrentIsrInfo;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptTranslationMode;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive.CPrimitives;
@@ -92,6 +93,9 @@ public final class TranslationSettings {
 	private final boolean mFixedAddressesForInitialization;
 	private final boolean mAssumeHeapAllocationAlwaysSucceeds;
 	private final InterruptTranslationMode mInterruptTranslationMode;
+
+	// TODO: Remove this as soon as Parser form C-File works
+	private final CurrentIsrInfo mCurrentIsrInfo;
 
 	public TranslationSettings(final IPreferenceProvider ups) {
 		mCheckSignedIntegerBounds =
@@ -155,6 +159,7 @@ public final class TranslationSettings {
 		mAssumeHeapAllocationAlwaysSucceeds = ups.getBoolean(CACSLPreferenceInitializer.LABEL_HEAP_ALLOC_SUCCEEDS);
 		mInterruptTranslationMode = ups.getEnum(CACSLPreferenceInitializer.LABEL_INTERRUPT_TRANSLATION_MODE,
 				InterruptTranslationMode.class);
+		mCurrentIsrInfo = ups.getEnum(CACSLPreferenceInitializer.LABEL_CURRENT_ISR_INFO, CurrentIsrInfo.class);
 	}
 
 	private TranslationSettings(final CheckMode divisionByZeroOfIntegerTypes,
@@ -172,7 +177,8 @@ public final class TranslationSettings {
 			final boolean adaptMemoryStructureResolutionOnPointerCasts, final int stringOverapproximationThreshold,
 			final UndefinedFunctionBehaviour undefinedFunctionBehaviour, final boolean enforceIfForConditional,
 			final MemoryAddressing memoryAddressingPreference, final boolean fixedAddressesForInitialization,
-			final boolean assumeHeapAllocationAlwaysSucceeds, final InterruptTranslationMode interruptTranslationMode) {
+			final boolean assumeHeapAllocationAlwaysSucceeds, final InterruptTranslationMode interruptTranslationMode,
+			final CurrentIsrInfo currentIsrInfo) {
 		mDivisionByZeroOfIntegerTypes = divisionByZeroOfIntegerTypes;
 		mDivisionByZeroOfFloatingTypes = divisionByZeroOfFloatingTypes;
 		mBitvectorTranslation = bitvectorTranslation;
@@ -206,6 +212,7 @@ public final class TranslationSettings {
 		mFixedAddressesForInitialization = fixedAddressesForInitialization;
 		mAssumeHeapAllocationAlwaysSucceeds = assumeHeapAllocationAlwaysSucceeds;
 		mInterruptTranslationMode = interruptTranslationMode;
+		mCurrentIsrInfo = currentIsrInfo;
 	}
 
 	public PointerIntegerConversion getPointerIntegerCastMode() {
@@ -352,6 +359,10 @@ public final class TranslationSettings {
 		return mInterruptTranslationMode;
 	}
 
+	public CurrentIsrInfo currentIsrInfo() {
+		return mCurrentIsrInfo;
+	}
+
 	public TranslationSettings setMemoryStructurePreference(final MemoryStructure memoryStructure) {
 		return new TranslationSettings(mDivisionByZeroOfIntegerTypes, mDivisionByZeroOfFloatingTypes,
 				mBitvectorTranslation, mOverapproximateFloatingPointOperations, mBitpreciseBitfields, mInRange,
@@ -362,7 +373,8 @@ public final class TranslationSettings {
 				mCheckDataRaces, mUseConstantArrays, mUseStoreChains, mEnableFesetround, mInitialRoundingMode,
 				mAdaptMemoryStructureResolutionOnPointerCasts, mStringOverapproximationThreshold,
 				mUndefinedFunctionBehaviour, mEnforceIfForConditional, mMemoryAddressing,
-				mFixedAddressesForInitialization, mAssumeHeapAllocationAlwaysSucceeds, mInterruptTranslationMode);
+				mFixedAddressesForInitialization, mAssumeHeapAllocationAlwaysSucceeds, mInterruptTranslationMode,
+				mCurrentIsrInfo);
 	}
 
 	/**
