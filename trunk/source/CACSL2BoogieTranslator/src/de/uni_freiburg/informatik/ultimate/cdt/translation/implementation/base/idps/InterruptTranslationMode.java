@@ -27,5 +27,5 @@
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps;
 
 public enum InterruptTranslationMode {
-	ONE_THREAD_PER_ISR, ALL_ISR_IN_ONE_THREAD, NONE
+	ONE_THREAD_PER_ISR, ALL_ISR_IN_ONE_THREAD, ONE_THREAD_PER_ISR_FORK_JOIN, NONE
 }
