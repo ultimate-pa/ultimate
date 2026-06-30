@@ -23,38 +23,38 @@
 
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result;
 
-import de.uni_freiburg.informatik.ultimate.model.acsl.ast.InterruptStatement;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.function.IInterruptFunction;
 
 /**
- * Holds an interrupt annotation.
+ * Holds an interrupt function.
  *
  * @author Manuel Bentele
  */
 public class InterruptResult extends Result {
 
 	/**
-	 * List of interrupt annotations.
+	 * Stores interrupt function.
 	 */
-	private final InterruptStatement[] mIntAnnot;
+	private final IInterruptFunction mInterruptFunc;
 
 	/**
-	 * Create new result with interrupt annotations.
+	 * Create new result with an interrupt function.
 	 *
-	 * @param intAnnot
-	 *            List of interrupt annotations.
+	 * @param interruptFunc
+	 *            Interrupt functions.
 	 */
-	public InterruptResult(final InterruptStatement[] intAnnot) {
+	public InterruptResult(final IInterruptFunction interruptFunc) {
 		super(null);
-		mIntAnnot = intAnnot;
+		mInterruptFunc = interruptFunc;
 	}
 
 	/**
-	 * Return the interrupt annotations.
+	 * Return the interrupt function.
 	 *
-	 * @return List of interrupt annotations.
+	 * @return Interrupt function.
 	 */
-	public InterruptStatement[] getInterruptAnnotation() {
-		return mIntAnnot;
+	public IInterruptFunction getInterruptFunction() {
+		return mInterruptFunc;
 	}
 
 }
