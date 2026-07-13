@@ -92,6 +92,7 @@ public final class TranslationSettings {
 	private final boolean mFixedAddressesForInitialization;
 	private final boolean mAssumeHeapAllocationAlwaysSucceeds;
 	private final InterruptTranslationMode mInterruptTranslationMode;
+	private final boolean mAnnotateInterrupts;
 
 	public TranslationSettings(final IPreferenceProvider ups) {
 		mCheckSignedIntegerBounds =
@@ -155,6 +156,7 @@ public final class TranslationSettings {
 		mAssumeHeapAllocationAlwaysSucceeds = ups.getBoolean(CACSLPreferenceInitializer.LABEL_HEAP_ALLOC_SUCCEEDS);
 		mInterruptTranslationMode = ups.getEnum(CACSLPreferenceInitializer.LABEL_INTERRUPT_TRANSLATION_MODE,
 				InterruptTranslationMode.class);
+		mAnnotateInterrupts = ups.getBoolean(CACSLPreferenceInitializer.LABEL_ADD_INTERRUPT_ANNOTATIONS);
 	}
 
 	private TranslationSettings(final CheckMode divisionByZeroOfIntegerTypes,
@@ -172,7 +174,8 @@ public final class TranslationSettings {
 			final boolean adaptMemoryStructureResolutionOnPointerCasts, final int stringOverapproximationThreshold,
 			final UndefinedFunctionBehaviour undefinedFunctionBehaviour, final boolean enforceIfForConditional,
 			final MemoryAddressing memoryAddressingPreference, final boolean fixedAddressesForInitialization,
-			final boolean assumeHeapAllocationAlwaysSucceeds, final InterruptTranslationMode interruptTranslationMode) {
+			final boolean assumeHeapAllocationAlwaysSucceeds, final InterruptTranslationMode interruptTranslationMode,
+			final boolean addInterruptAnnotations) {
 		mDivisionByZeroOfIntegerTypes = divisionByZeroOfIntegerTypes;
 		mDivisionByZeroOfFloatingTypes = divisionByZeroOfFloatingTypes;
 		mBitvectorTranslation = bitvectorTranslation;
@@ -206,6 +209,7 @@ public final class TranslationSettings {
 		mFixedAddressesForInitialization = fixedAddressesForInitialization;
 		mAssumeHeapAllocationAlwaysSucceeds = assumeHeapAllocationAlwaysSucceeds;
 		mInterruptTranslationMode = interruptTranslationMode;
+		mAnnotateInterrupts = addInterruptAnnotations;
 	}
 
 	public PointerIntegerConversion getPointerIntegerCastMode() {
@@ -352,6 +356,10 @@ public final class TranslationSettings {
 		return mInterruptTranslationMode;
 	}
 
+	public boolean annotateInterrupts() {
+		return mAnnotateInterrupts;
+	}
+
 	public TranslationSettings setMemoryStructurePreference(final MemoryStructure memoryStructure) {
 		return new TranslationSettings(mDivisionByZeroOfIntegerTypes, mDivisionByZeroOfFloatingTypes,
 				mBitvectorTranslation, mOverapproximateFloatingPointOperations, mBitpreciseBitfields, mInRange,
@@ -362,7 +370,8 @@ public final class TranslationSettings {
 				mCheckDataRaces, mUseConstantArrays, mUseStoreChains, mEnableFesetround, mInitialRoundingMode,
 				mAdaptMemoryStructureResolutionOnPointerCasts, mStringOverapproximationThreshold,
 				mUndefinedFunctionBehaviour, mEnforceIfForConditional, mMemoryAddressing,
-				mFixedAddressesForInitialization, mAssumeHeapAllocationAlwaysSucceeds, mInterruptTranslationMode);
+				mFixedAddressesForInitialization, mAssumeHeapAllocationAlwaysSucceeds, mInterruptTranslationMode,
+				mAnnotateInterrupts);
 	}
 
 	/**
