@@ -23,8 +23,8 @@
 
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Manages interrupt requests (IRQs).
@@ -33,41 +33,44 @@ import java.util.Set;
  */
 public class InterruptRequestHandler {
 
-	private final Set<InterruptRequest> mIrqs;
+	private final Map<Integer, InterruptRequest> mIrqs;
 
 	private int mIrqFreeNum;
 
 	public InterruptRequestHandler() {
-		mIrqs = new HashSet<>();
+		mIrqs = new HashMap<>();
 		mIrqFreeNum = 1;
 	}
 
 	public boolean register(final String name) {
-		final boolean registered = mIrqs.add(new InterruptRequest(name, mIrqFreeNum));
-		mIrqFreeNum = registered ? mIrqFreeNum + 1 : mIrqFreeNum;
-		return registered;
+		return register(name, mIrqFreeNum);
 	}
 
 	public boolean register(final String name, final int num) {
-		final boolean registered = mIrqs.add(new InterruptRequest(name, mIrqFreeNum));
-		mIrqFreeNum = registered ? mIrqFreeNum + 1 : mIrqFreeNum;
-		return registered;
-	}
+		final InterruptRequest irq = new InterruptRequest(name, mIrqFreeNum);
 
-	public boolean register(final InterruptRequest irq) {
-		return mIrqs.add(irq);
-	}
+		if (mIrqs.putIfAbsent(num, irq) == null) {
+			mIrqFreeNum += 1;
+			return true;
+		}
 
-	public boolean unregister(final InterruptRequest irq) {
-		return mIrqs.remove(irq);
+		throw new AssertionError("IRQ mapping contains already an registered IRQ with number " + num);
 	}
 
 	public InterruptRequest getIrq(final String name) {
-		return mIrqs.stream().filter(irq -> irq.getName().equals(name)).findFirst().orElse(null);
+		return mIrqs.values().stream().filter(irq -> irq.getName().equals(name)).findFirst().orElse(null);
 	}
 
 	public InterruptRequest getIrq(final int num) {
-		return mIrqs.stream().filter(irq -> irq.getNum() == num).findFirst().orElse(null);
+		return mIrqs.getOrDefault(num, null);
+	}
+
+	public boolean hasIrq(final String name) {
+		return (getIrq(name) != null) ? true : false;
+	}
+
+	public boolean hasIrq(final int num) {
+		return mIrqs.containsKey(num);
 	}
 
 }
