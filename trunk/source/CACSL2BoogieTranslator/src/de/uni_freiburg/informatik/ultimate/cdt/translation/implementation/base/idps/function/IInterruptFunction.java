@@ -24,7 +24,7 @@
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.function;
 
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Procedure;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.IInterruptReference;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.irq.reference.IInterruptReference;
 
 public interface IInterruptFunction<T extends IInterruptReference> {
 
@@ -32,7 +32,7 @@ public interface IInterruptFunction<T extends IInterruptReference> {
 
 	void setProcedure(Procedure proc);
 
-	T getInterruptReference();
+	T getIrqReference();
 
 	boolean isServiceFunction();
 
