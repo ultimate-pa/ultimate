@@ -59,6 +59,32 @@ public final class ConversionInstructionHandler {
 	}
 
 	/**
+	 * Constructs the local variable and the assignment for a ptrtoint instruction.
+	 *
+	 * Pointers are represented by their address as an integer, so the value is assigned unchanged.
+	 *
+	 * @param result
+	 *            The result to which the local variable and the assignment are added.
+	 * @param instructionType
+	 *            The value instruction context from the LLVM IR parse tree.
+	 * @param identifier
+	 *            The identifier of the local variable that receives the result.
+	 * @param location
+	 *            The location in the source code where this instruction is defined.
+	 */
+	public static void handlePtrToIntInst(final Result result,
+			final LLVMIRParser.ValueInstructionContext instructionType, final String identifier,
+			final LlvmirLocation location) {
+		result.addFuncLocalVar(constructVarDecFromString("int", identifier, location));
+		final LLVMIRParser.TypeValueContext valueContext = instructionType.ptrToIntInst().typeValue();
+		final VariableLHS varLhs = new VariableLHS(location, identifier);
+		final AssignmentStatement assignment = new AssignmentStatement(location, new LeftHandSide[] { varLhs },
+				new Expression[] { constructExpressionFromValue(valueContext.value(),
+						valueContext.firstClassType().concreteType(), location, false) });
+		result.addFuncBlock(assignment);
+	}
+
+	/**
 	 * Constructs the local variable and the assignment for an integer truncation (trunc instruction).
 	 *
 	 * A truncation to one bit is true if the value modulo 2 is 1. Otherwise the value is taken modulo 2^newBitLength.

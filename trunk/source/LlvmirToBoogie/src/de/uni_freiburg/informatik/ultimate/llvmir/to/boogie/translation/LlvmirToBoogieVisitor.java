@@ -48,6 +48,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.BitwiseInstructionHandler.handleXorInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.CallInstructionHandler.handleCallInstWithResult;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.CallInstructionHandler.handleCallInstWithoutResult;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handlePtrToIntInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleSExtInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleTruncInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleZExtInst;
@@ -157,8 +158,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		mDeclarations.add(constructRemainderFunction(mLocation));
 
 		ParseTree mainFunc = null;
-		
-		for (final ParseTree child: ctx.children) {
+
+		for (final ParseTree child : ctx.children) {
 			if (child.getChild(0) instanceof LLVMIRParser.FuncDeclContext) {
 				final LLVMIRParser.FuncDeclContext funcDecl = (LLVMIRParser.FuncDeclContext) child.getChild(0);
 				mOnlyDeclaredFunctions.add(funcDecl.funcHeader().GlobalIdent().getText());
@@ -392,7 +393,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		} else if (instructionType.allocaInst() != null) {
 			handleAllocaInst(result, instructionType, identifier, location);
 		} else if (instructionType.callInst() != null) {
-			handleCallInstWithResult(result, instructionType, identifier, location, mDeclarations, mOnlyDeclaredFunctions);
+			handleCallInstWithResult(result, instructionType, identifier, location, mDeclarations,
+					mOnlyDeclaredFunctions);
 		} else if (instructionType.selectInst() != null) {
 			handleSelectInst(result, instructionType, identifier, location);
 		} else if (instructionType.truncInst() != null) {
@@ -411,6 +413,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 			handleAShrInst(result, instructionType, identifier, location);
 		} else if (instructionType.lShrInst() != null) {
 			handleLShrInst(result, instructionType, identifier, location);
+		} else if (instructionType.ptrToIntInst() != null) {
+			handlePtrToIntInst(result, instructionType, identifier, location);
 		} else {
 			throw new AssertionError("The support for the given instruction is not implemented yet.");
 		}

@@ -149,6 +149,8 @@ public final class BoogieExpressionHelper {
 			return new BooleanLiteral(location, constantContext.boolConst().getText().equals("true"));
 		} else if (constantContext.undefConst() != null) {
 			return new IdentifierExpression(location, UNDEF_IDENTIFIER);
+		} else if (constantContext.nullConst() != null) {
+			return new IntegerLiteral(location, "0"); // null has adress 0
 		}
 		throw new AssertionError("Unsupported constant type: " + constantContext.getText());
 	}
