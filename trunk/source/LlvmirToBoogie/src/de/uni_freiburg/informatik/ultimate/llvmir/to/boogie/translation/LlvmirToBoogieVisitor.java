@@ -62,6 +62,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.TerminatorInstructionHandler.handleCondBrTerm;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.TerminatorInstructionHandler.handleRetTerm;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.TerminatorInstructionHandler.handleSwitchTerm;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.LABEL_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.UNDEF_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromConstant;
@@ -81,6 +82,7 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.AssignmentStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.HavocStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.IntegerLiteral;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Label;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.LeftHandSide;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.NamedAttribute;
@@ -186,6 +188,13 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		if (mainFunc != null) {
 			visit(mainFunc);
 		}
+        
+		// the next free address starts at 1, so no allocation returns null
+		final AssignmentStatement addressInit = new AssignmentStatement(mLocation,
+				new LeftHandSide[] { new VariableLHS(mLocation, ADDRESS_IDENTIFIER) },
+				new Expression[] { new IntegerLiteral(mLocation, "1") });
+		mGlobalVars.put(ADDRESS_IDENTIFIER, new Pair<>(constructVarDecFromString("int", ADDRESS_IDENTIFIER, mLocation), addressInit));
+		
 
 		constructInitialDeclarations(mDeclarations, mGlobalVars, mLocation, mLogger);
 		mResult = new Unit(mLocation, mDeclarations.toArray(Declaration[]::new));

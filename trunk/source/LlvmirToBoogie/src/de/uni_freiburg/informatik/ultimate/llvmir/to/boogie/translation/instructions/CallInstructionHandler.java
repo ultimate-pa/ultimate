@@ -26,6 +26,7 @@
  */
 package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions;
 
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructSpecFromIdentifier;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.getProcedureFromDeclarations;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.TypeDeclarationBuilder.bitLengthPairExists;
@@ -174,6 +175,8 @@ public final class CallInstructionHandler {
 			result.addFuncBlock(constructAssertFalse(location));
 		} else if (callIdentifier.equals("@printf")) {
 			result.addFuncBlock(constructHavocStatement(identifier, location));
+		} else if (callIdentifier.equals("@malloc")) {
+			addMallocStatements(result, callInst.args().arg(0), identifier, location);
 		} else if (NONDET_FUNCTIONS.contains(callIdentifier)) {
 			addNondetStatements(result, typeContext, callIdentifier, identifier, location);
 		} else if (callIdentifier.equals("@llvm.abs.i32")) {
@@ -469,5 +472,37 @@ public final class CallInstructionHandler {
 	private static AssumeStatement constructAssumeFalse(final LlvmirLocation location) {
 		final BooleanLiteral boolLit = new BooleanLiteral(location, false);
 		return new AssumeStatement(location, new NamedAttribute[] {}, boolLit);
+	}
+
+	/**
+	 * Adds the statements for a call of malloc. The variable receives the next free adress, which is then advanced by
+	 * the requested size.
+	 *
+	 * @param result
+	 *            The result to which the statements are added.
+	 * @param sizeArg
+	 *            The argument of the call that contains the requested size.
+	 * @param identifier
+	 *            The identifier of the variable that receives the result.
+	 * @param location
+	 *            The location in the source code where the instruction is defined.
+	 * @return The assume statement.
+	 */
+	private static void addMallocStatements(final Result result, final LLVMIRParser.ArgContext sizeArg,
+			final String identifier, final LlvmirLocation location) {
+		final AssignmentStatement resultAssignment =
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, identifier) },
+						new Expression[] { new IdentifierExpression(location, ADDRESS_IDENTIFIER) });
+		result.addFuncBlock(resultAssignment);
+
+		final Expression sizeExpr =
+				constructExpressionFromValue(sizeArg.value(), sizeArg.concreteType(), location, false);
+		final BinaryExpression newAddressExpr = new BinaryExpression(location, Operator.ARITHPLUS,
+				new IdentifierExpression(location, ADDRESS_IDENTIFIER), sizeExpr);
+		final AssignmentStatement addressAssignment =
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, ADDRESS_IDENTIFIER) },
+						new Expression[] { newAddressExpr });
+		result.addFuncBlock(addressAssignment);
+		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(ADDRESS_IDENTIFIER, location));
 	}
 }

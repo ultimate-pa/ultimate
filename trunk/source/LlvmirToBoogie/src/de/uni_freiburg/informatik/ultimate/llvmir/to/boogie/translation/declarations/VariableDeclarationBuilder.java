@@ -82,21 +82,26 @@ public final class VariableDeclarationBuilder {
 	 *            The location in the source code where this variable is declared.
 	 * @return A VariableDeclaration object representing the variable declaration.
 	 * @throws AssertionError
-	 *             if the type context is not supported or does not contain an intType.
+	 *             if the type context is not supported or is not a pointer or integer type.
 	 */
 	public static VariableDeclaration constructVarDecFromTypeContext(final ParserRuleContext typeContext,
 			final String identifier, final LlvmirLocation location) throws AssertionError {
 		final LLVMIRParser.IntTypeContext intType;
+		final boolean isPointer;
 
 		if (typeContext instanceof LLVMIRParser.ConcreteTypeContext) {
 			intType = ((LLVMIRParser.ConcreteTypeContext) typeContext).intType();
+			isPointer = ((LLVMIRParser.ConcreteTypeContext) typeContext).pointerType() != null;
 		} else if (typeContext instanceof LLVMIRParser.TypeContext) {
 			intType = ((LLVMIRParser.TypeContext) typeContext).intType();
+			isPointer = ((LLVMIRParser.TypeContext) typeContext).opaquePointerType() != null;
 		} else {
 			throw new AssertionError("Unsupported type context for variable declaration:");
 		}
 
-		if (intType == null) {
+		if (isPointer) {
+			return constructVarDecFromString("int", identifier, location);
+		} else if (intType == null) {
 			throw new AssertionError("Type context does not contain an intType:");
 		}
 
