@@ -65,8 +65,10 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.LABEL_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.UNDEF_IDENTIFIER;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructAddressIdentifier;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromConstant;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructLabelAssignment;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getTypeSize;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
 
 import java.util.ArrayList;
@@ -106,6 +108,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	private final String mFilename;
 	private LlvmirLocation mLocation;
 	private final Set<String> mOnlyDeclaredFunctions = new HashSet<>();
+	private int mNextGlobalAddress = 1;
 
 	private final ArrayList<Declaration> mDeclarations = new ArrayList<>();
 	private final HashMap<String, Pair<Declaration, Statement>> mGlobalVars = new HashMap<>();
@@ -188,13 +191,13 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		if (mainFunc != null) {
 			visit(mainFunc);
 		}
-        
-		// the next free address starts at 1, so no allocation returns null
+
+		// the next free address starts behind the global variable
 		final AssignmentStatement addressInit = new AssignmentStatement(mLocation,
 				new LeftHandSide[] { new VariableLHS(mLocation, ADDRESS_IDENTIFIER) },
-				new Expression[] { new IntegerLiteral(mLocation, "1") });
-		mGlobalVars.put(ADDRESS_IDENTIFIER, new Pair<>(constructVarDecFromString("int", ADDRESS_IDENTIFIER, mLocation), addressInit));
-		
+				new Expression[] { new IntegerLiteral(mLocation, String.valueOf(mNextGlobalAddress)) });
+		mGlobalVars.put(ADDRESS_IDENTIFIER,
+				new Pair<>(constructVarDecFromString("int", ADDRESS_IDENTIFIER, mLocation), addressInit));
 
 		constructInitialDeclarations(mDeclarations, mGlobalVars, mLocation, mLogger);
 		mResult = new Unit(mLocation, mDeclarations.toArray(Declaration[]::new));
@@ -326,7 +329,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	/**
 	 * Handles the visit event for a global variable definition in the LLVM IR parse tree.
 	 *
-	 * This method translates the global variable definition into a Boogie variable declaration and initializes it based
+	 * This method assigns the global variable an address directly behind the previous global variable. For integer
+	 * types, it translates the global variable definition into a Boogie variable declaration and initializes it based
 	 * on the type of the constant value.
 	 *
 	 * @param ctx
@@ -341,8 +345,16 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		final String identifier = unifyIdentifier(ctx.GlobalIdent().getText());
 		final LlvmirLocation location = constructLocation(ctx);
 
+		final String addressIdentifier = constructAddressIdentifier(identifier);
+		final AssignmentStatement addressAssignment =
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, addressIdentifier) },
+						new Expression[] { new IntegerLiteral(location, String.valueOf(mNextGlobalAddress)) });
+		mGlobalVars.put(addressIdentifier,
+				new Pair<>(constructVarDecFromString("int", addressIdentifier, location), addressAssignment));
+		mNextGlobalAddress += getTypeSize(type);
+
 		if (type.intType() == null) {
-			throw new AssertionError("The support for types other than integers is not implemented yet.");
+			return null;
 		}
 
 		final String typeString = type.intType().getText().equals("i1") ? "bool" : "int";
