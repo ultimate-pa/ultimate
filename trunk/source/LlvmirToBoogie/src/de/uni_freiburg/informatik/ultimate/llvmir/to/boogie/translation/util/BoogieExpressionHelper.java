@@ -57,6 +57,7 @@ public final class BoogieExpressionHelper {
 
 	public static final String LABEL_IDENTIFIER = "aux#label";
 	public static final String UNDEF_IDENTIFIER = "aux#undef";
+	public static final String ADDRESS_IDENTIFIER = "aux#nextFreeAddress";
 
 	private BoogieExpressionHelper() {
 		// utility class, not meant to be instantiated
