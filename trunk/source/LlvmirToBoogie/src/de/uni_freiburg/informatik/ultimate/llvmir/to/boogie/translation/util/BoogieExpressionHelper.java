@@ -152,6 +152,9 @@ public final class BoogieExpressionHelper {
 			return new IdentifierExpression(location, UNDEF_IDENTIFIER);
 		} else if (constantContext.nullConst() != null) {
 			return new IntegerLiteral(location, "0"); // null has adress 0
+		} else if (constantContext.GlobalIdent() != null) {
+			return new IdentifierExpression(location,
+					constructAddressIdentifier(constantContext.GlobalIdent().getText()));
 		}
 		throw new AssertionError("Unsupported constant type: " + constantContext.getText());
 	}
@@ -484,5 +487,35 @@ public final class BoogieExpressionHelper {
 			throw new AssertionError("The provided context is not enclosed in a basic block.");
 		}
 		return (LLVMIRParser.BasicBlockContext) current;
+	}
+
+	/**
+	 * Constructs the identifier of the auxiliary variable that holds the address of a global variable.
+	 * 
+	 * @param globalIdentifier
+	 *            THe identifier of the global variable.
+	 * @return The identifier of the auxiliary variable.
+	 */
+	public static String constructAddressIdentifier(final String globalIdentifier) {
+		return "aux#adress" + unifyIdentifier(globalIdentifier);
+	}
+
+	/**
+	 * Retrieves the size of a type in bytes. 
+	 * 
+	 * @param type
+	 *            The type whose size is computed.
+	 * @return The size of the type in bytes.
+	 * @throws AssertionError
+	 *             if the size of the type cannot be computed yet.
+	 */
+	public static int getTypeSize(final LLVMIRParser.TypeContext type) throws AssertionError {
+		if (type.intType() != null) {
+			return (getBitLengthFromType(type) + 7) / 8;
+		} else if (type.arrayType() != null) {
+			final int length = Integer.parseInt(type.arrayType().IntLit().getText());
+			return length * getTypeSize(type.arrayType().type());
+		}
+		throw new AssertionError("The size of the type " + type.getText() + " cannot be computed yet.");
 	}
 }
