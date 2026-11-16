@@ -32,6 +32,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.d
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructProcedureFromFuncDef;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.procedureAlreadyPresent;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromString;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructMemoryDeclaration;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.AggregateInstructionHandler.handleExtractValueInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.BinaryInstructionHandler.handleAddInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.BinaryInstructionHandler.handleMulInst;
@@ -64,6 +65,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.TerminatorInstructionHandler.handleSwitchTerm;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.LABEL_IDENTIFIER;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.UNDEF_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructAddressIdentifier;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromConstant;
@@ -192,13 +194,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 			visit(mainFunc);
 		}
 
-		// the next free address starts behind the global variable
-		final AssignmentStatement addressInit = new AssignmentStatement(mLocation,
-				new LeftHandSide[] { new VariableLHS(mLocation, ADDRESS_IDENTIFIER) },
-				new Expression[] { new IntegerLiteral(mLocation, String.valueOf(mNextGlobalAddress)) });
-		mGlobalVars.put(ADDRESS_IDENTIFIER,
-				new Pair<>(constructVarDecFromString("int", ADDRESS_IDENTIFIER, mLocation), addressInit));
-
+		addMemoryModelVariables();
 		constructInitialDeclarations(mDeclarations, mGlobalVars, mLocation, mLogger);
 		mResult = new Unit(mLocation, mDeclarations.toArray(Declaration[]::new));
 		return null;
@@ -514,5 +510,21 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	@Override
 	public Result visitSwitchTerm(final LLVMIRParser.SwitchTermContext ctx) {
 		return handleSwitchTerm(ctx, constructLocation(ctx));
+	}
+
+	/**
+	 * Adds the global variables of the memory model, i.e. the next free address, which starts behind the global
+	 * variables, and the memory, whose content is arbitrary at the beginning.
+	 */
+	private void addMemoryModelVariables() {
+		final AssignmentStatement addressInit = new AssignmentStatement(mLocation,
+				new LeftHandSide[] { new VariableLHS(mLocation, ADDRESS_IDENTIFIER) },
+				new Expression[] { new IntegerLiteral(mLocation, String.valueOf(mNextGlobalAddress)) });
+		mGlobalVars.put(ADDRESS_IDENTIFIER,
+				new Pair<>(constructVarDecFromString("int", ADDRESS_IDENTIFIER, mLocation), addressInit));
+
+		final HavocStatement memoryInit =
+				new HavocStatement(mLocation, new VariableLHS[] { new VariableLHS(mLocation, MEMORY_IDENTIFIER) });
+		mGlobalVars.put(MEMORY_IDENTIFIER, new Pair<>(constructMemoryDeclaration(mLocation), memoryInit));
 	}
 }

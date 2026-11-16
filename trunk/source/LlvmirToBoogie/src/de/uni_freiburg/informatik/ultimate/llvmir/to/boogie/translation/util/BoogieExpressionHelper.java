@@ -58,6 +58,7 @@ public final class BoogieExpressionHelper {
 	public static final String LABEL_IDENTIFIER = "aux#label";
 	public static final String UNDEF_IDENTIFIER = "aux#undef";
 	public static final String ADDRESS_IDENTIFIER = "aux#nextFreeAddress";
+	public static final String MEMORY_IDENTIFIER = "aux#memory";
 
 	private BoogieExpressionHelper() {
 		// utility class, not meant to be instantiated
@@ -501,7 +502,7 @@ public final class BoogieExpressionHelper {
 	}
 
 	/**
-	 * Retrieves the size of a type in bytes. 
+	 * Retrieves the size of a type in bytes.
 	 * 
 	 * @param type
 	 *            The type whose size is computed.
@@ -515,6 +516,9 @@ public final class BoogieExpressionHelper {
 		} else if (type.arrayType() != null) {
 			final int length = Integer.parseInt(type.arrayType().IntLit().getText());
 			return length * getTypeSize(type.arrayType().type());
+		} else if (type.opaquePointerType() != null) {
+			// pointers have 64 bits
+			return 8;
 		}
 		throw new AssertionError("The size of the type " + type.getText() + " cannot be computed yet.");
 	}
