@@ -26,10 +26,13 @@
  */
 package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations;
 
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 
+import de.uni_freiburg.informatik.ultimate.boogie.ast.ASTType;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayType;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Attribute;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.PrimitiveType;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VarList;
@@ -110,6 +113,20 @@ public final class VariableDeclarationBuilder {
 
 		final PrimitiveType type = new PrimitiveType(location, typeIdentifier);
 		final VarList varList = new VarList(location, new String[] { unifyIdentifier(identifier) }, type);
+		return new VariableDeclaration(location, new Attribute[] {}, new VarList[] { varList });
+	}
+
+	/**
+	 * Constructs the declaration of the memory, i.e. a map from adresses to values.
+	 * 
+	 * @param location
+	 *            The location in the source code where the memory is declared.
+	 * @return The variable declaration of the memory.
+	 */
+	public static VariableDeclaration constructMemoryDeclaration(final LlvmirLocation location) {
+		final ArrayType memoryType = new ArrayType(location, new String[] {},
+				new ASTType[] { new PrimitiveType(location, "int") }, new PrimitiveType(location, "int"));
+		final VarList varList = new VarList(location, new String[] { MEMORY_IDENTIFIER }, memoryType);
 		return new VariableDeclaration(location, new Attribute[] {}, new VarList[] { varList });
 	}
 }

@@ -26,12 +26,12 @@
  */
 package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions;
 
-import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructSpecFromIdentifier;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.getProcedureFromDeclarations;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.TypeDeclarationBuilder.bitLengthPairExists;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.TypeDeclarationBuilder.constructBitLengthPairTypeDeclaration;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromTypeContext;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.addAllocationStatements;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructBitLengthLiteral;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromValue;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructSignedExpression;
@@ -226,8 +226,7 @@ public final class CallInstructionHandler {
 		final Result result = new Result();
 
 		final String callIdentifier = ctx.value().constant().getText();
-		if (callIdentifier.equals("@__assert_fail") || callIdentifier.equals("@__VERIFIER_error")
-				|| callIdentifier.equals("@__VERIFIER_error")) {
+		if (callIdentifier.equals("@__assert_fail") || callIdentifier.equals("@__VERIFIER_error")) {
 			result.addFuncBlock(constructAssertFalse(location));
 		} else if (callIdentifier.equals("@abort") || callIdentifier.equals("@exit")) {
 			result.addFuncBlock(constructAssumeFalse(location));
@@ -475,7 +474,7 @@ public final class CallInstructionHandler {
 	}
 
 	/**
-	 * Adds the statements for a call of malloc. The variable receives the next free adress, which is then advanced by
+	 * Adds the statements for a call of malloc. The variable receives the next free address, which is then advanced by
 	 * the requested size.
 	 *
 	 * @param result
@@ -486,23 +485,11 @@ public final class CallInstructionHandler {
 	 *            The identifier of the variable that receives the result.
 	 * @param location
 	 *            The location in the source code where the instruction is defined.
-	 * @return The assume statement.
 	 */
 	private static void addMallocStatements(final Result result, final LLVMIRParser.ArgContext sizeArg,
 			final String identifier, final LlvmirLocation location) {
-		final AssignmentStatement resultAssignment =
-				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, identifier) },
-						new Expression[] { new IdentifierExpression(location, ADDRESS_IDENTIFIER) });
-		result.addFuncBlock(resultAssignment);
-
 		final Expression sizeExpr =
 				constructExpressionFromValue(sizeArg.value(), sizeArg.concreteType(), location, false);
-		final BinaryExpression newAddressExpr = new BinaryExpression(location, Operator.ARITHPLUS,
-				new IdentifierExpression(location, ADDRESS_IDENTIFIER), sizeExpr);
-		final AssignmentStatement addressAssignment =
-				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, ADDRESS_IDENTIFIER) },
-						new Expression[] { newAddressExpr });
-		result.addFuncBlock(addressAssignment);
-		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(ADDRESS_IDENTIFIER, location));
+		addAllocationStatements(result, sizeExpr, identifier, location);
 	}
 }

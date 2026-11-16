@@ -27,13 +27,23 @@
 package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions;
 
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructSpecFromIdentifier;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromString;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromTypeContext;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromValue;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getTypeSize;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
 
+import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayAccessExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayLHS;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.AssignmentStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.IfThenElseExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.IntegerLiteral;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.LeftHandSide;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
 import de.uni_freiburg.informatik.ultimate.lib.llvmir.LLVMIRParser;
@@ -54,7 +64,8 @@ public final class MemoryInstructionHandler {
 	/**
 	 * Constructs the local variable and the assignment for a load instruction.
 	 *
-	 * The loaded local or global variable is assigned to the new local variable.
+	 * If the pointer is a local variable, the value at its address is read from the memory. Global integer variables
+	 * are still read directly.
 	 *
 	 * @param result
 	 *            The result to which the local variable and the assignment are added.
@@ -65,37 +76,39 @@ public final class MemoryInstructionHandler {
 	 * @param location
 	 *            The location in the source code where this instruction is defined.
 	 * @throws AssertionError
-	 *             if the type is not an integer type or the loaded value is not a variable.
+	 *             if the loaded value is not a variable.
 	 */
 	public static void handleLoadInst(final Result result, final LLVMIRParser.ValueInstructionContext instructionType,
 			final String identifier, final LlvmirLocation location) {
 		final LLVMIRParser.TypeContext variableType = instructionType.loadInst().type();
-		if (variableType.intType() == null) {
-			throw new AssertionError(
-					"The support for types other than integers in load instructions is not implemented yet.");
-		}
 		result.addFuncLocalVar(constructVarDecFromTypeContext(variableType, identifier, location));
-		final VariableLHS varLhs = new VariableLHS(location, identifier);
+		Expression valueExpr;
 
-		String loadVarIdentifier = null;
 		if (instructionType.loadInst().typeValue().value().LocalIdent() != null) {
-			loadVarIdentifier = unifyIdentifier(instructionType.loadInst().typeValue().value().LocalIdent().getText());
+			valueExpr = constructMemoryRead(
+					constructExpressionFromValue(instructionType.loadInst().typeValue().value(),
+							instructionType.loadInst().typeValue().firstClassType().concreteType(), location, false),
+					location);
+			if (variableType.getText().equals("i1")) {
+				valueExpr =
+						new BinaryExpression(location, Operator.COMPNEQ, valueExpr, new IntegerLiteral(location, "0"));
+			}
 		} else if (instructionType.loadInst().typeValue().value().constant() != null) {
-			loadVarIdentifier = instructionType.loadInst().typeValue().value().constant().GlobalIdent().getText();
+			valueExpr = new IdentifierExpression(location,
+					unifyIdentifier(instructionType.loadInst().typeValue().value().constant().GlobalIdent().getText()));
 		} else {
-			throw new AssertionError("Something went wrong while parsing the load instruction:");
+			throw new AssertionError("Something went wrong while parsing the load instruction.");
 		}
 
-		final IdentifierExpression loadVarExpr = new IdentifierExpression(location, unifyIdentifier(loadVarIdentifier));
-		final AssignmentStatement assignment =
-				new AssignmentStatement(location, new LeftHandSide[] { varLhs }, new Expression[] { loadVarExpr });
+		final AssignmentStatement assignment = new AssignmentStatement(location,
+				new LeftHandSide[] { new VariableLHS(location, identifier) }, new Expression[] { valueExpr });
 		result.addFuncBlock(assignment);
 	}
 
 	/**
 	 * Constructs the local variable for an alloca instruction.
 	 *
-	 * The allocated memory is represented by the local variable itself.
+	 * The variable receives a new address in the memory.
 	 *
 	 * @param result
 	 *            The result to which the local variable is added.
@@ -108,15 +121,17 @@ public final class MemoryInstructionHandler {
 	 */
 	public static void handleAllocaInst(final Result result, final LLVMIRParser.ValueInstructionContext instructionType,
 			final String identifier, final LlvmirLocation location) {
-		final LLVMIRParser.TypeContext typeContext = instructionType.allocaInst().type();
-		result.addFuncLocalVar(constructVarDecFromTypeContext(typeContext, identifier, location));
+		result.addFuncLocalVar(constructVarDecFromString("int", identifier, location));
+		final int size = getTypeSize(instructionType.allocaInst().type());
+		addAllocationStatements(result, new IntegerLiteral(location, String.valueOf(size)), identifier, location);
 	}
 
 	/**
 	 * Constructs the assignment for a store instruction.
 	 *
-	 * The stored value is assigned to the target variable. If the target is a global variable, it is added to the
-	 * modified global variables of the result.
+	 * If the pointer is a local variable, the value is written to the memory at its address and the memory is added to
+	 * the modified global variables of the result. Global integer variables are still assigned directly and added to
+	 * the modified global variables of the result.
 	 *
 	 * @param ctx
 	 *            The parse tree context for the store instruction.
@@ -128,23 +143,86 @@ public final class MemoryInstructionHandler {
 	 */
 	public static Result handleStoreInst(final LLVMIRParser.StoreInstContext ctx, final LlvmirLocation location) {
 		final Result result = new Result();
+		Expression valueExpr = constructExpressionFromValue(ctx.typeValue(0).value(),
+				ctx.typeValue(0).firstClassType().concreteType(), location, false);
+		final LeftHandSide lhs;
 
-		String identifier = null;
-		final LLVMIRParser.ValueContext valueContext1 = ctx.typeValue(1).value();
-		if (valueContext1.LocalIdent() != null) {
-			identifier = unifyIdentifier(ctx.typeValue(1).value().LocalIdent().getText());
-		} else if (valueContext1.constant() != null) {
-			identifier = unifyIdentifier(valueContext1.constant().GlobalIdent().getText());
+		if (ctx.typeValue(1).value().LocalIdent() != null) {
+			lhs = constructMemoryWrite(constructExpressionFromValue(ctx.typeValue(1).value(),
+					ctx.typeValue(1).firstClassType().concreteType(), location, false), location);
+			if (ctx.typeValue(0).firstClassType().getText().equals("i1")) {
+				valueExpr = new IfThenElseExpression(location, valueExpr, new IntegerLiteral(location, "1"),
+						new IntegerLiteral(location, "0"));
+			}
+			result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(MEMORY_IDENTIFIER, location));
+		} else if (ctx.typeValue(1).value().constant() != null) {
+			final String identifier = unifyIdentifier(ctx.typeValue(1).value().constant().GlobalIdent().getText());
+			lhs = new VariableLHS(location, identifier);
 			result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(identifier, location));
 		} else {
 			throw new AssertionError("Something went wrong while parsing the store instruction:");
 		}
-		final VariableLHS varLhs = new VariableLHS(location, identifier);
-		final AssignmentStatement assignment = new AssignmentStatement(location, new LeftHandSide[] { varLhs },
-				new Expression[] { constructExpressionFromValue(ctx.typeValue(0).value(),
-						ctx.typeValue(0).firstClassType().concreteType(), location, false) });
+
+		final AssignmentStatement assignment =
+				new AssignmentStatement(location, new LeftHandSide[] { lhs }, new Expression[] { valueExpr });
 		result.addFuncBlock(assignment);
 
 		return result;
+	}
+
+	/**
+	 * Adds the statements for an allocation. The variables receives the next free address, which is advanced by the
+	 * given size.
+	 * 
+	 * @param result
+	 *            The result to which the statements are added.
+	 * @param sizeExpr
+	 *            The size of the allocated memory in bytes.
+	 * @param identifier
+	 *            The identifier of the variable that receives the address.
+	 * @param location
+	 *            The location in the source code where the instruction is defined.
+	 */
+	public static void addAllocationStatements(final Result result, final Expression sizeExpr, final String identifier,
+			final LlvmirLocation location) {
+		final AssignmentStatement resultAssignment =
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, identifier) },
+						new Expression[] { new IdentifierExpression(location, ADDRESS_IDENTIFIER) });
+		result.addFuncBlock(resultAssignment);
+
+		final BinaryExpression newAddressExpr = new BinaryExpression(location, Operator.ARITHPLUS,
+				new IdentifierExpression(location, ADDRESS_IDENTIFIER), sizeExpr);
+		final AssignmentStatement addressAssignment =
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, ADDRESS_IDENTIFIER) },
+						new Expression[] { newAddressExpr });
+		result.addFuncBlock(addressAssignment);
+		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(ADDRESS_IDENTIFIER, location));
+	}
+
+	/**
+	 * Constructs the expression that reads the memory at the given adress.
+	 * 
+	 * @param addressExpr
+	 *            The address that is read.
+	 * @param location
+	 *            The location in the source code where the instruction is defined.
+	 * @return THe expression aux#memory[adress]
+	 */
+	private static Expression constructMemoryRead(final Expression addressExpr, final LlvmirLocation location) {
+		return new ArrayAccessExpression(location, new IdentifierExpression(location, MEMORY_IDENTIFIER),
+				new Expression[] { addressExpr });
+	}
+
+	/**
+	 * Constructs the memory at the given adress as the target of an assignment.
+	 * 
+	 * @param addressExpr
+	 *            The address that is written.
+	 * @param location
+	 *            The location in the source code where the instruction is defined.
+	 * @return The left-hand side aux#memory[address]
+	 */
+	private static LeftHandSide constructMemoryWrite(final Expression addressExpr, final LlvmirLocation location) {
+		return new ArrayLHS(location, new VariableLHS(location, MEMORY_IDENTIFIER), new Expression[] { addressExpr });
 	}
 }
