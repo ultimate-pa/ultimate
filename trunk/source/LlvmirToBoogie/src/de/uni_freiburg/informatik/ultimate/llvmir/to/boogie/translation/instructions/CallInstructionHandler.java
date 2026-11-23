@@ -226,7 +226,8 @@ public final class CallInstructionHandler {
 		final Result result = new Result();
 
 		final String callIdentifier = ctx.value().constant().getText();
-		if (callIdentifier.equals("@__assert_fail") || callIdentifier.equals("@__VERIFIER_error")) {
+		if (callIdentifier.equals("@__assert_fail") || callIdentifier.equals("@__VERIFIER_error")
+				|| callIdentifier.equals("@reach_error")) {
 			result.addFuncBlock(constructAssertFalse(location));
 		} else if (callIdentifier.equals("@abort") || callIdentifier.equals("@exit")) {
 			result.addFuncBlock(constructAssumeFalse(location));

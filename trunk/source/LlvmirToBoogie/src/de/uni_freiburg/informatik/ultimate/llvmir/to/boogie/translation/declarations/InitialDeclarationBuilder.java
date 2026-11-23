@@ -32,6 +32,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.d
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import de.uni_freiburg.informatik.ultimate.boogie.ast.CallStatement;
@@ -67,6 +68,8 @@ public final class InitialDeclarationBuilder {
 	 *
 	 * @param declarations
 	 *            The declarations of the Boogie AST unit, to which the initial declarations are added.
+	 * @param memoryInits
+	 *            The statements that write the start values of the global variables into the memory.
 	 * @param globalVars
 	 *            The global variables with their declaration and their initialization statement.
 	 * @param location
@@ -77,8 +80,8 @@ public final class InitialDeclarationBuilder {
 	 *             if no #main procedure is found in the declarations.
 	 */
 	public static void constructInitialDeclarations(final ArrayList<Declaration> declarations,
-			final Map<String, Pair<Declaration, Statement>> globalVars, final LlvmirLocation location,
-			final ILogger logger) throws IllegalStateException {
+			final List<Statement> memoryInits, final Map<String, Pair<Declaration, Statement>> globalVars,
+			final LlvmirLocation location, final ILogger logger) throws IllegalStateException {
 		final ArrayList<Statement> stmts = new ArrayList<>();
 		final ArrayList<Specification> specs = new ArrayList<>();
 		final ArrayList<Declaration> decls = new ArrayList<>();
@@ -92,6 +95,7 @@ public final class InitialDeclarationBuilder {
 			stmts.add(pair.getSecond());
 			specs.add(constructSpecFromIdentifier(unifyIdentifier(key), (LlvmirLocation) pair.getSecond().getLoc()));
 		}
+		stmts.addAll(memoryInits);
 
 		final String initIdentifier = "aux#init";
 		declarations.addFirst(constructInitialProcedure(location, initIdentifier, new VariableDeclaration[] {},
