@@ -55,6 +55,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleZExtInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.constructMemoryWrite;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleAllocaInst;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleGetElementPtrInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleLoadInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleStoreInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.OtherInstructionHandler.handleICmpInst;
@@ -436,7 +437,10 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 			handleLShrInst(result, instructionType, identifier, location);
 		} else if (instructionType.ptrToIntInst() != null) {
 			handlePtrToIntInst(result, instructionType, identifier, location);
-		} else {
+		} else if (instructionType.getElementPtrInst() != null) {
+			handleGetElementPtrInst(result, instructionType, identifier, location);
+		}
+		else {
 			throw new AssertionError("The support for the given instruction is not implemented yet.");
 		}
 		return result;

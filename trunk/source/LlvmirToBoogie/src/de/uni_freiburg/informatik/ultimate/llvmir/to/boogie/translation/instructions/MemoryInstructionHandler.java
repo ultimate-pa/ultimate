@@ -32,6 +32,8 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.d
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromValue;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructSignedExpression;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getBitLengthFromType;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getTypeSize;
 
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayAccessExpression;
@@ -63,8 +65,8 @@ public final class MemoryInstructionHandler {
 	/**
 	 * Constructs the local variable and the assignment for a load instruction.
 	 *
-	 * The value at the address of the pointer is read from the memory. Values of type i1 are stored as 0 and 1, so
-	 * they are converted back to a boolean.
+	 * The value at the address of the pointer is read from the memory. Values of type i1 are stored as 0 and 1, so they
+	 * are converted back to a boolean.
 	 *
 	 * @param result
 	 *            The result to which the local variable and the assignment are added.
@@ -144,6 +146,48 @@ public final class MemoryInstructionHandler {
 		result.addFuncBlock(assignment);
 
 		return result;
+	}
+
+	/**
+	 * Constructs the local variable and the assignment for a getelementptr instruction with one index.
+	 * 
+	 * The result is the address of the pointer plus the index times the size of the element type. The index is
+	 * interpreted as a signed value.
+	 * 
+	 * @param result
+	 *            The result to which the local variable and the assignment are added.
+	 * @param instructionType
+	 *            The value instruction context from the LLVM IR parse tree.
+	 * @param identifier
+	 *            The identifier of the local variable that receives the address.
+	 * @param location
+	 *            The location in the source code where this instruction is defined.
+	 * @throws AssertionError
+	 *             if the instruction has more than one index.
+	 */
+	public static void handleGetElementPtrInst(final Result result,
+			final LLVMIRParser.ValueInstructionContext instructionType, final String identifier,
+			final LlvmirLocation location) {
+		final LLVMIRParser.GetElementPtrInstContext getElementPtrInst = instructionType.getElementPtrInst();
+		final LLVMIRParser.TypeValueContext pointer = getElementPtrInst.typeValue(0);
+		final LLVMIRParser.TypeValueContext index = getElementPtrInst.typeValue(1);
+
+		if (getElementPtrInst.typeValue().size() != 2) {
+			throw new AssertionError("The support for more than one index is not available yet.");
+		}
+		result.addFuncLocalVar(constructVarDecFromString("int", identifier, location));
+
+		final Expression pointerExpr =
+				constructExpressionFromValue(pointer.value(), pointer.firstClassType().concreteType(), location, false);
+		final Expression indexExpr =
+				constructExpressionFromValue(index.value(), index.firstClassType().concreteType(), location, false);
+		final int indexBitLength = getBitLengthFromType(index.firstClassType().concreteType());
+		final Expression offsetExpr = new BinaryExpression(location, Operator.ARITHMUL,
+				constructSignedExpression(indexExpr, indexBitLength, location),
+				new IntegerLiteral(location, String.valueOf(getTypeSize(getElementPtrInst.type()))));
+		final Expression addressExpr = new BinaryExpression(location, Operator.ARITHPLUS, pointerExpr, offsetExpr);
+		result.addFuncBlock(new AssignmentStatement(location,
+				new LeftHandSide[] { new VariableLHS(location, identifier) }, new Expression[] { addressExpr }));
 	}
 
 	/**

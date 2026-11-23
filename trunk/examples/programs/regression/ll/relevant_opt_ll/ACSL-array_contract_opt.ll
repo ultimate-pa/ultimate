@@ -1,6 +1,8 @@
 ; #Safe
 ; ModuleID = 'output_folder/ACSL-array_contract.ll'
 
+@a = dso_local global ptr null, align 8
+
 define dso_local void @init() {
 entry:
   %0 = load ptr, ptr @a, align 8

@@ -498,7 +498,7 @@ public final class BoogieExpressionHelper {
 	 * @return The identifier of the auxiliary variable.
 	 */
 	public static String constructAddressIdentifier(final String globalIdentifier) {
-		return "aux#adress" + unifyIdentifier(globalIdentifier);
+		return "aux#address" + unifyIdentifier(globalIdentifier);
 	}
 
 	/**
