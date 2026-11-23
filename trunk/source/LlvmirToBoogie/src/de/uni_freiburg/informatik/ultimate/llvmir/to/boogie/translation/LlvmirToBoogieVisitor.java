@@ -53,6 +53,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleSExtInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleTruncInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleZExtInst;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.constructMemoryWrite;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleAllocaInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleLoadInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleStoreInst;
@@ -86,6 +87,8 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.AssignmentStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.HavocStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.IfThenElseExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IntegerLiteral;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Label;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.LeftHandSide;
@@ -111,6 +114,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	private LlvmirLocation mLocation;
 	private final Set<String> mOnlyDeclaredFunctions = new HashSet<>();
 	private int mNextGlobalAddress = 1;
+	private final ArrayList<Statement> mGlobalMemoryInits = new ArrayList<>();
 
 	private final ArrayList<Declaration> mDeclarations = new ArrayList<>();
 	private final HashMap<String, Pair<Declaration, Statement>> mGlobalVars = new HashMap<>();
@@ -195,7 +199,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		}
 
 		addMemoryModelVariables();
-		constructInitialDeclarations(mDeclarations, mGlobalVars, mLocation, mLogger);
+		constructInitialDeclarations(mDeclarations, mGlobalMemoryInits, mGlobalVars, mLocation, mLogger);
 		mResult = new Unit(mLocation, mDeclarations.toArray(Declaration[]::new));
 		return null;
 	}
@@ -326,12 +330,11 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	 * Handles the visit event for a global variable definition in the LLVM IR parse tree.
 	 *
 	 * This method assigns the global variable an address directly behind the previous global variable. For integer
-	 * types, it translates the global variable definition into a Boogie variable declaration and initializes it based
-	 * on the type of the constant value.
+	 * types, the start value is written into the memory at this address in aux#init. 
 	 *
 	 * @param ctx
 	 *            The parse tree context for the global variable definition.
-	 * @return A Result object containing the variable declaration and initialization statements.
+	 * @return null, since the address and the start value are collected and added at the end of the translation.
 	 * @throws AssertionError
 	 *             if the type is not supported.
 	 */
@@ -353,14 +356,15 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 			return null;
 		}
 
-		final String typeString = type.intType().getText().equals("i1") ? "bool" : "int";
-		final VariableDeclaration varDecl = constructVarDecFromString(typeString, identifier, location);
+		Expression initExpr = constructExpressionFromConstant(ctx.constant(), type, location, false);
+		if (type.intType().getText().equals("i1")) {
+			initExpr = new IfThenElseExpression(location, initExpr, new IntegerLiteral(location, "1"),
+					new IntegerLiteral(location, "0"));
+		}
 
-		final VariableLHS varLhs = new VariableLHS(location, identifier);
-		final AssignmentStatement assignment = new AssignmentStatement(location, new LeftHandSide[] { varLhs },
-				new Expression[] { constructExpressionFromConstant(ctx.constant(), type, location, false) });
-
-		mGlobalVars.put(identifier, new Pair<>(varDecl, assignment));
+		final Expression addressExpr = new IdentifierExpression(location, addressIdentifier);
+		mGlobalMemoryInits.add(new AssignmentStatement(location,
+				new LeftHandSide[] { constructMemoryWrite(addressExpr, location) }, new Expression[] { initExpr }));
 
 		return null;
 	}
