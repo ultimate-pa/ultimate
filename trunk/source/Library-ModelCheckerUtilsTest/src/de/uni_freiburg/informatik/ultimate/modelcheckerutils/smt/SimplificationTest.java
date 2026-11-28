@@ -881,8 +881,8 @@ public class SimplificationTest {
 	 */
 	@Test
 	public void contextRewriteIsNotUndoneByRepetitionDisequality() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z"),
-				new FunDecl(SmtSortUtils::getBoolSort, "B", "C") };
+		final FunDecl[] funDecls =
+				{ new FunDecl(SmtSortUtils::getIntSort, "z"), new FunDecl(SmtSortUtils::getBoolSort, "B", "C") };
 		final String formulaAsString = "(and (<= z 4) (or (and B (not (= z 4))) (and C (not (= z 4)))))";
 		final String simplified = "(and (<= z 4) (or B C) (not (= z 4)))";
 		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
@@ -894,8 +894,8 @@ public class SimplificationTest {
 	 */
 	@Test
 	public void contextRewriteIsNotUndoneByRepetitionInequality() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z"),
-				new FunDecl(SmtSortUtils::getBoolSort, "B", "C") };
+		final FunDecl[] funDecls =
+				{ new FunDecl(SmtSortUtils::getIntSort, "z"), new FunDecl(SmtSortUtils::getBoolSort, "B", "C") };
 		final String formulaAsString = "(and (<= z 4) (or (and B (<= z 3)) (and C (<= z 3))))";
 		final String simplified = "(and (<= z 4) (or B C) (not (= z 4)))";
 		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
@@ -1422,6 +1422,30 @@ public class SimplificationTest {
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
 		final String formulaAsString = "(and (= z (select (store a k 100) i)) (distinct i k))";
 		final String expectedResultAsString = "(and (= z (select a i)) (not (= i k)))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	// The select-over-store simplification removes the store, the select over the constant array returns the
+	// constant. See {@link QuantifierEliminationRegressionTest#substitutionProblem01}.
+	@Test
+	public void selectOverConstArray01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k", "z"), };
+		final String formulaAsString =
+				"(and (= z (select (store ((as const (Array Int Int)) 7) k 100) i)) (distinct i k))";
+		final String expectedResultAsString = "(and (= z 7) (not (= i k)))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	// The inner select over the two-dimensional constant array returns a one-dimensional constant array, the outer
+	// select over this array returns the constant.
+	public void selectOverConstArray02() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "z"), };
+		final String formulaAsString =
+				"(= z (select (select ((as const (Array Int (Array Int Int))) ((as const (Array Int Int)) 7)) i) j))";
+		final String expectedResultAsString = "(= z 7)";
 		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
