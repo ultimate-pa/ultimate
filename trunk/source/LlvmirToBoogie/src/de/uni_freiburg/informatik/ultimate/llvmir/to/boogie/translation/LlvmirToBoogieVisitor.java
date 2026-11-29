@@ -31,8 +31,8 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.d
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.InitialDeclarationBuilder.constructInitialDeclarations;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructProcedureFromFuncDef;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.procedureAlreadyPresent;
-import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromString;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructMemoryDeclaration;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromString;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.AggregateInstructionHandler.handleExtractValueInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.BinaryInstructionHandler.handleAddInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.BinaryInstructionHandler.handleMulInst;
@@ -72,7 +72,6 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.u
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructAddressIdentifier;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromConstant;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructLabelAssignment;
-import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getTypeSize;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
 
 import java.util.ArrayList;
@@ -97,13 +96,13 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.NamedAttribute;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Procedure;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Unit;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableDeclaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.llvmir.LLVMIRBaseVisitor;
 import de.uni_freiburg.informatik.ultimate.lib.llvmir.LLVMIRParser;
 import de.uni_freiburg.informatik.ultimate.lib.llvmir.LlvmirLocation;
+import de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.DataLayout;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
@@ -116,6 +115,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	private final Set<String> mOnlyDeclaredFunctions = new HashSet<>();
 	private int mNextGlobalAddress = 1;
 	private final ArrayList<Statement> mGlobalMemoryInits = new ArrayList<>();
+	private final DataLayout mDataLayout = new DataLayout();
 
 	private final ArrayList<Declaration> mDeclarations = new ArrayList<>();
 	private final HashMap<String, Pair<Declaration, Statement>> mGlobalVars = new HashMap<>();
@@ -175,6 +175,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 			if (child.getChild(0) instanceof LLVMIRParser.FuncDeclContext) {
 				final LLVMIRParser.FuncDeclContext funcDecl = (LLVMIRParser.FuncDeclContext) child.getChild(0);
 				mOnlyDeclaredFunctions.add(funcDecl.funcHeader().GlobalIdent().getText());
+			} else if (child.getChild(0) instanceof LLVMIRParser.TypeDefContext) {
+				mDataLayout.addTypeDef((LLVMIRParser.TypeDefContext) child.getChild(0));
 			}
 		}
 
@@ -331,7 +333,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	 * Handles the visit event for a global variable definition in the LLVM IR parse tree.
 	 *
 	 * This method assigns the global variable an address directly behind the previous global variable. For integer
-	 * types, the start value is written into the memory at this address in aux#init. 
+	 * types, the start value is written into the memory at this address in aux#init.
 	 *
 	 * @param ctx
 	 *            The parse tree context for the global variable definition.
@@ -351,7 +353,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 						new Expression[] { new IntegerLiteral(location, String.valueOf(mNextGlobalAddress)) });
 		mGlobalVars.put(addressIdentifier,
 				new Pair<>(constructVarDecFromString("int", addressIdentifier, location), addressAssignment));
-		mNextGlobalAddress += getTypeSize(type);
+		mNextGlobalAddress += mDataLayout.getTypeSize(type);
 
 		if (type.intType() == null) {
 			return null;
@@ -413,7 +415,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		} else if (instructionType.mulInst() != null) {
 			handleMulInst(result, instructionType, identifier, location);
 		} else if (instructionType.allocaInst() != null) {
-			handleAllocaInst(result, instructionType, identifier, location);
+			handleAllocaInst(result, instructionType, identifier, location, mDataLayout);
 		} else if (instructionType.callInst() != null) {
 			handleCallInstWithResult(result, instructionType, identifier, location, mDeclarations,
 					mOnlyDeclaredFunctions);
@@ -438,9 +440,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		} else if (instructionType.ptrToIntInst() != null) {
 			handlePtrToIntInst(result, instructionType, identifier, location);
 		} else if (instructionType.getElementPtrInst() != null) {
-			handleGetElementPtrInst(result, instructionType, identifier, location);
-		}
-		else {
+			handleGetElementPtrInst(result, instructionType, identifier, location, mDataLayout);
+		} else {
 			throw new AssertionError("The support for the given instruction is not implemented yet.");
 		}
 		return result;

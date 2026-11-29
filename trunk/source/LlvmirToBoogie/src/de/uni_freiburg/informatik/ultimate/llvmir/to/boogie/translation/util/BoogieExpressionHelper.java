@@ -500,26 +500,4 @@ public final class BoogieExpressionHelper {
 	public static String constructAddressIdentifier(final String globalIdentifier) {
 		return "aux#address" + unifyIdentifier(globalIdentifier);
 	}
-
-	/**
-	 * Retrieves the size of a type in bytes.
-	 * 
-	 * @param type
-	 *            The type whose size is computed.
-	 * @return The size of the type in bytes.
-	 * @throws AssertionError
-	 *             if the size of the type cannot be computed yet.
-	 */
-	public static int getTypeSize(final LLVMIRParser.TypeContext type) throws AssertionError {
-		if (type.intType() != null) {
-			return (getBitLengthFromType(type) + 7) / 8;
-		} else if (type.arrayType() != null) {
-			final int length = Integer.parseInt(type.arrayType().IntLit().getText());
-			return length * getTypeSize(type.arrayType().type());
-		} else if (type.opaquePointerType() != null) {
-			// pointers have 64 bits
-			return 8;
-		}
-		throw new AssertionError("The size of the type " + type.getText() + " cannot be computed yet.");
-	}
 }
