@@ -248,7 +248,7 @@ public class QuantifierEliminationTest {
 				CommuhashNormalFormTransformer.apply(mScript, TermParseUtils.parseTerm(mScript, formulaAsString));
 		// mLogger.info("Input: " + formulaAsTerm.toStringDirect());
 		final Term result = PartialQuantifierElimination.eliminate(mServices, mMgdScript, formulaAsTerm,
-				SimplificationTechnique.SIMPLIFY_DDA);
+				SimplificationTechnique.SIMPLIFY_DDA2);
 		mLogger.info("Result: " + result.toStringDirect());
 		Assert.assertTrue(!(result instanceof QuantifiedFormula));
 	}
@@ -287,7 +287,7 @@ public class QuantifierEliminationTest {
 		mLogger.info("isDistinct     : " + isDistinct);
 		Assert.assertTrue(isDistinct == LBool.UNSAT);
 		final Term result = PartialQuantifierElimination.eliminate(mServices, mMgdScript, inlined,
-				SimplificationTechnique.SIMPLIFY_DDA);
+				SimplificationTechnique.SIMPLIFY_DDA2);
 		mLogger.info("Result         : " + result.toStringDirect());
 		Assert.assertTrue(!(result instanceof QuantifiedFormula));
 	}
@@ -342,7 +342,7 @@ public class QuantifierEliminationTest {
 
 		csvWriter.reportEliminationBegin(preprocessedInput, testId);
 		final Term result = PartialQuantifierElimination.eliminate(services, mgdScript, preprocessedInput,
-				SimplificationTechnique.SIMPLIFY_DDA);
+				SimplificationTechnique.SIMPLIFY_DDA2);
 		logger.info("Elimination output: " + result);
 		if (Arrays.asList(preprocessedInput.getFreeVars()).isEmpty()
 				&& !Arrays.asList(result.getFreeVars()).isEmpty()) {
@@ -352,7 +352,7 @@ public class QuantifierEliminationTest {
 		}
 		if (CHECK_SIMPLIFICATION_POSSIBILITY) {
 			final ExtendedSimplificationResult esr =
-					SmtUtils.simplifyWithStatistics(mgdScript, result, services, SimplificationTechnique.SIMPLIFY_DDA);
+					SmtUtils.simplifyWithStatistics(mgdScript, result, services, SimplificationTechnique.SIMPLIFY_DDA2);
 			logger.info("Simplified elimination output: " + esr.getSimplifiedTerm());
 			logger.info(esr.buildSizeReductionMessage());
 			if (esr.getReductionOfTreeSize() > 0) {
