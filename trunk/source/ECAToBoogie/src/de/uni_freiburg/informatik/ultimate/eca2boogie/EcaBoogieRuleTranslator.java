@@ -9,6 +9,7 @@ import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ForkStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.JoinStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.LoopInvariantSpecification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.UnaryExpression;
@@ -22,9 +23,8 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.CompositeRul
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.EcaRule;
 
 /**
- * Translates the parser's rule tree into parameterless procedures. A false atomic condition skips the action and starts
- * the next loop iteration. Conditions are reused verbatim; actions share the rule's start time through inline
- * translation.
+ * Translates the parser's rule tree into parameterless procedures. The outermost sequence on a path repeats as a
+ * unit, and each descendant executes once per invocation. Outside sequences, atomic rules remain persistent.
  */
 public final class EcaBoogieRuleTranslator {
 	private final EcaBoogieSymbolTable mSymbols;
@@ -47,27 +47,44 @@ public final class EcaBoogieRuleTranslator {
 	public List<Statement> translateAndFork(final List<EcaRule> rules) {
 		final List<Statement> forks = new ArrayList<>();
 		for (final EcaRule rule : List.copyOf(rules)) {
-			final String id = buildRule(rule);
+			final String id = buildRule(rule, false);
 			forks.add(fork(id, EcaBoogieSymbolTable.sourceOrDefault(rule.getLocation())));
 		}
 		return List.copyOf(forks);
 	}
 
-	private String buildRule(final EcaRule rule) {
+	private String buildRule(final EcaRule rule, final boolean inSequence) {
 		final String id = "eca$rule$" + mNextRule++;
 		mSymbols.registerRuleProcedure(rule, id);
 		final ILocation location = EcaBoogieSymbolTable.sourceOrDefault(rule.getLocation());
 		final EcaBoogieProcedureBuilder target = new EcaBoogieProcedureBuilder(id, mSymbols, location);
 		switch (rule) {
-		case final AtomicRule atomic -> buildAtomicRule(atomic, target);
+		case final AtomicRule atomic -> buildAtomicRule(atomic, target, inSequence);
 		case final CompositeRule composite -> {
-			final List<String> children = Arrays.stream(composite.getChildRules()).map(this::buildRule).toList();
+			final boolean childrenInSequence = inSequence || composite.getRuleType() == CompositeRule.RuleType.SEQUENTIAL;
+			final List<String> children = Arrays.stream(composite.getChildRules())
+					.map(child -> buildRule(child, childrenInSequence)).toList();
 			if (children.isEmpty()) {
 				throw new IllegalArgumentException("A composite ECA rule must have children");
 			}
 			switch (composite.getRuleType()) {
-			case SEQUENTIAL -> children.forEach(child -> target.addStatement(call(child, location)));
-			case PARALLEL -> children.forEach(child -> target.addStatement(fork(child, location)));
+			case SEQUENTIAL -> {
+				final List<Statement> calls = children.stream().map(child -> call(child, location)).toList();
+				if (inSequence) {
+					target.addStatements(calls);
+				} else {
+					target.addStatement(repeat(calls, location));
+				}
+			}
+			case PARALLEL -> {
+				final List<ForkStatement> forks = children.stream().map(child -> fork(child, location)).toList();
+				forks.forEach(target::addStatement);
+				if (inSequence) {
+					// Joining before returning permits reuse of the static thread IDs in the next iteration.
+					forks.forEach(fork -> target.addStatement(
+							new JoinStatement(location, fork.getThreadID(), new VariableLHS[0])));
+				}
+			}
 			case ROR -> target.addStatement(choice(children, 0, location));
 			}
 		}
@@ -76,7 +93,8 @@ public final class EcaBoogieRuleTranslator {
 		return id;
 	}
 
-	private void buildAtomicRule(final AtomicRule rule, final EcaBoogieProcedureBuilder target) {
+	private void buildAtomicRule(final AtomicRule rule, final EcaBoogieProcedureBuilder target,
+			final boolean inSequence) {
 		final ILocation location = target.getLocation();
 		// Fresh locals cannot shadow a source variable or action referenced by the unchanged condition expression.
 		final VariableInfo seen = target.createAuxiliary("eventSeen", BoogieType.TYPE_BOOL, location);
@@ -89,7 +107,11 @@ public final class EcaBoogieRuleTranslator {
 				new EcaBoogieActionTranslator(mSymbols, mEvents, mTime).translate(rule.getAction(), startTime, target);
 		iteration.add(StatementFactory.constructIfStatement(location, mSymbols.identifier(conditionHolds, location),
 				action.toArray(Statement[]::new), new Statement[0]));
-		target.addStatement(loop(ExpressionFactory.createBooleanLiteral(location, true), iteration, location));
+		if (inSequence) {
+			target.addStatements(iteration);
+		} else {
+			target.addStatement(repeat(iteration, location));
+		}
 	}
 
 	private Statement waitForEvent(final AtomicRule rule, final VariableInfo seen, final VariableInfo startTime,
@@ -136,5 +158,9 @@ public final class EcaBoogieRuleTranslator {
 			final ILocation location) {
 		return new WhileStatement(location, condition, new LoopInvariantSpecification[0],
 				body.toArray(Statement[]::new));
+	}
+
+	private static WhileStatement repeat(final List<Statement> body, final ILocation location) {
+		return loop(ExpressionFactory.createBooleanLiteral(location, true), body, location);
 	}
 }
