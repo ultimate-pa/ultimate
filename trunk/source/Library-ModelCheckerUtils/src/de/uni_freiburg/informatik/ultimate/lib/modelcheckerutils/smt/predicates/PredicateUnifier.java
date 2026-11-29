@@ -988,8 +988,8 @@ public class PredicateUnifier implements IPredicateUnifier {
 					}
 					mEquivalentGtQuantifiedPredicates.add(other);
 					if (DEBUG_DUMP_ELIMINATION_OPPORTUNITIES) {
-						SmtTestGenerationUtils.dumpEliminationOpportunity("EliminationOpportunity",
-								other.getFormula(), mTerm);
+						SmtTestGenerationUtils.dumpEliminationOpportunity("EliminationOpportunity", other.getFormula(),
+								mTerm);
 					}
 				}
 			}
