@@ -998,6 +998,22 @@ public final class SmtUtils {
 		}
 		return false;
 	}
+	
+	/**
+	 * @return true iff term is the literal "true" or the literal "false".
+	 */
+	public static boolean isBooleanLiteral(final Term term) {
+		if (term instanceof ApplicationTerm) {
+			if (SmtSortUtils.isBoolSort(term.getSort())) {
+				final ApplicationTerm appTerm = (ApplicationTerm) term;
+				if (appTerm.getParameters().length == 0 && appTerm.getFunction().isIntern()) {
+					String appString = appTerm.getFunction().getApplicationString();
+					return (appString.equals("true") || appString.equals("false"));
+				}
+			}
+		}
+		return false;
+	}
 
 	/**
 	 * @return true iff term is some literal of sort Int whose value is the input number.
@@ -1042,6 +1058,17 @@ public final class SmtUtils {
 			}
 		}
 		return false;
+	}
+	
+	 
+	/**
+	 * @return true iff the term is an atomic formula or the negation of an atomic formula. In this class, "literal"
+	 *         already means a constant such as true, false or an integer. Hence we do not want to call this literal
+	 *         here.
+	 */
+	public static boolean isAtomicFormulaOrNegatedAtomicFormula(final Term term) {
+		final Term negated = SmtUtils.unzipNot(term);
+		return SmtUtils.isAtomicFormula(negated == null ? term : negated);
 	}
 
 	/**

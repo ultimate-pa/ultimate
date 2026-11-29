@@ -223,18 +223,10 @@ public class SimplifyDDA2 extends TermWalker<Term> {
 
 	/**
 	 * Checks if the current node is a leaf, i.e., if we are at a atomic formula, or at a negated atomic formula.
-	 * Additionally, quantified formulas are never considered to be leaves
+	 * Quantified formulas are never considered to be atoms.
 	 */
 	private static boolean isLeaf(final Term term) {
-		if (term instanceof QuantifiedFormula) {
-			return false;
-		}
-		final Term suformulaOfNegation = SmtUtils.unzipNot(term);
-		if (suformulaOfNegation != null) {
-			return SmtUtils.isAtomicFormula(suformulaOfNegation);
-		} else {
-			return SmtUtils.isAtomicFormula(term);
-		}
+		return SmtUtils.isAtomicFormulaOrNegatedAtomicFormula(term);
 	}
 
 	/**

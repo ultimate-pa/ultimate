@@ -129,20 +129,14 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 			classification = QuantifierPusher.classify(currentTerm);
 			switch (classification) {
 			case NOT_QUANTIFIED: {
-				// let's recurse, there may be quantifiers in subformulas
-				if (SmtUtils.isAtomicFormula(currentTerm)) {
-					if (!SmtUtils.isTrueLiteral(currentTerm) && !SmtUtils.isFalseLiteral(currentTerm)) {
+				if (SmtUtils.isAtomicFormulaOrNegatedAtomicFormula(currentTerm)) {
+					if (!SmtUtils.isBooleanLiteral(currentTerm)) {
 						currentTerm = QuantifierPusher.simplify(mServices, mMgdScript, SimplificationOccasion.ATOM,
 								mSimplificationTechnique, context, currentTerm);
 					}
 					return new TermContextTransformationEngine.FinalResultForAscend(currentTerm);
 				}
-				final Term negated = SmtUtils.unzipNot(currentTerm);
-				if (negated != null && SmtUtils.isAtomicFormula(negated)) {
-					currentTerm = QuantifierPusher.simplify(mServices, mMgdScript, SimplificationOccasion.ATOM,
-							mSimplificationTechnique, context, currentTerm);
-					return new TermContextTransformationEngine.FinalResultForAscend(currentTerm);
-				}
+				// let's recurse, there may be quantifiers in subformulas
 				return new TermContextTransformationEngine.IntermediateResultForDescend(currentTerm);
 			}
 			case SAME_QUANTIFIER: {
