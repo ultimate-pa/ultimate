@@ -987,7 +987,7 @@ public class Elim1Store {
 				final Term constraintForSelectIndex = aiem.constructNestedStoreUpdateConstraint(mgdScript.getScript(),
 						quantifier, resArray, selectIndexReplacement, storeIndexReplacements, storeValueReplacements,
 						inputArrayValue);
-				if (SmtUtils.isAtomicFormula(constraintForSelectIndex)) {
+				if (SmtUtils.isAtomicFormulaOrNegatedAtomicFormula(constraintForSelectIndex)) {
 					resultConjuncts1case.add(constraintForSelectIndex);
 				} else {
 					resultConjuncts2cases.add(constraintForSelectIndex);
@@ -1007,7 +1007,7 @@ public class Elim1Store {
 				final Term constraintForStoreIndex =
 						aiem.constructNestedStoreUpdateConstraint(mgdScript.getScript(), quantifier, resArray,
 								storeIndexReplacement, storeIndexReplacements, storeValueReplacements, defaultValue);
-				if (SmtUtils.isAtomicFormula(constraintForStoreIndex)) {
+				if (SmtUtils.isAtomicFormulaOrNegatedAtomicFormula(constraintForStoreIndex)) {
 					resultConjuncts1case.add(constraintForStoreIndex);
 				} else {
 					resultConjuncts2cases.add(constraintForStoreIndex);
