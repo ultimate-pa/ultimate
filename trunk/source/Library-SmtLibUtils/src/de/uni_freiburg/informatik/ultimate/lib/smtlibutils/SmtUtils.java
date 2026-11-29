@@ -998,18 +998,18 @@ public final class SmtUtils {
 		}
 		return false;
 	}
-	
+
 	/**
-	 * @return true iff term is the literal "true" or the literal "false".
+	 * @return true iff term is the literal "true" or the literal "false". Faster than calling both,
+	 *         {@link #isTrueLiteral} and {@link #isFalseLiteral}.
 	 */
 	public static boolean isBooleanLiteral(final Term term) {
 		if (term instanceof ApplicationTerm) {
-			if (SmtSortUtils.isBoolSort(term.getSort())) {
-				final ApplicationTerm appTerm = (ApplicationTerm) term;
-				if (appTerm.getParameters().length == 0 && appTerm.getFunction().isIntern()) {
-					String appString = appTerm.getFunction().getApplicationString();
-					return (appString.equals("true") || appString.equals("false"));
-				}
+			final ApplicationTerm appTerm = (ApplicationTerm) term;
+			if (appTerm.getParameters().length == 0 && appTerm.getFunction().isIntern()
+					&& SmtSortUtils.isBoolSort(term.getSort())) {
+				final String appString = appTerm.getFunction().getApplicationString();
+				return appString.equals("true") || appString.equals("false");
 			}
 		}
 		return false;
@@ -1043,7 +1043,7 @@ public final class SmtUtils {
 	 */
 	public static boolean isAtomicFormula(final Term term) {
 		if (SmtSortUtils.isBoolSort(term.getSort())) {
-			if (isTrueLiteral(term) || isFalseLiteral(term)) {
+			if (isBooleanLiteral(term)) {
 				return true;
 			}
 			if (term instanceof TermVariable || isConstant(term)) {
@@ -1059,16 +1059,18 @@ public final class SmtUtils {
 		}
 		return false;
 	}
-	
-	 
+
 	/**
+	 * @param term
+	 *            A {@link Term} whose {@link Sort} is "Bool". For other {@link Sort}s the notion of atomicity is not
+	 *            defined
 	 * @return true iff the term is an atomic formula or the negation of an atomic formula. In this class, "literal"
 	 *         already means a constant such as true, false or an integer. Hence we do not want to call this literal
 	 *         here.
 	 */
 	public static boolean isAtomicFormulaOrNegatedAtomicFormula(final Term term) {
-		final Term negated = SmtUtils.unzipNot(term);
-		return SmtUtils.isAtomicFormula(negated == null ? term : negated);
+		final Term negated = unzipNot(term);
+		return isAtomicFormula(negated == null ? term : negated);
 	}
 
 	/**
@@ -1230,8 +1232,8 @@ public final class SmtUtils {
 
 	/**
 	 * @param pullOutCommonInnerJuncts
-	 *            If true, common disjuncts are pulled out of the conjunctions and disjunctions. E.g., (or (and a b) (and
-	 *            a c)) becomes (and a (or b c)).
+	 *            If true, common disjuncts are pulled out of the conjunctions and disjunctions. E.g., (or (and a b)
+	 *            (and a c)) becomes (and a (or b c)).
 	 */
 	public static Term orWithExtendedLocalSimplification(final Script script, final boolean pullOutCommonInnerJuncts,
 			final Collection<Term> terms) {
