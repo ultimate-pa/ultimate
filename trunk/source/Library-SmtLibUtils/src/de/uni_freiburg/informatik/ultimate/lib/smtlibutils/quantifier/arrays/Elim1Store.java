@@ -271,7 +271,8 @@ public class Elim1Store {
 		assert indexEqualityInformationTerm == QuantifierUtils.getAbsorbingElement(mScript, quantifier)
 				: "strange equivalences";
 		final Term hiddenWeakArrayEqualities =
-				computeHiddenWeakArrayEqualities(mScript, quantifier, storeTermEquivalenceMapping);
+				computeHiddenWeakArrayEqualities(mScript, quantifier, storeTermEquivalenceMapping,
+						auxVarConstructor.getConstructedAuxVars(), input.getContext().getBoundByAncestors());
 		// hiddenWeakArrayEqualities neither introduce new store terms on eliminatee and
 		// all its select terms have already been seen before, so we can add it late to
 		// an intermediate term
@@ -412,20 +413,60 @@ public class Elim1Store {
 		return result;
 	}
 
+	/**
+	 * Add a weak array equality for each pair of stores. The weak array equality is not symmetric: one array occurs
+	 * only as the base of stores, the other array occurs in selects and alone on one side of the equality. If the array
+	 * in the store position is eliminated later, the {@link EqProvider} finds the other array as equivalent term for
+	 * the store, hence no new auxiliary array is needed. Hence we put the array that is more likely to be eliminated
+	 * later into the store position (see {@link #eliminationRank}). Without this ranking the orientation would depend
+	 * on the iteration order of a {@link HashMap}, i.e., on hash codes of terms.
+	 */
 	private static Term computeHiddenWeakArrayEqualities(final Script script, final int quantifier,
-			final Map<MultiDimensionalNestedStore, Term> newArrayMapping) {
-		// add weak equality for each pair of stores
+			final Map<MultiDimensionalNestedStore, Term> newArrayMapping, final Set<TermVariable> freshAuxVars,
+			final Set<TermVariable> boundByAncestors) {
 		final List<Term> dualJuncts = new ArrayList<>();
 		final ArrayList<Entry<MultiDimensionalNestedStore, Term>> updates = new ArrayList<>(newArrayMapping.entrySet());
 		for (int i = 0; i < updates.size(); i++) {
 			for (int j = i + 1; j < updates.size(); j++) {
-				final Term hwae = computeHiddenWeakArrayEquality(script, quantifier, updates.get(i).getKey(),
-						updates.get(i).getValue(), updates.get(j).getKey(), updates.get(j).getValue());
+				Entry<MultiDimensionalNestedStore, Term> first = updates.get(i);
+				Entry<MultiDimensionalNestedStore, Term> second = updates.get(j);
+				if (eliminationRank(second.getValue(), freshAuxVars,
+						boundByAncestors) < eliminationRank(first.getValue(), freshAuxVars, boundByAncestors)) {
+					final Entry<MultiDimensionalNestedStore, Term> tmp = first;
+					first = second;
+					second = tmp;
+				}
+				final Term hwae = computeHiddenWeakArrayEquality(script, quantifier, first.getKey(), first.getValue(),
+						second.getKey(), second.getValue());
 				dualJuncts.add(hwae);
-
 			}
 		}
 		return QuantifierUtils.applyDualFiniteConnective(script, quantifier, dualJuncts);
+	}
+
+	/**
+	 * Rank that estimates whether an array will be eliminated later. The array with the smaller rank is put into the
+	 * store position of a weak array equality.
+	 * <ul>
+	 * <li>0: auxiliary variable that was constructed in this elimination step. It occurs only in the constraints that
+	 * we construct in this step.
+	 * <li>1: variable that is bound by an ancestor. This includes the other eliminatees of the current
+	 * {@link EliminationTask} (e.g., auxiliary variables of previous elimination steps), because the
+	 * {@link de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionSaa} considers them as bound by
+	 * ancestors.
+	 * <li>2: free variable or a term that is not a variable. These are never eliminated.
+	 * </ul>
+	 * TODO: Distinguish eliminatees of the same quantifier block from variables that are bound by genuine ancestors.
+	 */
+	private static int eliminationRank(final Term array, final Set<TermVariable> freshAuxVars,
+			final Set<TermVariable> boundByAncestors) {
+		if (array instanceof TermVariable && freshAuxVars.contains(array)) {
+			return 0;
+		}
+		if (array instanceof TermVariable && boundByAncestors.contains(array)) {
+			return 1;
+		}
+		return 2;
 	}
 
 	private static Term computeHiddenWeakArrayEquality(final Script script, final int quantifier,
