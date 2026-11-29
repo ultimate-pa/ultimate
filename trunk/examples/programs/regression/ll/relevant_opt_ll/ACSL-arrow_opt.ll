@@ -3,6 +3,8 @@
 
 %struct.str = type { i32 }
 
+@__const.main.s = private unnamed_addr constant %struct.str { i32 5 }, align 4
+
 define dso_local i32 @main() {
 entry:
   %s.sroa.0.0.copyload = load i32, ptr @__const.main.s, align 4
