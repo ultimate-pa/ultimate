@@ -29,6 +29,7 @@ package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.AuxFunctionDeclarationBuilder.constructCDivFunction;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.AuxFunctionDeclarationBuilder.constructRemainderFunction;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.InitialDeclarationBuilder.constructInitialDeclarations;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.InitialDeclarationBuilder.constructMemoryInits;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructProcedureFromFuncDef;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.procedureAlreadyPresent;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructMemoryDeclaration;
@@ -53,7 +54,6 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.i
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleSExtInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleTruncInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.ConversionInstructionHandler.handleZExtInst;
-import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.constructMemoryWrite;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleAllocaInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleGetElementPtrInst;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.handleLoadInst;
@@ -70,7 +70,6 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.u
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.UNDEF_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructAddressIdentifier;
-import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromConstant;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructLabelAssignment;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
 
@@ -88,7 +87,6 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.HavocStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.IfThenElseExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IntegerLiteral;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Label;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.LeftHandSide;
@@ -332,8 +330,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	/**
 	 * Handles the visit event for a global variable definition in the LLVM IR parse tree.
 	 *
-	 * This method assigns the global variable an address directly behind the previous global variable. For integer
-	 * types, the start value is written into the memory at this address in aux#init.
+	 * This method assigns the global variable an address directly behind the previous global variable.
 	 *
 	 * @param ctx
 	 *            The parse tree context for the global variable definition.
@@ -355,20 +352,8 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 				new Pair<>(constructVarDecFromString("int", addressIdentifier, location), addressAssignment));
 		mNextGlobalAddress += mDataLayout.getTypeSize(type);
 
-		if (type.intType() == null) {
-			return null;
-		}
-
-		Expression initExpr = constructExpressionFromConstant(ctx.constant(), type, location, false);
-		if (type.intType().getText().equals("i1")) {
-			initExpr = new IfThenElseExpression(location, initExpr, new IntegerLiteral(location, "1"),
-					new IntegerLiteral(location, "0"));
-		}
-
-		final Expression addressExpr = new IdentifierExpression(location, addressIdentifier);
-		mGlobalMemoryInits.add(new AssignmentStatement(location,
-				new LeftHandSide[] { constructMemoryWrite(addressExpr, location) }, new Expression[] { initExpr }));
-
+		mGlobalMemoryInits.addAll(constructMemoryInits(new IdentifierExpression(location, addressIdentifier), type,
+				ctx.constant(), mDataLayout, location));
 		return null;
 	}
 

@@ -135,7 +135,7 @@ public final class DataLayout {
 	 *            The type.
 	 * @return The definition of the named type, or the type itself.
 	 */
-	public  LLVMIRParser.TypeContext resolveNamedType(final LLVMIRParser.TypeContext type) {
+	public LLVMIRParser.TypeContext resolveNamedType(final LLVMIRParser.TypeContext type) {
 		if (type.namedType() == null) {
 			return type;
 		}
