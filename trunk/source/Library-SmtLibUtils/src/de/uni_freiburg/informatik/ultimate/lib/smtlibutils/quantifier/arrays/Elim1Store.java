@@ -127,11 +127,21 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
  */
 public class Elim1Store {
 
+	/**
+	 * Order terms by number of free variables. If the number of free variables is equal, the term with the smaller
+	 * DAG size comes first. (E.g., constants are not free variables, hence `8` and `(select a 8)` have the same number
+	 * of free variables.)
+	 */
 	private static final Comparator<Term> FEWER_VARIABLE_FIRST =
-			(o1, o2) -> o2.getFreeVars().length - o1.getFreeVars().length;
+			Comparator.<Term> comparingInt(x -> x.getFreeVars().length).thenComparingInt(x -> new DAGSize().size(x));
 
+	/**
+	 * Order indices by number of free variables. If the number of free variables is equal, the index with the smaller
+	 * tree size comes first.
+	 */
 	private static final Comparator<ArrayIndex> INDEX_WITH_FEWER_VARIABLE_FIRST =
-			(o1, o2) -> o2.getFreeVars().size() - o1.getFreeVars().size();
+			Comparator.<ArrayIndex> comparingInt(x -> x.getFreeVars().size())
+					.thenComparingLong(ArrayIndex::computeTreesize);
 	private static final String AUX_VAR_NEW_ARRAY = "arrayElimArr";
 	private static final String AUX_VAR_INDEX = "arrayElimIndex";
 	private static final String AUX_VAR_ARRAYCELL = "arrayElimCell";
