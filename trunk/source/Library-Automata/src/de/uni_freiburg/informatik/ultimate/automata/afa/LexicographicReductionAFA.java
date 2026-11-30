@@ -43,7 +43,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.Wrapp
 import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAFA.ReductionState;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingInternalTransition;
-import de.uni_freiburg.informatik.ultimate.automata.partialorder.IDfsOrder;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnifyHash;
 
@@ -53,8 +53,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.UnifyHash;
 public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteAutomaton<L, ReductionState<L, S1, S2>> {
 	// TODO: implement order automaton
 	// The order automaton must be total and deterministic.
-	private final INwaOutgoingLetterAndTransitionProvider<L, S2> mOrderAutomaton;
-	private final IDfsOrder<L, S2> mOrder;
+	private final IPreferenceOrderAutomaton<L, S2> mOrderAutomaton;
 
 	private final Set<L> mAlphabet;
 
@@ -65,10 +64,9 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
 
 	// before the search, do an intersection of the current abstraction (transformed to an AFA) with the reduction AFA
-	public LexicographicReductionAFA(final IDfsOrder<L, S2> order, final Set<L> alphabet,
+	public LexicographicReductionAFA(final Set<L> alphabet,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
-			final INwaOutgoingLetterAndTransitionProvider<L, S2> orderAutomaton) {
-		mOrder = order;
+			final IPreferenceOrderAutomaton<L, S2> orderAutomaton) {
 		mAlphabet = alphabet;
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
@@ -133,7 +131,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			Bdd smallerLetterConjunction = bddFactory.getTrue();
 			for (final L letter2 : mAlphabet) {
 				// TODO: use the Order from the orderState instead
-				if (mOrder.getOrder(orderState).compare(letter2, letter) < 0) {
+				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(letter2, letter) < 0) {
 					// /\ { sleep(q', letter2) | independenceState --(letter)--> q' }
 					final Bdd putToSleepDisjunct = conjunction(bddFactory,
 							stream(independenceTransitions).map(t -> new ReductionState.Sleep<>(t.getSucc(), letter2)));

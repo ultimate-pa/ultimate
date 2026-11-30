@@ -46,7 +46,7 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingInternalTransition;
-import de.uni_freiburg.informatik.ultimate.automata.partialorder.IDfsOrder;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.RunningTaskInfo;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.ToolchainCanceledException;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
@@ -66,16 +66,13 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	private final ILogger mLogger;
 	private final AfaConditionalCommutativityChecker<L> mChecker;
 	private final Function<Word<L>, IIpAbStrategyModule<L>> mAutomatonBuilderFactory;
-	private final INwaOutgoingLetterAndTransitionProvider<L, S2> mOrderAutomaton;
-	private final IDfsOrder<L, S2> mOrder;
+	private final IPreferenceOrderAutomaton<L, S2> mOrderAutomaton;
 
 	public AfaConditionalCommutativityCounterexampleChecker(final IUltimateServiceProvider services,
-			final AfaConditionalCommutativityChecker<L> checker, final IDfsOrder<L, S2> order,
-			final INwaOutgoingLetterAndTransitionProvider<L, S2> orderAutomaton,
+			final AfaConditionalCommutativityChecker<L> checker, final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
 			final Function<Word<L>, IIpAbStrategyModule<L>> automatonBuilderFactory) {
 		mLogger = services.getLoggingService().getLogger(AfaConditionalCommutativityCounterexampleChecker.class);
 		mChecker = checker;
-		mOrder = order;
 		mOrderAutomaton = orderAutomaton;
 		mAutomatonBuilderFactory = automatonBuilderFactory;
 	}
@@ -118,7 +115,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 
 				final S2 orderState = orderStates.get(cIndex);
 
-				if (mOrder.getOrder(orderState).compare(b, c) < 0) {
+				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(b, c) < 0) {
 					// valid popr decomposition: check commutativity of a and b
 					final var checkResult = mChecker.checkCommutativity(trace, aIndex, stateSequence.get(aIndex),
 							controlConfigurations, templateLetter);
