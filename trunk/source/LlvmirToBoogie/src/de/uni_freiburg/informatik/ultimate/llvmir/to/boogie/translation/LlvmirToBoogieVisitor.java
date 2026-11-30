@@ -376,7 +376,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 		final LlvmirLocation location = constructLocation(ctx);
 
 		if (instructionType.loadInst() != null) {
-			handleLoadInst(result, instructionType, identifier, location);
+			handleLoadInst(result, instructionType, identifier, location, mDataLayout);
 		} else if (instructionType.iCmpInst() != null) {
 			handleICmpInst(result, instructionType, identifier, location);
 		} else if (instructionType.phiInst() != null) {

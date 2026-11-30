@@ -31,9 +31,13 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.d
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromTypeContext;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromConstant;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromValue;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructSignedExpression;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getBitLengthFromType;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayAccessExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayLHS;
@@ -52,7 +56,7 @@ import de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.Result;
 import de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.DataLayout;
 
 /**
- * Builders for the Boogie statements of memory instructions of LLVM-IR (load, alloca and store).
+ * Builders for the Boogie statements of memory instructions of LLVM-IR (load, store, alloca and getelementptr).
  *
  * All methods only work on their parameters and do not access any state of the translation.
  */
@@ -76,15 +80,36 @@ public final class MemoryInstructionHandler {
 	 *            The identifier of the local variable that receives the result.
 	 * @param location
 	 *            The location in the source code where this instruction is defined.
+	 * @param dataLayout
+	 *            The data layout that computes the sizes of the types and the offsets of the fields.
 	 */
 	public static void handleLoadInst(final Result result, final LLVMIRParser.ValueInstructionContext instructionType,
-			final String identifier, final LlvmirLocation location) {
+			final String identifier, final LlvmirLocation location, final DataLayout dataLayout) {
 		final LLVMIRParser.TypeContext variableType = instructionType.loadInst().type();
 		result.addFuncLocalVar(constructVarDecFromTypeContext(variableType, identifier, location));
-		Expression valueExpr = constructMemoryRead(
-				constructExpressionFromValue(instructionType.loadInst().typeValue().value(),
-						instructionType.loadInst().typeValue().firstClassType().concreteType(), location, false),
-				location);
+		final LLVMIRParser.TypeValueContext pointer = instructionType.loadInst().typeValue();
+		final LLVMIRParser.ConstantContext constant = pointer.value().constant();
+		final Expression addressExpr;
+		if (constant != null && constant.constantExpr() != null
+				&& constant.constantExpr().getElementPtrExpr() != null) {
+			final LLVMIRParser.GetElementPtrExprContext gepExpr = constant.constantExpr().getElementPtrExpr();
+			final List<LLVMIRParser.ConcreteTypeContext> indexTypes = new ArrayList<>();
+			final List<Expression> indexExprs = new ArrayList<>();
+			for (final LLVMIRParser.GepIndexContext index : gepExpr.gepIndex()) {
+				final LLVMIRParser.ConcreteTypeContext indexType = index.typeConst().firstClassType().concreteType();
+				indexTypes.add(indexType);
+				indexExprs
+						.add(constructExpressionFromConstant(index.typeConst().constant(), indexType, location, false));
+			}
+			final Expression baseExpr = constructExpressionFromConstant(gepExpr.typeConst().constant(),
+					gepExpr.typeConst().firstClassType().concreteType(), location, false);
+			addressExpr =
+					constructAddressFromIndices(baseExpr, gepExpr.type(), indexTypes, indexExprs, dataLayout, location);
+		} else {
+			addressExpr = constructExpressionFromValue(pointer.value(), pointer.firstClassType().concreteType(),
+					location, false);
+		}
+		Expression valueExpr = constructMemoryRead(addressExpr, location);
 
 		if (variableType.getText().equals("i1")) {
 			valueExpr = new BinaryExpression(location, Operator.COMPNEQ, valueExpr, new IntegerLiteral(location, "0"));
@@ -153,9 +178,7 @@ public final class MemoryInstructionHandler {
 	/**
 	 * Constructs the local variable and the assignment for a getelementptr instruction.
 	 * 
-	 * The first index steps over whole elements of the given type. Every further index steps into the current type: for
-	 * a struct it selects a field and adds its offset, for an array it steps over whole elements. Indices of arrays are
-	 * interpreted as signed values.
+	 * The address is computed from the pointer and the indices by constructAddressFromIndices.
 	 * 
 	 * @param result
 	 *            The result to which the local variable and the assignment are added.
@@ -166,42 +189,76 @@ public final class MemoryInstructionHandler {
 	 * @param location
 	 *            The location in the source code where this instruction is defined.
 	 * @param dataLayout
-	 *            The data layout that computes the sizes of the types.
+	 *            The data layout that computes the sizes of the types and the offsets of the fields.
 	 */
 	public static void handleGetElementPtrInst(final Result result,
 			final LLVMIRParser.ValueInstructionContext instructionType, final String identifier,
 			final LlvmirLocation location, final DataLayout dataLayout) {
 		final LLVMIRParser.GetElementPtrInstContext getElementPtrInst = instructionType.getElementPtrInst();
 		result.addFuncLocalVar(constructVarDecFromString("int", identifier, location));
-		final LLVMIRParser.TypeValueContext pointer = getElementPtrInst.typeValue(0);
-		Expression addressExpr =
-				constructExpressionFromValue(pointer.value(), pointer.firstClassType().concreteType(), location, false);
+		final List<LLVMIRParser.ConcreteTypeContext> indexTypes = new ArrayList<>();
+		final List<Expression> indexExprs = new ArrayList<>();
 
-		LLVMIRParser.TypeContext currentType = getElementPtrInst.type();
 		for (int i = 1; i < getElementPtrInst.typeValue().size(); i++) {
 			final LLVMIRParser.TypeValueContext index = getElementPtrInst.typeValue(i);
+			final LLVMIRParser.ConcreteTypeContext indexType = index.firstClassType().concreteType();
+			indexTypes.add(indexType);
+			indexExprs.add(constructExpressionFromValue(index.value(), indexType, location, false));
+		}
+		final LLVMIRParser.TypeValueContext pointer = getElementPtrInst.typeValue(0);
+		final Expression addressExpr = constructAddressFromIndices(
+				constructExpressionFromValue(pointer.value(), pointer.firstClassType().concreteType(), location, false),
+				getElementPtrInst.type(), indexTypes, indexExprs, dataLayout, location);
+
+		result.addFuncBlock(new AssignmentStatement(location,
+				new LeftHandSide[] { new VariableLHS(location, identifier) }, new Expression[] { addressExpr }));
+	}
+
+	/**
+	 * Constructs the address that a getelementptr computes from a pointer and its indices.
+	 *
+	 * The first index steps over whole elements of the given type. Every further index steps into the current type: for
+	 * a struct it selects a field and adds its offset, for an array it steps over whole elements. Indices of arrays are
+	 * interpreted as signed values.
+	 *
+	 * @param pointerExpr
+	 *            The address the getelementptr starts at.
+	 * @param type
+	 *            The type of the elements the pointer points to.
+	 * @param indexTypes
+	 *            The types of the indices.
+	 * @param indexExprs
+	 *            The indices.
+	 * @param dataLayout
+	 *            The data layout that computes the sizes of the types and the offsets of the fields.
+	 * @param location
+	 *            The location in the source code where the instruction is defined.
+	 * @return The expression for the address.
+	 */
+	private static Expression constructAddressFromIndices(final Expression pointerExpr,
+			final LLVMIRParser.TypeContext type, final List<LLVMIRParser.ConcreteTypeContext> indexTypes,
+			final List<Expression> indexExprs, final DataLayout dataLayout, final LlvmirLocation location) {
+		Expression addressExpr = pointerExpr;
+		LLVMIRParser.TypeContext currentType = type;
+		for (int i = 0; i < indexExprs.size(); i++) {
 			final LLVMIRParser.TypeContext resolved = dataLayout.resolveNamedType(currentType);
 			final Expression offsetExpr;
-			if (i > 1 && resolved.structType() != null) {
-				final int fieldIndex = Integer.parseInt(index.value().getText());
+			if (i > 0 && resolved.structType() != null) {
+				final int fieldIndex = Integer.parseInt(((IntegerLiteral) indexExprs.get(i)).getValue());
 				offsetExpr =
 						new IntegerLiteral(location, String.valueOf(dataLayout.getFieldOffset(resolved, fieldIndex)));
 				currentType = resolved.structType().type(fieldIndex);
 			} else {
-				if (i > 1) {
+				if (i > 0) {
 					currentType = resolved.arrayType().type();
 				}
-				final LLVMIRParser.ConcreteTypeContext indexType = index.firstClassType().concreteType();
-				final Expression indexExpr = constructExpressionFromValue(index.value(), indexType, location, false);
 				offsetExpr = new BinaryExpression(location, Operator.ARITHMUL,
-						constructSignedExpression(indexExpr, getBitLengthFromType(indexType), location),
+						constructSignedExpression(indexExprs.get(i), getBitLengthFromType(indexTypes.get(i)), location),
 						new IntegerLiteral(location, String.valueOf(dataLayout.getTypeSize(currentType))));
 			}
 			addressExpr = new BinaryExpression(location, Operator.ARITHPLUS, addressExpr, offsetExpr);
 		}
-
-		result.addFuncBlock(new AssignmentStatement(location,
-				new LeftHandSide[] { new VariableLHS(location, identifier) }, new Expression[] { addressExpr }));
+		return addressExpr;
 	}
 
 	/**
@@ -234,13 +291,13 @@ public final class MemoryInstructionHandler {
 	}
 
 	/**
-	 * Constructs the expression that reads the memory at the given adress.
+	 * Constructs the expression that reads the memory at the given address.
 	 * 
 	 * @param addressExpr
 	 *            The address that is read.
 	 * @param location
 	 *            The location in the source code where the instruction is defined.
-	 * @return THe expression aux#memory[adress]
+	 * @return The expression aux#memory[adress]
 	 */
 	private static Expression constructMemoryRead(final Expression addressExpr, final LlvmirLocation location) {
 		return new ArrayAccessExpression(location, new IdentifierExpression(location, MEMORY_IDENTIFIER),

@@ -1,6 +1,8 @@
 ; #Safe
 ; ModuleID = 'output_folder/ACSL-arrayAccess.ll'
 
+@__const.main.a = private unnamed_addr constant [2 x i32] [i32 1, i32 2], align 4
+
 define dso_local i32 @main() {
 entry:
   %call = call noalias ptr @malloc(i64 noundef 4) #3
