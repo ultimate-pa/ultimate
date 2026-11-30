@@ -42,11 +42,13 @@ public class LockstepPreferenceOrderAutomaton<L extends IAction>
 		implements IPreferenceOrderAutomaton<L, LockstepState> {
 
 	private final VpAlphabet<L> mAlphabet;
-	private final IDfsOrder<L, LockstepState> mOrder;
-	private final LockstepState mInitialState;
 	private final Map<String, Integer> mThreadIndices;
+	private final int mNumberOfThreads;
+	private final LockstepState mInitialState;
+	private final IDfsOrder<L, LockstepState> mOrder;
 
 	public LockstepPreferenceOrderAutomaton(final List<String> threads, final VpAlphabet<L> alphabet) {
+
 		if (threads.isEmpty()) {
 			throw new IllegalArgumentException("Thread list must not be empty");
 		}
@@ -58,8 +60,10 @@ public class LockstepPreferenceOrderAutomaton<L extends IAction>
 		}
 		mThreadIndices = indices;
 		mAlphabet = alphabet;
-		mOrder = new LockstepPreferenceOrder<>(mThreadIndices);
+		mNumberOfThreads = mThreadIndices.size();
+		// I choose the first thread as the most preferred instead of computing the lexicographically smallest
 		mInitialState = new LockstepState(0);
+		mOrder = new LockstepPreferenceOrder<>(mThreadIndices);
 
 	}
 
@@ -72,7 +76,7 @@ public class LockstepPreferenceOrderAutomaton<L extends IAction>
 		final Integer threadIndex = mThreadIndices.get(letter.getPrecedingProcedure());
 
 		if (threadIndex != null && threadIndex == state.preferredThread()) {
-			final LockstepState succ = new LockstepState((state.preferredThread() + 1) % mThreadIndices.size());
+			final LockstepState succ = new LockstepState((state.preferredThread() + 1) % mNumberOfThreads);
 			return Set.of(new OutgoingInternalTransition<>(letter, succ));
 		}
 		return Set.of(new OutgoingInternalTransition<>(letter, state));
@@ -99,8 +103,7 @@ public class LockstepPreferenceOrderAutomaton<L extends IAction>
 
 	@Override
 	public LockstepState getEmptyStackState() {
-		// not supported
-		return null;
+		throw new UnsupportedOperationException("Call and return transitions are not supported");
 	}
 
 	@Override
@@ -115,12 +118,12 @@ public class LockstepPreferenceOrderAutomaton<L extends IAction>
 
 	@Override
 	public boolean isFinal(final LockstepState state) {
-		return state.preferredThread() >= 0 && state.preferredThread() < mThreadIndices.size();
+		return state.preferredThread() >= 0 && state.preferredThread() < mNumberOfThreads;
 	}
 
 	@Override
 	public int size() {
-		return mThreadIndices.size();
+		return mNumberOfThreads;
 	}
 
 	@Override
