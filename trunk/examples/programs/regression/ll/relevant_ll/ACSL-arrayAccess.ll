@@ -1,6 +1,8 @@
 ; #Safe
 ; ModuleID = 'c5/ACSL-arrayAccess.c'
 
+@__const.main.a = private unnamed_addr constant [2 x i32] [i32 1, i32 2], align 4
+
 define dso_local i32 @main() #0 {
 entry:
   %p = alloca ptr, align 8
