@@ -5,6 +5,7 @@ import logging
 import os
 import shutil
 import traceback
+from datetime import datetime, timezone
 from enum import Enum
 from sys import exit
 from argparse import ArgumentParser, BooleanOptionalAction
@@ -140,11 +141,30 @@ def sha256_file(path: Path) -> str:
     return algo.hexdigest()
 
 
+def parse_creation_time(creation_time: str) -> datetime | None:
+    """
+    Parse a creation timestamp from a witness lookup entry.
+    Returns None if the timestamp cannot be determined.
+    """
+    if not creation_time:
+        return None
+
+    try:
+        # Python expects '+00:00' instead of 'Z' as UTC designator
+        parsed_time = datetime.fromisoformat(str(creation_time).replace("Z", "+00:00"))
+        if parsed_time.tzinfo is None:
+            parsed_time = parsed_time.replace(tzinfo=timezone.utc)
+        return parsed_time
+    except ValueError as e:
+        logger.warning("Invalid creation time '%s' in witness lookup entry: %s", creation_time, e)
+        return None
+
+
 def lookup_witness_files(witness_root: Path, witness_lookup: Path, output_root: Path, benchmark_def: Path,
-                         input_src: Path, producer: str, prop: Property, fmt: Format) -> dict[Path, Path]:
+                         input_src: Path, producer: str, prop: Property, fmt: Format) -> dict[Path, tuple[Path, datetime | None]]:
     """
     Search for matching witnesses in lookup mapping.
-    Returns a copy table mapping each destination file to its source file.
+    Returns a copy table mapping each destination file to its source file and creation time.
     """
     witness_copy_table = {}
 
@@ -175,23 +195,37 @@ def lookup_witness_files(witness_root: Path, witness_lookup: Path, output_root: 
             witness_src_path_abs = (witness_root / witness_src_path_rel).resolve()
             witness_dst_path_abs = (output_root / benchmark_def.name / f"witness.{fmt}").resolve()
 
-            # Detect conflicting witnesses that would overwrite each other
-            if witness_dst_path_abs in witness_copy_table and witness_copy_table[witness_dst_path_abs] != witness_src_path_abs:
-                logger.warning("Multiple witnesses for %s match destination %s, keeping %s",
-                               input_src, witness_dst_path_abs, witness_copy_table[witness_dst_path_abs])
+            # Detect conflicting witnesses and keep the newest one
+            witness_creation_time = parse_creation_time(witness_mapping.get("creationtime", ""))
+            if witness_dst_path_abs in witness_copy_table:
+                existing_src_path_abs, existing_creation_time = witness_copy_table[witness_dst_path_abs]
+                if existing_src_path_abs == witness_src_path_abs:
+                    continue
+
+                if witness_creation_time is not None and (
+                        existing_creation_time is None or existing_creation_time < witness_creation_time):
+                    kept_src_path_abs = witness_src_path_abs
+                    kept_creation_time = witness_creation_time
+                else:
+                    kept_src_path_abs = existing_src_path_abs
+                    kept_creation_time = existing_creation_time
+
+                logger.warning("Multiple witnesses for %s match destination %s, keeping newest %s",
+                               input_src, witness_dst_path_abs, kept_src_path_abs)
+                witness_copy_table[witness_dst_path_abs] = (kept_src_path_abs, kept_creation_time)
                 continue
 
             # Store copy filename for extraction
-            witness_copy_table[witness_dst_path_abs] = witness_src_path_abs
+            witness_copy_table[witness_dst_path_abs] = (witness_src_path_abs, witness_creation_time)
 
     return witness_copy_table
 
 
-def copy_witness_files(copy_table: dict[Path, Path]):
+def copy_witness_files(copy_table: dict[Path, tuple[Path, datetime | None]]):
     """
     Copy witnesses using copy table.
     """
-    for witness_dst_path, witness_src_path in copy_table.items():
+    for witness_dst_path, (witness_src_path, _) in copy_table.items():
         logger.debug("Copy witness %s to output %s", witness_src_path, witness_dst_path)
         witness_dst_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(witness_src_path, witness_dst_path)
