@@ -17,11 +17,11 @@ Marcel Ebbinghaus (<ebbima@informatik.uni-freiburg.de>)
 This archive also contains binaries for the following theorem provers.
 * Z3 (<https://github.com/Z3Prover/z3>)
   * Linux (z3)
-    Z3 version 4.15.4 - 64 bit - build hashcode 745087e237e669d709ae35694728a0c479e572b3
+    Z3 version 4.15.4 - 64 bit
   * MacOS (z3)
-    Z3 version 4.15.4 - 64 bit - build hashcode 745087e237e669d709ae35694728a0c479e572b3
+    Z3 version 4.15.4 - 64 bit
   * Windows (z3.exe)
-    Z3 version 4.15.4 - 64 bit - build hashcode 745087e237e669d709ae35694728a0c479e572b3
+    Z3 version 4.15.4 - 64 bit
 
 * Bitwuzla (<https://github.com/bitwuzla/bitwuzla>)
   * Linux (bitwuzla)
