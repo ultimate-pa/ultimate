@@ -91,6 +91,21 @@ def benchmark_has_property(benchmark_def: dict, prop: Property) -> bool:
     return False
 
 
+def benchmark_is_validation_task(benchmark_def: dict) -> bool:
+    """
+    Check whether a benchmark definition is a validation task that uses an
+    already available (hand-crafted) witness instead of one produced by a
+    verifier during the competition.
+    """
+    additional_information = benchmark_def.get("additional_information") or {}
+
+    if additional_information.get("task_type") == "validation":
+        return True
+
+    options = benchmark_def.get("options") or {}
+    return "witness_input_file" in options
+
+
 def benchmark_input_file(benchmark_def: dict, benchmark_def_path: Path) -> Path:
     """
     Return the referenced source file.
@@ -98,8 +113,11 @@ def benchmark_input_file(benchmark_def: dict, benchmark_def_path: Path) -> Path:
     benchmark_inp_files = benchmark_def.get("input_files", [])
 
     if isinstance(benchmark_inp_files, list):
-        assert len(benchmark_inp_files) == 1
-        benchmark_inp_file = Path(benchmark_inp_files[0])
+        # Filter out witness files referenced by validation tasks, so that only
+        # the actual source files remain.
+        program_inp_files = [f for f in benchmark_inp_files if Path(f).suffix != ".yml"]
+        assert len(program_inp_files) == 1, f"Benchmark {benchmark_def_path} does not have exactly one input file after filtering witness files: {program_inp_files}"
+        benchmark_inp_file = Path(program_inp_files[0])
     else:
         benchmark_inp_file = Path(benchmark_inp_files)
 
@@ -123,11 +141,12 @@ def sha256_file(path: Path) -> str:
 
 
 def lookup_witness_files(witness_root: Path, witness_lookup: Path, output_root: Path, benchmark_def: Path,
-                         input_src: Path, producer: str, prop: Property, fmt: Format) -> list[tuple[Path, Path]]:
+                         input_src: Path, producer: str, prop: Property, fmt: Format) -> dict[Path, Path]:
     """
     Search for matching witnesses in lookup mapping.
+    Returns a copy table mapping each destination file to its source file.
     """
-    witness_copy_table = []
+    witness_copy_table = {}
 
     with witness_lookup.open("r", encoding="utf-8") as mappings_file:
         witness_mappings = json_safe_load(mappings_file)
@@ -156,17 +175,23 @@ def lookup_witness_files(witness_root: Path, witness_lookup: Path, output_root: 
             witness_src_path_abs = (witness_root / witness_src_path_rel).resolve()
             witness_dst_path_abs = (output_root / benchmark_def.name / f"witness.{fmt}").resolve()
 
-            # Store copy filenames for extraction
-            witness_copy_table.append((witness_src_path_abs, witness_dst_path_abs))
+            # Detect conflicting witnesses that would overwrite each other
+            if witness_dst_path_abs in witness_copy_table and witness_copy_table[witness_dst_path_abs] != witness_src_path_abs:
+                logger.warning("Multiple witnesses for %s match destination %s, keeping %s",
+                               input_src, witness_dst_path_abs, witness_copy_table[witness_dst_path_abs])
+                continue
+
+            # Store copy filename for extraction
+            witness_copy_table[witness_dst_path_abs] = witness_src_path_abs
 
     return witness_copy_table
 
 
-def copy_witness_files(copy_table: list[tuple[Path, Path]]):
+def copy_witness_files(copy_table: dict[Path, Path]):
     """
     Copy witnesses using copy table.
     """
-    for witness_src_path, witness_dst_path in copy_table:
+    for witness_dst_path, witness_src_path in copy_table.items():
         logger.debug("Copy witness %s to output %s", witness_src_path, witness_dst_path)
         witness_dst_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(witness_src_path, witness_dst_path)
@@ -262,6 +287,17 @@ def main():
             with benchmark_def_path.open("r", encoding="utf-8") as benchmark_def_file:
                 benchmark_def = yaml_safe_load(benchmark_def_file)
 
+                # Skip files that are no benchmark definitions, e.g. hand-crafted
+                # witness files that are parsed as a list of verification entries.
+                if not isinstance(benchmark_def, dict):
+                    logger.debug("Skipping %s: no benchmark definition", benchmark_def_path)
+                    continue
+
+                # Ignore validation tasks that use hand-crafted witnesses
+                if benchmark_is_validation_task(benchmark_def):
+                    logger.debug("Benchmark is a validation task and will be skipped: %s", benchmark_def_path)
+                    continue
+
                 # Filter benchmark according to given property
                 if not benchmark_has_property(benchmark_def, args.property):
                     logger.debug("Benchmark %s does not match property %s", benchmark_def_path, args.property)
@@ -281,7 +317,7 @@ def main():
                 # Resolve witness lookup mapping file
                 witness_inf_path = dir_witness_info / f"{benchmark_inp_hash}.json"
                 if not witness_inf_path.exists():
-                    logger.error("No witness found for input file %s", benchmark_inp_path)
+                    logger.warning("No witness found for input file %s", benchmark_inp_path)
                     continue
 
                 logger.debug("%s", benchmark_inp_path)
