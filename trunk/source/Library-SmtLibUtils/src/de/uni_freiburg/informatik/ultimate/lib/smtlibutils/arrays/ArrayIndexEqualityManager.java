@@ -107,11 +107,11 @@ public class ArrayIndexEqualityManager {
 	}
 
 	public EqualityStatus checkEqualityStatus(final Term elem1, final Term elem2) {
-		if (!allFreeVarsOccurInContext(elem1)) {
-			return EqualityStatus.UNKNOWN;
-		}
-		if (!allFreeVarsOccurInContext(elem2)) {
-			return EqualityStatus.UNKNOWN;
+		if (!allFreeVarsOccurInContext(elem1) || !allFreeVarsOccurInContext(elem2)) {
+			// The context does not constrain all free variables, hence we neither add the
+			// elements to mTver nor ask the solver. Nevertheless, the equality might be
+			// trivially valid or trivially unsatisfiable, e.g., for `x` and `(+ x 4)`.
+			return checkEqualityStatusWithoutContext(elem1, elem2);
 		}
 		mTver.addElement(elem1);
 		mTver.addElement(elem2);
@@ -130,6 +130,21 @@ public class ArrayIndexEqualityManager {
 			return mTver.getEqualityStatus(elem1Rep, elem2Rep);
 		}
 		return status;
+	}
+
+	/**
+	 * Check if the equality of both terms is equivalent to true or false without considering the context. This check
+	 * is cheap because it relies only on the simplifications that are applied while constructing the equality.
+	 */
+	private EqualityStatus checkEqualityStatusWithoutContext(final Term elem1, final Term elem2) {
+		final Term eq = SmtUtils.binaryEquality(mMgdScript.getScript(), elem1, elem2);
+		if (SmtUtils.isTrueLiteral(eq)) {
+			return EqualityStatus.EQUAL;
+		}
+		if (SmtUtils.isFalseLiteral(eq)) {
+			return EqualityStatus.NOT_EQUAL;
+		}
+		return EqualityStatus.UNKNOWN;
 	}
 
 	private boolean allFreeVarsOccurInContext(final Term term) {
