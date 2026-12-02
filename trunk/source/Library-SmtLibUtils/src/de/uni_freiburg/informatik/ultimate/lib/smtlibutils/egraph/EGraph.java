@@ -32,9 +32,9 @@ public class EGraph {
 	 * This option allows us to toggle whether we detect congruence relations.
 	 */
 	private static final boolean PROCESS_CONGRUENCE = true;
-	private static final boolean ADD_ALL_TERMS = true;
+	private static final boolean ADD_ALL_TERMS = false;
 	private static final boolean PROPOGATE_DISTINCTS_BY_UNION = true;
-	private static final boolean PROCESS_BOOLEAN_EQUALITIES = true;
+	private static final boolean PROCESS_BOOLEAN_EQUALITIES = false;
 
 	private final IUltimateServiceProvider mServices;
 	private final ManagedScript mMgdScript;
