@@ -540,9 +540,6 @@ public class EGraph {
 		final HashMap<Term, Term> representativeMap = new HashMap();
 		for (final Term term : mUnionFind.getAllElements()) {
 			assert mUnionFind.find(term) != null;
-//			if (mUnionFind.getContainingSet(term).size() > 1) {
-//				representativeMap.put(term, mUnionFind.find(term));
-//			}
 			representativeMap.put(term, mUnionFind.find(term));
 		}
 		return representativeMap;
