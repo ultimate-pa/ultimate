@@ -22,6 +22,7 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.smtinterpol.util.DAGSize;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.CrossProducts;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.EqualityStatus;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.ImmutableSet;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
@@ -478,10 +479,10 @@ public class EGraph {
 			final Term rhs = binaryEqRelation.getRhs();
 
 			final RelationSymbol termRelationSymbol = binaryEqRelation.getRelationSymbol();
-			final EquivalenceState relation = getRelation(lhs, rhs);
+			final EqualityStatus relation = checkEqalityStatus(lhs, rhs);
 
-			if ((relation == EquivalenceState.EQUAL && termRelationSymbol == RelationSymbol.EQ)
-					|| (relation == EquivalenceState.DISTINCT && termRelationSymbol == RelationSymbol.DISTINCT)) {
+			if ((relation == EqualityStatus.EQUAL && termRelationSymbol == RelationSymbol.EQ)
+					|| (relation == EqualityStatus.NOT_EQUAL && termRelationSymbol == RelationSymbol.DISTINCT)) {
 				return Implication.IMPLIED;
 			} else {
 				return Implication.UNKNOWN;
@@ -515,21 +516,15 @@ public class EGraph {
 
 	}
 
-	/**
-	 * Whether two terms can be found by the egraph to be equivalent, distinct, or
-	 * we know nothing about their equivalence.
-	 **/
-	public enum EquivalenceState {
-		EQUAL, DISTINCT, UNKNOWN
-	}
 
-	public EquivalenceState getRelation(final Term a, final Term b) {
+
+	public EqualityStatus checkEqalityStatus(final Term a, final Term b) {
 		if (areEquivalent(a, b)) {
-			return EquivalenceState.EQUAL;
+			return EqualityStatus.EQUAL;
 		} else if (areDistinct(a, b)) {
-			return EquivalenceState.DISTINCT;
+			return EqualityStatus.NOT_EQUAL;
 		} else {
-			return EquivalenceState.UNKNOWN;
+			return EqualityStatus.UNKNOWN;
 		}
 	}
 
