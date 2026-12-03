@@ -131,8 +131,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 					case PROOF_IMPERFECT:
 						mLogger.info("Commutativity condition check failed due to imperfect proof");
 						break;
-					case UNKNOWN_CHECK:
-					case FAILURE:
+					case UNKNOWN_CHECK, FAILURE:
 						mLogger.info("Commutativity condition check yielded %s.", checkResult.getType());
 						break;
 					}
