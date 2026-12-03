@@ -55,7 +55,7 @@ import de.uni_freiburg.informatik.ultimate.test.mocks.UltimateMocks;
  */
 // These tests are simply for benchmarking and should not run as regression tests.
 @Category(NoRegression.class)
-public class ExpensiveEliminationBenchmarks20260930Bitvector {
+public class ExpensiveEliminationBenchmarks20260930UnreachcallBitvector {
 
 	/**
 	 * Warning: each test will overwrite the SMT script of the preceding test.
@@ -78,7 +78,7 @@ public class ExpensiveEliminationBenchmarks20260930Bitvector {
 	@BeforeClass
 	public static void beforeAllTests() {
 		mCsvWriter = new QuantifierEliminationTestCsvWriter(
-				ExpensiveEliminationBenchmarks20260930Bitvector.class.getSimpleName());
+				ExpensiveEliminationBenchmarks20260930UnreachcallBitvector.class.getSimpleName());
 	}
 
 	@AfterClass
