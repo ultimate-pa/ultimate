@@ -28,12 +28,12 @@ package de.uni_freiburg.informatik.ultimate.automata.afa;
 
 import java.util.Set;
 
-public interface IAlternatingFiniteAutomaton<L, S> {
+import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
+import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
+import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
+import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
 
-	Set<L> getAlphabet();
-
-	int size();
-
+public interface IAlternatingFiniteAutomaton<L, S> extends IAutomaton<L, S> {
 	Iterable<S> getInitialStates();
 
 	boolean isInitial(final S state);
@@ -42,4 +42,19 @@ public interface IAlternatingFiniteAutomaton<L, S> {
 
 	Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory);
 
+	// TODO add more precise implementations in each class implementing this interface
+	default Set<L> letters(final S state) {
+		return getAlphabet();
+	}
+
+	@Override
+	default String sizeInformation() {
+		return size() + " states";
+	}
+
+	@Override
+	default IElement transformToUltimateModel(final AutomataLibraryServices services)
+			throws AutomataOperationCanceledException {
+		throw new UnsupportedOperationException("not yet implemented");
+	}
 }
