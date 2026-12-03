@@ -71,6 +71,8 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
 		mInitialStates = constructInitialStates();
+
+		// TODO also allow unconditional (or prefix-state conditional) independence! --> avoid "wait" disjunct
 	}
 
 	private SequencedSet<ReductionState<L, S1, S2>> constructInitialStates() {

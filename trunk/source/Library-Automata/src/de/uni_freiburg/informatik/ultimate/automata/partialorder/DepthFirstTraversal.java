@@ -229,6 +229,9 @@ public class DepthFirstTraversal<L, S> {
 		if (pruneSuccessors) {
 			debugIndent("-> visitor pruned all outgoing edges");
 		} else {
+			// TODO maybe decouple DFS order from preference order; allow DFS order to distinguish nondet transitions
+			// with same letter (for AFA scheduler, which is compatible with choosing a letter-based order based on
+			// preference, if desired)
 			final Comparator<OutgoingInternalTransition<L, S>> comp =
 					Comparator.<OutgoingInternalTransition<L, S>, L> comparing(OutgoingInternalTransition::getLetter,
 							mOrder.getOrder(state)).reversed();
