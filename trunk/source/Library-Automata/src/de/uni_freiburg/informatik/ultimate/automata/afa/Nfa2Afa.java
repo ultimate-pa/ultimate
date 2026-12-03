@@ -74,6 +74,11 @@ public class Nfa2Afa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	}
 
 	@Override
+	public Set<L> letters(final S state) {
+		return mNFA.lettersInternal(state);
+	}
+
+	@Override
 	public Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
 		return StreamSupport.stream(mNFA.internalSuccessors(state, letter).spliterator(), false)
 				.map(transition -> bddFactory.variable(transition.getSucc())).collect(bddFactory.toDisjunction());

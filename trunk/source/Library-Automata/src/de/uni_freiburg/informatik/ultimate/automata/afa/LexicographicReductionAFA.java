@@ -130,6 +130,16 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	}
 
 	@Override
+	public Set<L> letters(final ReductionState<L, S1, S2> state) {
+		// NOTE Dominik 2026-12-03: We could be more precise than this for sleep states, but I suspect that in most
+		// cases the overhead of copying the set of all letters and removing a single one is greater than the downstream
+		// benefits gained from this added precision.
+		// This may have to be revisited though -- perhaps in AfaNondeterminization, for large conjunctions of sleep
+		// states, there could be some benefit? If so, a cheaper "isEnabled(S, L)" method could perhaps be the solution?
+		return getAlphabet();
+	}
+
+	@Override
 	public Bdd getSuccessors(final ReductionState<L, S1, S2> state, final L letter,
 			final BddFactory<ReductionState<L, S1, S2>> bddFactory) {
 

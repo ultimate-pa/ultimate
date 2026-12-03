@@ -42,10 +42,7 @@ public interface IAlternatingFiniteAutomaton<L, S> extends IAutomaton<L, S> {
 
 	Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory);
 
-	// TODO add more precise implementations in each class implementing this interface
-	default Set<L> letters(final S state) {
-		return getAlphabet();
-	}
+	Set<L> letters(final S state);
 
 	@Override
 	default String sizeInformation() {

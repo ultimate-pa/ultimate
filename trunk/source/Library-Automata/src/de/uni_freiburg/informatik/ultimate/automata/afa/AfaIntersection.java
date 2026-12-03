@@ -27,6 +27,7 @@
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -104,6 +105,15 @@ public class AfaIntersection<L, S1, S2, S> implements IAlternatingFiniteAutomato
 	}
 
 	@Override
+	public Set<L> letters(final S state) {
+		return switch (mStateFactory.deconstruct(state)) {
+		case IntersectionState.Initial() -> initialLetters();
+		case IntersectionState.Left(final S1 leftState) -> mLeftOperand.letters(leftState);
+		case IntersectionState.Right(final S2 rightState) -> mRightOperand.letters(rightState);
+		};
+	}
+
+	@Override
 	public Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
 		return switch (mStateFactory.deconstruct(state)) {
 		case IntersectionState.Initial() -> getInitialSuccessors(letter, bddFactory);
@@ -112,6 +122,15 @@ public class AfaIntersection<L, S1, S2, S> implements IAlternatingFiniteAutomato
 		case IntersectionState.Right(final S2 rightState) ->
 				mRightOperand.getSuccessors(rightState, letter, bddFactory.withRenaming(mStateFactory::makeRight));
 		};
+	}
+
+	private Set<L> initialLetters() {
+		final var leftLetters = stream(mLeftOperand.getInitialStates()).flatMap(s -> mLeftOperand.letters(s).stream());
+		final var rightLetters =
+				stream(mRightOperand.getInitialStates()).flatMap(s -> mRightOperand.letters(s).stream());
+
+		final var rightSet = rightLetters.collect(Collectors.toSet());
+		return leftLetters.filter(rightSet::contains).collect(Collectors.toSet());
 	}
 
 	private Bdd getInitialSuccessors(final L letter, final BddFactory<S> bddFactory) {

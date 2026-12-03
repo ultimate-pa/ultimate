@@ -117,6 +117,14 @@ public class AfaComplementation<L, S, C> implements IAlternatingFiniteAutomaton<
 	}
 
 	@Override
+	public Set<L> letters(final C state) {
+		// Letters that are disabled in the underlying automaton (yield the successor formula "false") are enabled in
+		// the complement automaton (they yield the successor formula "true").
+		// But letters that are enabled in the underlying automaton may still be enabled in the complement automaton.
+		return getAlphabet();
+	}
+
+	@Override
 	public Bdd getSuccessors(final C state, final L letter, final BddFactory<C> bddFactory) {
 		final var renamedFactory = bddFactory.withRenaming(mStateFactory::makeComplementationState);
 		if (mAdditionalInitialState && mInitialState.equals(state)) {

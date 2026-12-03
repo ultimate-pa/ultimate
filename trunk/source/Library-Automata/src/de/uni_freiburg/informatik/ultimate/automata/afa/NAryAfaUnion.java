@@ -99,6 +99,13 @@ public class NAryAfaUnion<L, S, U> implements IAlternatingFiniteAutomaton<L, U> 
 	}
 
 	@Override
+	public Set<L> letters(final U state) {
+		final int tag = mStateFactory.getTagFromUnion(state);
+		final S originalState = mStateFactory.getStateFromUnion(state);
+		return mOperands.get(tag).letters(originalState);
+	}
+
+	@Override
 	public Bdd getSuccessors(final U state, final L letter, final BddFactory<U> bddFactory) {
 		final int tag = mStateFactory.getTagFromUnion(state);
 		final S originalState = mStateFactory.getStateFromUnion(state);
