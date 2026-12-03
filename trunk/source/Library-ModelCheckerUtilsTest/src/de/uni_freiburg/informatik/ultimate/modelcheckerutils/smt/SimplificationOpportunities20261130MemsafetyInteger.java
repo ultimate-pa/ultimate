@@ -7356,7 +7356,2417 @@ public class SimplificationOpportunities20261130MemsafetyInteger {
 		final String expectedResultAsString = "(let ((.cse0 (+ 4 |max_#in~n.offset|))) (and (= (select (select |#memory_$Pointer$#3.base| |max_#in~n.base|) .cse0) 0) (= (select (select |#memory_$Pointer$#3.offset| |max_#in~n.base|) .cse0) 0)))";
 		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
 	}
+	
+	@Test
+	public void SimplificationOpportunity_WithBool_10e98d44_dd07a98b_Treesizes_55_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.offset", "ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1", "ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1", "ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (exists ((|v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_8| Int)) (and (<= (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_8|) 18446744073709551615) (<= 1 (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_8|)))) (not (select |#valid| 0)) (exists ((|v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_8| Int)) (= (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_8|) 0))) (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.offset| 0) (<= (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1| 18446744073709551616) 198) (<= 1 (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1| 18446744073709551616)) (or (and (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base| 0) (not (select |#valid| 0))) (= (select |#length| |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base|) (mod (+ |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1| 1) 18446744073709551616))))";
+		final String expectedResultAsString = "(let ((.cse0 (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1| 18446744073709551616))) (and (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.offset| 0) (<= .cse0 198) (<= 1 .cse0) (or (and (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base| 0) (not (select |#valid| 0))) (= (select |#length| |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base|) (mod (+ |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1| 1) 18446744073709551616)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
 
 
+	@Test
+	public void SimplificationOpportunity_WithBool_119e6cbd_8b1b7a33_Treesizes_114_54() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base", "ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base|) (exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_14| Int)) (select |#valid| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_14|)) (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base|) |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset|)) (exists ((v_arrayElimCell_37 Int)) (and (not (= v_arrayElimCell_37 0)) (select |#valid| v_arrayElimCell_37))) (or (exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10| Int) (v_prenex_3 Int) (|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13| Int)) (and (= (select (select |#memory_$Pointer$#3.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|)) v_prenex_3) (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|)) (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|) 0)))) (exists ((v_arrayElimCell_41 Int)) (and (select |#valid| v_arrayElimCell_41) (not (= v_arrayElimCell_41 0)))) (exists ((v_prenex_4 Int) (v_prenex_3 Int)) (and (= (select (select |#memory_$Pointer$#3.base| v_prenex_4) v_prenex_3) v_prenex_4) (not (= v_prenex_4 0)))) (exists ((v_arrayElimCell_41 Int) (v_prenex_3 Int)) (and (not (= v_arrayElimCell_41 0)) (= (select (select |#memory_$Pointer$#3.base| v_arrayElimCell_41) v_prenex_3) v_arrayElimCell_41))) (not (= |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base| 0)) (exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10| Int) (|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13| Int)) (and (select |#valid| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|)) (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|) 0))))) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base|) |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset|) 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base|) |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset|))) (and (select |#valid| |ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base|) (select |#valid| .cse0) (or (exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10| Int) (|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13| Int)) (let ((.cse1 (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|))) (and (= |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13| .cse1) (not (= .cse1 0))))) (exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10| Int) (|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13| Int)) (let ((.cse2 (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.offset_BEFORE_CALL_10|))) (and (select |#valid| .cse2) (not (= .cse2 0)))))) (not (= .cse0 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_11d67ad2_8e2acafb_Treesizes_22_8() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~executableName~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (exists ((|ULTIMATE.start_main_~#ExecString~0#1.base| Int)) (select |#valid| |ULTIMATE.start_main_~#ExecString~0#1.base|)) (exists ((|ULTIMATE.start_main_~str~0#1.base| Int)) (and (select |#valid| |ULTIMATE.start_main_~str~0#1.base|) (not (= |ULTIMATE.start_main_~str~0#1.base| 0))))) (not (= |ULTIMATE.start_main_~executableName~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~executableName~0#1.base|))";
+		final String expectedResultAsString = "(and (not (= |ULTIMATE.start_main_~executableName~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~executableName~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_11db69be_622a13c9_Treesizes_59_48() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path1~0.offset", "~path1_len~0", "#StackHeapBarrier", "~path1~0.base", "~path2~0.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_int| ~path1~0.base) ~path1~0.offset) 47) (<= (+ ~path1~0.base 1) |#StackHeapBarrier|) (not (= ~path1_len~0 0)) (<= ~path1_len~0 199) (not (= ~path2~0.base ~path1~0.base)) (exists ((~path1_len~0 Int)) (and (<= ~path1_len~0 199) (<= 1 ~path1_len~0) (= (select (select |#memory_int| ~path1~0.base) ~path1_len~0) 0))) (not (= ~path1~0.base 0)) (select |#valid| ~path1~0.base) (<= 47 (select (select |#memory_int| ~path1~0.base) 0)) (<= 1 ~path1_len~0) (= ~path1~0.offset 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select |#memory_int| ~path1~0.base))) (and (<= (+ ~path1~0.base 1) |#StackHeapBarrier|) (exists ((v_subst_7 Int)) (and (<= v_subst_7 199) (= (select .cse0 v_subst_7) 0) (<= 1 v_subst_7))) (<= ~path1_len~0 199) (not (= ~path2~0.base ~path1~0.base)) (not (= ~path1~0.base 0)) (select |#valid| ~path1~0.base) (= 47 (select .cse0 0)) (<= 1 ~path1_len~0) (= ~path1~0.offset 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_122e0220_8a2f7273_Treesizes_11_3() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~head~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((|v_ULTIMATE.start_main_#t~ret7#1.base_9| Int)) (or (= |v_ULTIMATE.start_main_#t~ret7#1.base_9| 0) (select (store |#valid| |v_ULTIMATE.start_main_#t~ret7#1.base_9| true) |ULTIMATE.start_main_~head~0#1.base|)))";
+		final String expectedResultAsString = "(select |#valid| |ULTIMATE.start_main_~head~0#1.base|)";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_124c3c0e_4e0865a3_Treesizes_67_58() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~end~0#1.offset", "ULTIMATE.start_main_~end~0#1.base", "ULTIMATE.start_main_~list~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (<= (+ 8 |ULTIMATE.start_main_~end~0#1.offset|) (select |#length| |ULTIMATE.start_main_~end~0#1.base|)) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (<= (select |#length| |ULTIMATE.start_main_~list~0#1.base|) 20) (not (= |ULTIMATE.start_main_~end~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (= (select |#length| |ULTIMATE.start_main_~end~0#1.base|) 20) (<= 0 |ULTIMATE.start_main_~list~0#1.offset|) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|) 0) (not (= |ULTIMATE.start_main_~end~0#1.base| 0)) (<= 0 |ULTIMATE.start_main_~end~0#1.offset|))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| .cse0)) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (<= |ULTIMATE.start_main_~end~0#1.offset| 12) (not (= |ULTIMATE.start_main_~end~0#1.base| .cse0)) (= (select |#length| |ULTIMATE.start_main_~end~0#1.base|) 20) (<= 0 |ULTIMATE.start_main_~list~0#1.offset|) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|) 0) (not (= |ULTIMATE.start_main_~end~0#1.base| 0)) (<= 0 |ULTIMATE.start_main_~end~0#1.offset|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1254058b_365a2f3f_Treesizes_17_8() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base"),
+		};
+		final String formulaAsString = "(and (exists ((safe_malloc_~p~0.base Int)) (and (select |#valid| safe_malloc_~p~0.base) (not (= safe_malloc_~p~0.base 0)))) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~x~0#1.base| 0)))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~x~0#1.base| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_12936c0b_6c7d0267_Treesizes_70_63() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|))) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (or (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) 0)) (<= 0 |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse2 (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|))) (let ((.cse1 (select .cse2 |ULTIMATE.start_dll_circular_create_~head~0#1.offset|)) (.cse0 (select .cse2 0))) (and (not (= .cse0 |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| .cse0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| .cse1)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| .cse1) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= .cse0 0)) (<= 0 |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_12e7d573_f762eac0_Treesizes_15_9() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "old(#valid)"),
+		};
+		final String formulaAsString = "(forall ((v_append_~head.base_BEFORE_CALL_2 Int) (v_safe_malloc_~p~0.base_9 Int)) (or (= v_safe_malloc_~p~0.base_9 0) (select (store |#valid| v_safe_malloc_~p~0.base_9 true) v_append_~head.base_BEFORE_CALL_2) (not (select |old(#valid)| v_append_~head.base_BEFORE_CALL_2))))";
+		final String expectedResultAsString = "(forall ((v_append_~head.base_BEFORE_CALL_2 Int)) (or (select |#valid| v_append_~head.base_BEFORE_CALL_2) (not (select |old(#valid)| v_append_~head.base_BEFORE_CALL_2))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_131e50a2_15120acb_Treesizes_76_55() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~end~0#1.offset", "ULTIMATE.start_main_~end~0#1.base", "ULTIMATE.start_main_~list~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (<= (+ 20 |ULTIMATE.start_main_~end~0#1.offset|) (select |#length| |ULTIMATE.start_main_~end~0#1.base|)) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (not (= |ULTIMATE.start_main_~end~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (<= 0 (+ 16 |ULTIMATE.start_main_~end~0#1.offset|)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|) 0) (or (< (+ (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|)) 4294967275) 0) (< 19 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| .cse0)) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (<= (+ 20 |ULTIMATE.start_main_~end~0#1.offset|) (select |#length| |ULTIMATE.start_main_~end~0#1.base|)) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (not (= |ULTIMATE.start_main_~end~0#1.base| .cse0)) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (<= 0 (+ 16 |ULTIMATE.start_main_~end~0#1.offset|)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_140e369_efa1f4d_Treesizes_80_48() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~user~0#1.base", "ULTIMATE.start_main_~user~0#1.offset"),
+		};
+		final String formulaAsString = "(and (or (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_4| Int)) (and (exists ((v_arrayElimCell_25 Int)) (and (select |#valid| v_arrayElimCell_25) (not (= v_arrayElimCell_25 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_4| v_arrayElimCell_25)))) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_4|) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_4| 0)))) (and (not (select |#valid| 0)) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_4| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_4|)))) (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (= |ULTIMATE.start_main_~user~0#1.offset| 0) (or (and (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~user~0#1.base|) 8) 0) (not (select |#valid| 0))) (and (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~user~0#1.base|) 8)) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~user~0#1.base|) 8) 0)) (not (= |ULTIMATE.start_main_~user~0#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~user~0#1.base|) 8))))))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (= |ULTIMATE.start_main_~user~0#1.offset| 0) (let ((.cse1 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~user~0#1.base|) 8))) (let ((.cse0 (= .cse1 0))) (or (and .cse0 (not (select |#valid| 0))) (and (select |#valid| .cse1) (not .cse0) (not (= |ULTIMATE.start_main_~user~0#1.base| .cse1)))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_148420fc_9a2e9a30_Treesizes_92_60() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "append_~head.offset", "append_~head.base", "append_~node~0.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#2.base| append_~head.base) 8)) (exists ((v_append_~head.base_BEFORE_CALL_10 Int)) (and (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_10) 8)) 1) 0) (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_10) 8)) 9) 0) (not (= (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_10) 8) 0)))) (not (= append_~node~0.base 0)) (not (= (select (select |#memory_$Pointer$#2.base| append_~head.base) 8) 0)) (not (= append_~node~0.base (select (select |#memory_$Pointer$#2.base| append_~head.base) 8))) (select |#valid| append_~head.base) (= append_~head.offset 0) (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| append_~head.base) 8)) 1) 0) (not (= append_~node~0.base append_~head.base)) (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| append_~head.base) 8)) 9) 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| append_~head.base) 8))) (let ((.cse1 (select |#memory_$Pointer$#2.base| .cse0))) (and (select |#valid| .cse0) (not (= append_~node~0.base 0)) (not (= .cse0 0)) (not (= append_~node~0.base .cse0)) (select |#valid| append_~head.base) (= append_~head.offset 0) (= (select .cse1 1) 0) (not (= append_~node~0.base append_~head.base)) (= (select .cse1 9) 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_16f34b7_f7adcbe4_Treesizes_30_16() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~list~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (exists ((|ULTIMATE.start_main_~list2~0#1.base| Int)) (and (not (= |ULTIMATE.start_main_~list2~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~list2~0#1.base|) (= 16 (select |#length| |ULTIMATE.start_main_~list2~0#1.base|)))) (= 16 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (= 16 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_19673139_4d8eceda_Treesizes_129_106() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base", "#memory_$Pointer$#3.base", "#memory_$Pointer$#3.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_node_create_~temp~0#1.offset", "ULTIMATE.start_dll_insert_~head#1.offset", "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_dll_insert_~head#1.base", "ULTIMATE.start_node_create_~temp~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) 4)) (or (= |ULTIMATE.start_node_create_~temp~0#1.base| 0) (and (select |#valid| (select (select |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) 4)) (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)))) (= (select (select |#memory_$Pointer$#3.offset| |ULTIMATE.start_dll_insert_~head#1.base|) 0) 0) (= |ULTIMATE.start_node_create_~temp~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) 4) |ULTIMATE.start_node_create_~temp~0#1.base|)) (= (select (select |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) 12) 0) (not (= |ULTIMATE.start_node_create_~temp~0#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0))) (= |ULTIMATE.start_dll_insert_~head#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) 4) (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0))) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0) 0)) (not (= |ULTIMATE.start_node_create_~temp~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0)) 4) 0)))";
+		final String expectedResultAsString = "(let ((.cse2 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_dll_insert_~head#1.base|) 0))) (let ((.cse1 (select |#memory_$Pointer$#1.base| .cse2))) (let ((.cse0 (select .cse1 4))) (and (select |#valid| .cse0) (= (select (select |#memory_$Pointer$#3.offset| |ULTIMATE.start_dll_insert_~head#1.base|) 0) 0) (= |ULTIMATE.start_node_create_~temp~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_node_create_~temp~0#1.base|)) (= (select .cse1 12) 0) (not (= |ULTIMATE.start_node_create_~temp~0#1.base| .cse2)) (= |ULTIMATE.start_dll_insert_~head#1.offset| 0) (select |#valid| .cse2) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= .cse0 .cse2)) (not (= .cse2 0)) (not (= |ULTIMATE.start_node_create_~temp~0#1.base| 0)) (not (= .cse0 0))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1a0adde9_c367b336_Treesizes_67_39() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 0) 0) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 0) 0) (forall ((v_ArrVal_1729 Int) (v_ArrVal_1730 (Array Int Int))) (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base| (store (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ 16 |ULTIMATE.start_dll_create_~new_head~0#1.offset|) v_ArrVal_1729)) |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_1730) |ULTIMATE.start_dll_create_~new_head~0#1.base|) |ULTIMATE.start_dll_create_~new_head~0#1.offset|) 0)))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 0) 0) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 0) 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1a0adde9_d2031ec3_Treesizes_57_39() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (forall ((v_ArrVal_1730 (Array Int Int))) (= (select (select (store |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_1730) |ULTIMATE.start_dll_create_~new_head~0#1.base|) |ULTIMATE.start_dll_create_~new_head~0#1.offset|) 0)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 0) 0) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 0) 0))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 0) 0) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 0) 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1a652d4b_60d5cdf1_Treesizes_101_29() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~a~0#1.base|)) (or (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|) (exists ((|v_ULTIMATE.start_main_~p~0#1.offset_109| Int)) (and (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8)) (+ 8 |v_ULTIMATE.start_main_~p~0#1.offset_109|)) |ULTIMATE.start_main_~p~0#1.base|) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8)) (+ 8 |v_ULTIMATE.start_main_~p~0#1.offset_109|)) |ULTIMATE.start_main_~a~0#1.base|))))) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((v_arrayElimArr_13 (Array Int Int)) (v_ArrVal_1159 (Array Int Int)) (|ULTIMATE.start_main_~p~0#1.offset| Int)) (or (= (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| v_arrayElimArr_13) (select v_arrayElimArr_13 (+ |ULTIMATE.start_main_~p~0#1.offset| 8)) v_ArrVal_1159) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 8)) |ULTIMATE.start_main_~p~0#1.base|) (select |#valid| (select v_arrayElimArr_13 (+ |ULTIMATE.start_main_~p~0#1.offset| 8))))) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= .cse0 |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1a7b9fe4_4b180521_Treesizes_13_6() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_module_exit_~#status~1#1.base"),
+		};
+		final String formulaAsString = "(and (= |#valid| (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base| (select |#valid| |ULTIMATE.start_module_exit_~#status~1#1.base|))) (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base|)))";
+		final String expectedResultAsString = "(= |ULTIMATE.start_main_old_#valid#1| (store |#valid| |ULTIMATE.start_module_exit_~#status~1#1.base| false))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1ac61cf6_bdf7f2cb_Treesizes_243_243() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~head~1#1.offset", "ULTIMATE.start_main_~head~1#1.base", "ULTIMATE.start_main_~ptr~0#1.base", "ULTIMATE.start_main_~ptr~0#1.offset"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_main_~head~1#1.base| 0)) (or (and (exists ((|v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27| Int)) (and (= |ULTIMATE.start_main_~head~1#1.base| (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|)) (not (= |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27| 0)) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|) 0) 0) (select |#valid| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|))) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) 0)) (or (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) |ULTIMATE.start_main_~head~1#1.base|) (= (select (select |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0)) 0) 0)) (<= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~head~1#1.base|) 0) 0) (or (and (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0)) 0) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0)) 0))) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0)) 0))) (and (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) |ULTIMATE.start_main_~head~1#1.base|)) (= |ULTIMATE.start_main_~head~1#1.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0)) 0))) (and (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) |ULTIMATE.start_main_~head~1#1.base|) (exists ((v_arrayElimCell_98 Int)) (and (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) v_arrayElimCell_98)) (not (= v_arrayElimCell_98 0)) (select |#valid| v_arrayElimCell_98)))))) (and (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0) |ULTIMATE.start_main_~head~1#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~head~1#1.base|) 0) 0) (or (exists ((v_prenex_2 Int)) (and (not (= v_prenex_2 0)) (not (= (select (select |#memory_$Pointer$#2.base| v_prenex_2) 0) v_prenex_2)) (select |#valid| (select (select |#memory_$Pointer$#2.base| v_prenex_2) 0)) (= (select (select |#memory_$Pointer$#2.offset| v_prenex_2) 0) 0) (not (= (select (select |#memory_$Pointer$#2.base| v_prenex_2) 0) 0)))) (exists ((v_arrayElimIndex_2 Int)) (and (not (= v_arrayElimIndex_2 |ULTIMATE.start_main_~head~1#1.base|)) (= |ULTIMATE.start_main_~head~1#1.base| (select (select |#memory_$Pointer$#2.base| v_arrayElimIndex_2) 0)) (= (select (select |#memory_$Pointer$#2.offset| v_arrayElimIndex_2) 0) 0) (not (= v_arrayElimIndex_2 0))))))) (= |ULTIMATE.start_main_~ptr~0#1.offset| 0) (= |ULTIMATE.start_main_~head~1#1.offset| 0) (= |ULTIMATE.start_main_~ptr~0#1.base| |ULTIMATE.start_main_~head~1#1.base|))";
+		final String expectedResultAsString = "(and (let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~1#1.base|) 0))) (let ((.cse1 (= .cse0 |ULTIMATE.start_main_~head~1#1.base|)) (.cse2 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~head~1#1.base|) 0))) (or (and (exists ((|v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27| Int)) (and (= |ULTIMATE.start_main_~head~1#1.base| (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|) 0)) (not (= .cse0 |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|)) (not (= |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27| 0)) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|) 0) 0) (select |#valid| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_27|))) (not (= .cse0 0)) (or .cse1 (= (select (select |#memory_$Pointer$#2.offset| .cse0) 0) 0)) (<= .cse2 0) (let ((.cse3 (select (select |#memory_$Pointer$#2.base| .cse0) 0))) (or (and (not (= .cse3 0)) (not (= .cse0 .cse3)) (select |#valid| .cse3)) (and (not .cse1) (= |ULTIMATE.start_main_~head~1#1.base| .cse3)) (and .cse1 (exists ((v_arrayElimCell_98 Int)) (and (not (= .cse0 v_arrayElimCell_98)) (not (= v_arrayElimCell_98 0)) (select |#valid| v_arrayElimCell_98))))))) (and .cse1 (or (exists ((v_arrayElimIndex_2 Int)) (let ((.cse4 (select (select |#memory_$Pointer$#2.base| v_arrayElimIndex_2) 0))) (and (not (= v_arrayElimIndex_2 .cse4)) (not (= .cse4 0)) (select |#valid| .cse4) (= (select (select |#memory_$Pointer$#2.offset| v_arrayElimIndex_2) 0) 0) (not (= v_arrayElimIndex_2 0))))) (exists ((v_arrayElimIndex_2 Int)) (and (not (= v_arrayElimIndex_2 |ULTIMATE.start_main_~head~1#1.base|)) (= |ULTIMATE.start_main_~head~1#1.base| (select (select |#memory_$Pointer$#2.base| v_arrayElimIndex_2) 0)) (= (select (select |#memory_$Pointer$#2.offset| v_arrayElimIndex_2) 0) 0) (not (= v_arrayElimIndex_2 0))))) (= .cse2 0))))) (not (= |ULTIMATE.start_main_~head~1#1.base| 0)) (= |ULTIMATE.start_main_~ptr~0#1.offset| 0) (= |ULTIMATE.start_main_~head~1#1.offset| 0) (= |ULTIMATE.start_main_~ptr~0#1.base| |ULTIMATE.start_main_~head~1#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1b916941_57909d84_Treesizes_73_53() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (<= 0 |ULTIMATE.start_main_~p~0#1.offset|) (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 16) (<= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (<= (+ |ULTIMATE.start_main_~p~0#1.offset| 4) (select |#length| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0) (<= |ULTIMATE.start_main_~a~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (and (<= 0 |ULTIMATE.start_main_~p~0#1.offset|) (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| .cse0)) (= .cse0 |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 16) (<= (+ |ULTIMATE.start_main_~p~0#1.offset| 4) (select |#length| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1c89792e_f1ced93_Treesizes_54_26() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((v_arrayElimArr_13 (Array Int Int)) (v_ArrVal_1159 (Array Int Int)) (|ULTIMATE.start_main_~p~0#1.offset| Int)) (or (= (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| v_arrayElimArr_13) (select v_arrayElimArr_13 (+ |ULTIMATE.start_main_~p~0#1.offset| 8)) v_ArrVal_1159) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 8)) |ULTIMATE.start_main_~p~0#1.base|) (select |#valid| (select v_arrayElimArr_13 (+ |ULTIMATE.start_main_~p~0#1.offset| 8))))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= .cse0 |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1dcfead_106d1012_Treesizes_67_40() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_update_at_~head#1.offset", "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base", "ULTIMATE.start_dll_update_at_~head#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_main_~s~0#1.base| |ULTIMATE.start_dll_update_at_~head#1.base|) (forall ((v_ArrVal_1318 (Array Int Int)) (v_ArrVal_1319 Int) (|v_ULTIMATE.start_dll_update_at_~head#1.offset_27| Int)) (or (< |ULTIMATE.start_main_~s~0#1.offset| |v_ULTIMATE.start_dll_update_at_~head#1.offset_27|) (select (store |#valid| |ULTIMATE.start_main_~s~0#1.base| false) (select (store (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_update_at_~head#1.base|) (+ |ULTIMATE.start_dll_update_at_~head#1.offset| 4)) v_ArrVal_1318) |ULTIMATE.start_main_~s~0#1.base|) |v_ULTIMATE.start_dll_update_at_~head#1.offset_27| v_ArrVal_1319) 4)))) (= |ULTIMATE.start_dll_update_at_~head#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 12) 0) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|))) (let ((.cse0 (select .cse1 4))) (and (= |ULTIMATE.start_main_~s~0#1.base| |ULTIMATE.start_dll_update_at_~head#1.base|) (= |ULTIMATE.start_dll_update_at_~head#1.offset| 0) (select |#valid| .cse0) (not (= .cse0 0)) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (= (select .cse1 12) 0) (= |ULTIMATE.start_main_~s~0#1.offset| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1f737c88_b0d4e34_Treesizes_225_41() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "create_data_~data~0.base", "create_data_~counter~0", "create_data_~data~0.offset"),
+		};
+		final String formulaAsString = "(and (forall ((v_ArrVal_359 (Array Int Int)) (v_ArrVal_358 (Array Int Int)) (v_ArrVal_360 (Array Int Int)) (v_ArrVal_357 (Array Int Int))) (<= (+ 16 (select (select (store (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_357) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_360) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) (* create_data_~counter~0 4)) (select |#length| (select (select (store (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_359) create_data_~data~0.base) (+ create_data_~data~0.offset 4))))) (forall ((v_ArrVal_359 (Array Int Int)) (v_ArrVal_360 (Array Int Int))) (<= (+ (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_360) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) (* create_data_~counter~0 4) 12) (select |#length| (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_359) create_data_~data~0.base) (+ create_data_~data~0.offset 4))))) (= (select (select |#memory_$Pointer$#2.offset| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) 0) (forall ((v_ArrVal_358 (Array Int Int)) (v_ArrVal_360 (Array Int Int)) (v_ArrVal_357 (Array Int Int))) (<= 0 (+ (select (select (store (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_357) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_360) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) (* create_data_~counter~0 4) 12))) (select |#valid| create_data_~data~0.base) (not (= create_data_~data~0.base 0)) (= (select |#length| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4))) 160) (forall ((v_ArrVal_360 (Array Int Int))) (<= 0 (+ (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_360) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) (* create_data_~counter~0 4) 8))) (= create_data_~counter~0 1) (not (= create_data_~data~0.base (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)))))";
+		final String expectedResultAsString = "(let ((.cse0 (+ create_data_~data~0.offset 4))) (let ((.cse1 (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) .cse0))) (and (= (select (select |#memory_$Pointer$#2.offset| create_data_~data~0.base) .cse0) 0) (select |#valid| create_data_~data~0.base) (not (= create_data_~data~0.base 0)) (= (select |#length| .cse1) 160) (= create_data_~counter~0 1) (not (= create_data_~data~0.base .cse1)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_1fd5d05a_eb75c1d8_Treesizes_9_9() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+		};
+		final String formulaAsString = "(exists ((|v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_b~0#1.base_BEFORE_CALL_8| Int)) (and (select |#valid| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_b~0#1.base_BEFORE_CALL_8|) (not (= |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_b~0#1.base_BEFORE_CALL_8| 0))))";
+		final String expectedResultAsString = "(exists ((|v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_b~0#1.base_BEFORE_CALL_6| Int)) (and (not (= |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_b~0#1.base_BEFORE_CALL_6| 0)) (select |#valid| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_b~0#1.base_BEFORE_CALL_6|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_2011d0dc_a3649c60_Treesizes_83_49() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~elements~0#1.offset", "ULTIMATE.start_main_~elements~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|) 0)) (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| 24)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| 24)))))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24))) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24)) (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|)))";
+		final String expectedResultAsString = "(let ((.cse2 (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|))) (let ((.cse1 (select .cse2 (+ |ULTIMATE.start_main_~elements~0#1.offset| 24))) (.cse0 (select .cse2 |ULTIMATE.start_main_~elements~0#1.offset|))) (and (not (= .cse0 0)) (select |#valid| .cse1) (not (= .cse1 0)) (not (= .cse1 .cse0)) (select |#valid| .cse0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_203d17d6_d78728ff_Treesizes_28_19() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_append_~head#1.base", "ULTIMATE.start_dll_append_~head#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_append_~head#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_append_~head#1.base|) 0) 0)) (exists ((|v_ULTIMATE.start_dll_append_~head#1.base_BEFORE_CALL_4| Int)) (not (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_dll_append_~head#1.base_BEFORE_CALL_4|) 0) 0))) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_append_~head#1.base|) 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_append_~head#1.base|) 0))) (and (= |ULTIMATE.start_dll_append_~head#1.offset| 0) (not (= .cse0 0)) (select |#valid| .cse0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_206e93e2_aa15d63b_Treesizes_40_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_decode_~op#1.offset", "ULTIMATE.start_decode_~op#1.base"),
+		};
+		final String formulaAsString = "(and (exists ((|ULTIMATE.start_main_~#op~0#1.offset| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_decode_~op#1.base|) (+ 4 |ULTIMATE.start_main_~#op~0#1.offset|)) 0)) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_decode_~op#1.base|) (+ 4 |ULTIMATE.start_main_~#op~0#1.offset|))) (<= |ULTIMATE.start_main_~#op~0#1.offset| 0) (<= |ULTIMATE.start_decode_~op#1.offset| |ULTIMATE.start_main_~#op~0#1.offset|))) (exists ((|v_ULTIMATE.start_decode_~op#1.base_BEFORE_CALL_2| Int)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_decode_~op#1.base_BEFORE_CALL_2|) 4) 0))) (<= 0 |ULTIMATE.start_decode_~op#1.offset|))";
+		final String expectedResultAsString = "(and (exists ((|ULTIMATE.start_main_~#op~0#1.offset| Int)) (let ((.cse0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_decode_~op#1.base|) (+ 4 |ULTIMATE.start_main_~#op~0#1.offset|)))) (and (not (= .cse0 0)) (select |#valid| .cse0) (<= |ULTIMATE.start_main_~#op~0#1.offset| 0) (<= |ULTIMATE.start_decode_~op#1.offset| |ULTIMATE.start_main_~#op~0#1.offset|)))) (<= 0 |ULTIMATE.start_decode_~op#1.offset|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_206e93e2_f6ef3853_Treesizes_31_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_decode_~op#1.offset", "ULTIMATE.start_decode_~op#1.base"),
+		};
+		final String formulaAsString = "(and (exists ((|ULTIMATE.start_main_~#op~0#1.offset| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_decode_~op#1.base|) (+ 4 |ULTIMATE.start_main_~#op~0#1.offset|)) 0)) (<= |ULTIMATE.start_main_~#op~0#1.offset| 0) (<= |ULTIMATE.start_decode_~op#1.offset| |ULTIMATE.start_main_~#op~0#1.offset|))) (<= 0 |ULTIMATE.start_decode_~op#1.offset|) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_decode_~op#1.base|) (+ |ULTIMATE.start_decode_~op#1.offset| 4))))";
+		final String expectedResultAsString = "(and (exists ((|ULTIMATE.start_main_~#op~0#1.offset| Int)) (let ((.cse0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_decode_~op#1.base|) (+ 4 |ULTIMATE.start_main_~#op~0#1.offset|)))) (and (not (= .cse0 0)) (select |#valid| .cse0) (<= |ULTIMATE.start_main_~#op~0#1.offset| 0) (<= |ULTIMATE.start_decode_~op#1.offset| |ULTIMATE.start_main_~#op~0#1.offset|)))) (<= 0 |ULTIMATE.start_decode_~op#1.offset|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_21ea90c_a92cfdbf_Treesizes_17_10() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+		};
+		final String formulaAsString = "(exists ((v_DerPreprocessor_5 Bool) (v_DerPreprocessor_6 Bool) (|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| Int) (|v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1| Int) (|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|) (not v_DerPreprocessor_6) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|)) (not (= |v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|)) (not v_DerPreprocessor_5)))";
+		final String expectedResultAsString = "(and (exists ((|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1| Int)) (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|)) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| Int)) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_230455ff_c0fead94_Treesizes_24_15() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (or (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0) (and (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (exists ((|v_ULTIMATE.start_dll_create_~new_head~0#1.base_26| Int)) (and (select |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_26|) (not (= |v_ULTIMATE.start_dll_create_~new_head~0#1.base_26| 0)))) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|))))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (or (and (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|)) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_24451a7_8ea5dc11_Treesizes_56_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|))) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_247f5fef_9eb207cd_Treesizes_71_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_main_~s~0#1.base| 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (forall ((v_ArrVal_1941 (Array Int Int))) (or (select (store |#valid| |ULTIMATE.start_main_~s~0#1.base| false) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) (+ |ULTIMATE.start_main_~s~0#1.offset| 4)) v_ArrVal_1941) |ULTIMATE.start_main_~s~0#1.base|) 4)) (not (select |#valid| (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) (+ |ULTIMATE.start_main_~s~0#1.offset| 4)) v_ArrVal_1941) |ULTIMATE.start_main_~s~0#1.base|) (+ |ULTIMATE.start_main_~s~0#1.offset| 4)))))) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4))) (and (not (= |ULTIMATE.start_main_~s~0#1.base| 0)) (select |#valid| .cse0) (not (= .cse0 0)) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_main_~s~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_25529a66_135bfefe_Treesizes_8_3() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_hevc_parse_vps_extension_~vps#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_hevc_parse_vps_extension_~vps#1.base|) (exists ((|v_ULTIMATE.start_hevc_parse_vps_extension_~vps#1.base_BEFORE_CALL_1| Int)) (select |#valid| |v_ULTIMATE.start_hevc_parse_vps_extension_~vps#1.base_BEFORE_CALL_1|)))";
+		final String expectedResultAsString = "(select |#valid| |ULTIMATE.start_hevc_parse_vps_extension_~vps#1.base|)";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_25e39f8_82f9584f_Treesizes_89_50() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~tail~0#1.offset", "ULTIMATE.start_main_~x~0#1.offset", "ULTIMATE.start_main_~#list~0#1.offset", "ULTIMATE.start_main_~n~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~n~0#1.offset", "ULTIMATE.start_main_~tail~0#1.base", "ULTIMATE.start_main_~#list~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_main_~#list~0#1.offset| 0) (not (= (+ |ULTIMATE.start_main_~tail~0#1.offset| 8) |ULTIMATE.start_main_~#list~0#1.offset|)) (select |#valid| |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~tail~0#1.base| |ULTIMATE.start_main_~x~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~n~0#1.base| |ULTIMATE.start_main_~#list~0#1.base|)) (<= (+ |ULTIMATE.start_main_~n~0#1.base| 2) |ULTIMATE.start_main_~x~0#1.base|) (= |ULTIMATE.start_main_~#list~0#1.offset| |ULTIMATE.start_main_~x~0#1.offset|) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~n~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) |ULTIMATE.start_main_~#list~0#1.offset|) 0) (= |ULTIMATE.start_main_~tail~0#1.offset| 0) (= |ULTIMATE.start_main_~#list~0#1.base| |ULTIMATE.start_main_~tail~0#1.base|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (= |ULTIMATE.start_main_~n~0#1.offset| 0) (= 0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) |ULTIMATE.start_main_~#list~0#1.offset|) 0))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_main_~#list~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (= |ULTIMATE.start_main_~tail~0#1.base| |ULTIMATE.start_main_~x~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) 0) 0) (<= (+ |ULTIMATE.start_main_~n~0#1.base| 2) |ULTIMATE.start_main_~x~0#1.base|) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~n~0#1.base| 0)) (= |ULTIMATE.start_main_~tail~0#1.offset| 0) (= |ULTIMATE.start_main_~#list~0#1.base| |ULTIMATE.start_main_~tail~0#1.base|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (= |ULTIMATE.start_main_~n~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_263f3caf_23939bfa_Treesizes_179_27() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~list~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) 0) (forall ((v_ArrVal_634 (Array Int Int)) (v_ArrVal_633 (Array Int Int)) (v_prenex_2 (Array Int Int))) (<= 0 (+ (select (select (store (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_634) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_633) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_prenex_2) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) 8))) (<= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8))) (forall ((v_ArrVal_634 (Array Int Int)) (v_ArrVal_633 (Array Int Int)) (v_ArrVal_635 (Array Int Int))) (<= (select (select (store (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_634) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_633) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_635) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_634) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)))) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) |ULTIMATE.start_main_~list~0#1.base|)) (forall ((v_ArrVal_633 (Array Int Int)) (v_ArrVal_636 (Array Int Int))) (= (select (select (store (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_633) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_633) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_636) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) v_ArrVal_633) |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)))))";
+		final String expectedResultAsString = "(let ((.cse0 (+ |ULTIMATE.start_main_~list~0#1.offset| 8))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) .cse0) 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) .cse0) |ULTIMATE.start_main_~list~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_276efaaf_d1dba660_Treesizes_59_34() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "old(#valid)"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "DUPFFnew_~ans~0#1.base", "DUPFFnew_#in~maxdeg#1", "DUPFFnew_~ans~0#1.offset", "DUPFFnew_~maxdeg#1"),
+		};
+		final String formulaAsString = "(and (not (= |DUPFFnew_~ans~0#1.base| (select (select |#memory_$Pointer$#2.base| |DUPFFnew_~ans~0#1.base|) (+ |DUPFFnew_~ans~0#1.offset| 8)))) (forall ((v_safe_malloc_~p~0.base_56 Int)) (or (not (select |old(#valid)| v_safe_malloc_~p~0.base_56)) (select |#valid| v_safe_malloc_~p~0.base_56))) (select |#valid| |DUPFFnew_~ans~0#1.base|) (forall ((v_ArrVal_517 (Array Int Int))) (= (select (select |#memory_$Pointer$#2.base| |DUPFFnew_~ans~0#1.base|) (+ |DUPFFnew_~ans~0#1.offset| 8)) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |DUPFFnew_~ans~0#1.base|) (+ |DUPFFnew_~ans~0#1.offset| 8)) v_ArrVal_517) |DUPFFnew_~ans~0#1.base|) (+ |DUPFFnew_~ans~0#1.offset| 8)))) (or (= |DUPFFnew_~maxdeg#1| |DUPFFnew_#in~maxdeg#1|) (= |DUPFFnew_~maxdeg#1| 1)) (not (= |DUPFFnew_~ans~0#1.base| 0)))";
+		final String expectedResultAsString = "(and (not (= |DUPFFnew_~ans~0#1.base| (select (select |#memory_$Pointer$#2.base| |DUPFFnew_~ans~0#1.base|) (+ |DUPFFnew_~ans~0#1.offset| 8)))) (forall ((v_safe_malloc_~p~0.base_56 Int)) (or (not (select |old(#valid)| v_safe_malloc_~p~0.base_56)) (select |#valid| v_safe_malloc_~p~0.base_56))) (select |#valid| |DUPFFnew_~ans~0#1.base|) (or (= |DUPFFnew_~maxdeg#1| |DUPFFnew_#in~maxdeg#1|) (= |DUPFFnew_~maxdeg#1| 1)) (not (= |DUPFFnew_~ans~0#1.base| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_299522c2_97ee7efc_Treesizes_16_8() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#p2~0#1.base", "ULTIMATE.start_create_sll_~#list~0#1.base"),
+		};
+		final String formulaAsString = "(and (forall ((|v_chain_node_alloc_node_~ptr~0#1.base_19| Int)) (or (= |v_chain_node_alloc_node_~ptr~0#1.base_19| 0) (select (store |#valid| |v_chain_node_alloc_node_~ptr~0#1.base_19| true) |ULTIMATE.start_main_~#p2~0#1.base|))) (not (= |ULTIMATE.start_create_sll_~#list~0#1.base| |ULTIMATE.start_main_~#p2~0#1.base|)))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~#p2~0#1.base|) (not (= |ULTIMATE.start_create_sll_~#list~0#1.base| |ULTIMATE.start_main_~#p2~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_2b08633d_cb26f0c3_Treesizes_8_7() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base", "ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base|)) (select |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base|))";
+		final String expectedResultAsString = "(forall ((v_ArrVal_1303 Bool)) (select (store |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base| v_ArrVal_1303) |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_2ccc43b3_e802975d_Treesizes_4_4() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+		};
+		final String formulaAsString = "(exists ((|v_ULTIMATE.start_gf_hevc_read_sps_bs_internal_~sps#1.base_BEFORE_CALL_4| Int)) (select |#valid| |v_ULTIMATE.start_gf_hevc_read_sps_bs_internal_~sps#1.base_BEFORE_CALL_4|))";
+		final String expectedResultAsString = "(exists ((|v_ULTIMATE.start_gf_hevc_read_sps_bs_internal_~sps#1.base_BEFORE_CALL_3| Int)) (select |#valid| |v_ULTIMATE.start_gf_hevc_read_sps_bs_internal_~sps#1.base_BEFORE_CALL_3|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_2d8ac92e_dc8f8978_Treesizes_13_13() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~numbers~0#1.base", "ULTIMATE.start_main_#t~malloc17#1.base"),
+		};
+		final String formulaAsString = "(and (= (store |#valid| |ULTIMATE.start_main_#t~malloc17#1.base| false) |ULTIMATE.start_main_old_#valid#1|) (select |#valid| |ULTIMATE.start_main_~numbers~0#1.base|) (= |ULTIMATE.start_main_#t~malloc17#1.base| |ULTIMATE.start_main_~numbers~0#1.base|))";
+		final String expectedResultAsString = "(and (= (store |#valid| |ULTIMATE.start_main_#t~malloc17#1.base| false) |ULTIMATE.start_main_old_#valid#1|) (select |#valid| |ULTIMATE.start_main_#t~malloc17#1.base|) (= |ULTIMATE.start_main_#t~malloc17#1.base| |ULTIMATE.start_main_~numbers~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_2fa7615d_2ada6c02_Treesizes_34_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "~input_buf~0.base", "~input_buf~0.offset", "~num_nines~0", "ULTIMATE.start_init_all_nines_~total_size_required~0#1"),
+		};
+		final String formulaAsString = "(and (= ~input_buf~0.offset 0) (or (= 200 (select |#length| ~input_buf~0.base)) (and (= ~input_buf~0.base 0) (not (select |#valid| 0)))) (= (+ ~num_nines~0 3) |ULTIMATE.start_init_all_nines_~total_size_required~0#1|) (<= (+ (mod ~num_nines~0 18446744073709551616) 1) (mod (+ ~num_nines~0 3) 18446744073709551616)))";
+		final String expectedResultAsString = "(and (= ~input_buf~0.offset 0) (or (= 200 (select |#length| ~input_buf~0.base)) (and (= ~input_buf~0.base 0) (not (select |#valid| 0)))) (= (+ ~num_nines~0 3) |ULTIMATE.start_init_all_nines_~total_size_required~0#1|) (<= (+ (mod ~num_nines~0 18446744073709551616) 1) (mod |ULTIMATE.start_init_all_nines_~total_size_required~0#1| 18446744073709551616)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_30cda913_271471b4_Treesizes_19_9() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+		};
+		final String formulaAsString = "(and (exists ((|v_ldv_init_zalloc_#t~malloc18.base_8| Int)) (and (not (= |v_ldv_init_zalloc_#t~malloc18.base_8| 0)) (select |#valid| |v_ldv_init_zalloc_#t~malloc18.base_8|))) (exists ((|ldv_init_zalloc_#t~malloc18.base| Int)) (and (not (= |ldv_init_zalloc_#t~malloc18.base| 0)) (select |#valid| |ldv_init_zalloc_#t~malloc18.base|))))";
+		final String expectedResultAsString = "(exists ((|ldv_init_zalloc_#t~malloc18.base| Int)) (and (not (= |ldv_init_zalloc_#t~malloc18.base| 0)) (select |#valid| |ldv_init_zalloc_#t~malloc18.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_32586a26_1579c88c_Treesizes_19_12() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~null~0#1.base", "ULTIMATE.start_main_~null~0#1.offset"),
+		};
+		final String formulaAsString = "(or (< 0 |ULTIMATE.start_main_~null~0#1.offset|) (and (or (= |ULTIMATE.start_main_~null~0#1.offset| 0) (forall ((v_ArrVal_1524 Bool) (|ULTIMATE.start_main_~list~0#1.base| Int)) (select (store |#valid| |ULTIMATE.start_main_~list~0#1.base| v_ArrVal_1524) |ULTIMATE.start_main_~null~0#1.base|))) (select |#valid| |ULTIMATE.start_main_~null~0#1.base|)))";
+		final String expectedResultAsString = "(and (<= 0 |ULTIMATE.start_main_~null~0#1.offset|) (or (select |#valid| |ULTIMATE.start_main_~null~0#1.base|) (not (= |ULTIMATE.start_main_~null~0#1.offset| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_3282aa7a_6452cec_Treesizes_62_41() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base", "ULTIMATE.start_dll_update_at_#t~mem10#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_dll_update_at_#t~mem10#1.base|) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 12) 0) (forall ((v_ArrVal_1318 (Array Int Int)) (v_ArrVal_1319 Int) (|v_ULTIMATE.start_dll_update_at_~head#1.offset_27| Int)) (or (< |ULTIMATE.start_main_~s~0#1.offset| |v_ULTIMATE.start_dll_update_at_~head#1.offset_27|) (select (store |#valid| |ULTIMATE.start_main_~s~0#1.base| false) (select (store (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_update_at_#t~mem10#1.base| v_ArrVal_1318) |ULTIMATE.start_main_~s~0#1.base|) |v_ULTIMATE.start_dll_update_at_~head#1.offset_27| v_ArrVal_1319) 4)))) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|))) (let ((.cse0 (select .cse1 4))) (and (= .cse0 |ULTIMATE.start_dll_update_at_#t~mem10#1.base|) (select |#valid| .cse0) (not (= .cse0 0)) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (= (select .cse1 12) 0) (= |ULTIMATE.start_main_~s~0#1.offset| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_340dbc6a_c55b9f17_Treesizes_202_59() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= 20 (select |#length| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (forall ((v_ArrVal_1339 (Array Int Int)) (v_ArrVal_1340 (Array Int Int))) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4))) (< (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) 3) (select |#length| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)))))) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (<= 20 (select |#length| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= (select |#length| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 20) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (forall ((v_ArrVal_1339 (Array Int Int)) (v_ArrVal_1340 (Array Int Int))) (or (< (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) 3) (select |#length| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)))) (= (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset|))) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (= (select |#length| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 20) (or (forall ((v_ArrVal_1339 (Array Int Int))) (<= 0 (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)))) (forall ((v_ArrVal_1340 (Array Int Int))) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4))))) (forall ((v_ArrVal_1339 (Array Int Int))) (or (< 0 (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) 1)) (= (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset|))) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= (select |#length| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 20) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (= (select |#length| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 20) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_34553dd0_b6b7838b_Treesizes_99_85() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base", "#memory_$Pointer$#0.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base|) |ULTIMATE.start_main_~new~0#1.offset|) 0) (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (not (= |ULTIMATE.start_main_~#l~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) 0) (= (select (select |#memory_$Pointer$#0.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) 0) 0) (= (select (select |#memory_$Pointer$#0.offset| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) 0) 0) (= (select (select |#memory_$Pointer$#0.offset| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) 0) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base|) |ULTIMATE.start_main_~new~0#1.offset|) 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (let ((.cse1 (select |#memory_$Pointer$#0.base| .cse0)) (.cse3 (select |#memory_$Pointer$#0.offset| .cse0)) (.cse2 (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (and (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (not (= |ULTIMATE.start_main_~#l~0#1.base| .cse0)) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select .cse1 .cse2) 0) (= (select .cse1 0) 0) (= (select .cse3 0) 0) (= (select .cse3 .cse2) 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_352e6d30_73be8392_Treesizes_67_60() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) 0)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|))) (<= (+ |ULTIMATE.start_dll_circular_create_~head~0#1.base| 1) |#StackHeapBarrier|) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (or (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (<= (+ (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) 1) |#StackHeapBarrier|) (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|))) (and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= .cse0 0)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| .cse0)) (<= (+ |ULTIMATE.start_dll_circular_create_~head~0#1.base| 1) |#StackHeapBarrier|) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (<= (+ .cse0 1) |#StackHeapBarrier|) (not (= .cse0 |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_37691334_eaebda45_Treesizes_132_41() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#dsi~0#1.offset", "ULTIMATE.start_dsi_writeinit_~dsi#1.offset", "ULTIMATE.start_#Ultimate.C_memmove_src#1.base", "ULTIMATE.start_#Ultimate.C_memmove_dest#1.base", "ULTIMATE.start_main_~#dsi~0#1.base", "ULTIMATE.start_main_~#buf~0#1.base", "ULTIMATE.start_dsi_writeinit_~dsi#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_main_~#buf~0#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|) |ULTIMATE.start_#Ultimate.C_memmove_src#1.base|) (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8))) (select |#valid| |ULTIMATE.start_main_~#dsi~0#1.base|) (not (= |ULTIMATE.start_main_~#dsi~0#1.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base|)) (select |#valid| |ULTIMATE.start_#Ultimate.C_memmove_src#1.base|) (not (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base|)) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (forall ((v_ArrVal_1649 Int) (v_ArrVal_1646 (Array Int Int)) (|ULTIMATE.start_dsi_writeinit_#t~mem43#1.base| Int)) (or (= (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) |ULTIMATE.start_#Ultimate.C_memmove_src#1.base|) (not (= (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)) (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|))))) (select |#valid| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)))";
+		final String expectedResultAsString = "(and (not (= |ULTIMATE.start_main_~#buf~0#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|) |ULTIMATE.start_#Ultimate.C_memmove_src#1.base|) (let ((.cse0 (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|))) (= (select .cse0 |ULTIMATE.start_main_~#dsi~0#1.offset|) (select .cse0 (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)))) (select |#valid| |ULTIMATE.start_main_~#dsi~0#1.base|) (select |#valid| |ULTIMATE.start_#Ultimate.C_memmove_src#1.base|) (not (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_#Ultimate.C_memmove_dest#1.base|)) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_384150c5_74e32df3_Treesizes_65_25() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_sll_update_at_~head#1.offset", "ULTIMATE.start_sll_update_at_~head#1.base", "ULTIMATE.start_main_~s~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_update_at_~head#1.base|) 4)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) (+ |ULTIMATE.start_main_~s~0#1.offset| 4))) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_update_at_~head#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (not (= 4 |ULTIMATE.start_sll_update_at_~head#1.offset|)) (<= |ULTIMATE.start_sll_update_at_~head#1.offset| |ULTIMATE.start_main_~s~0#1.offset|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_update_at_~head#1.base|) 4) (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (= |ULTIMATE.start_sll_update_at_~head#1.offset| 0) (= |ULTIMATE.start_main_~s~0#1.offset| |ULTIMATE.start_sll_update_at_~head#1.offset|) (= |ULTIMATE.start_sll_update_at_~head#1.base| |ULTIMATE.start_main_~s~0#1.base|) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) (+ |ULTIMATE.start_main_~s~0#1.offset| 4)) |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_update_at_~head#1.base|) 4)) (= |ULTIMATE.start_sll_update_at_~head#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_sll_update_at_~head#1.base| |ULTIMATE.start_main_~s~0#1.base|) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_3b5b9e9_df32fce1_Treesizes_130_63() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (or (not (select |#valid| |ULTIMATE.start_main_~p~0#1.base|)) (forall ((v_arrayElimArr_10 (Array Int Int)) (|ULTIMATE.start_main_~p~0#1.offset| Int) (v_ArrVal_552 (Array Int Int)) (v_ArrVal_550 Bool)) (or (select |#valid| (select v_arrayElimArr_10 (+ |ULTIMATE.start_main_~p~0#1.offset| 4))) (select (store |#valid| (select v_arrayElimArr_10 (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_550) (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| v_arrayElimArr_10) (select v_arrayElimArr_10 (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_552) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4))) (= (select v_arrayElimArr_10 (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) 0)))) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_27| Int) (|ULTIMATE.start_main_~p~0#1.offset| Int) (v_ArrVal_552 (Array Int Int)) (v_ArrVal_550 Bool)) (or (select (store |#valid| |v_ULTIMATE.start_main_~t~0#1.base_27| v_ArrVal_550) (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4) |v_ULTIMATE.start_main_~t~0#1.base_27|)) |v_ULTIMATE.start_main_~t~0#1.base_27| v_ArrVal_552) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4))) (= |v_ULTIMATE.start_main_~t~0#1.base_27| 0) (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_27|))) (or (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (< |ULTIMATE.start_main_~a~0#1.offset| 0)) (forall ((v_ArrVal_552 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| v_ArrVal_552) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)))) (<= |ULTIMATE.start_main_~a~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4))))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_27| Int) (|ULTIMATE.start_main_~p~0#1.offset| Int) (v_ArrVal_552 (Array Int Int)) (v_ArrVal_550 Bool)) (or (select (store |#valid| |v_ULTIMATE.start_main_~t~0#1.base_27| v_ArrVal_550) (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4) |v_ULTIMATE.start_main_~t~0#1.base_27|)) |v_ULTIMATE.start_main_~t~0#1.base_27| v_ArrVal_552) |ULTIMATE.start_main_~a~0#1.base|) 4)) (= |v_ULTIMATE.start_main_~t~0#1.base_27| 0) (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_27|))) (forall ((v_ArrVal_552 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| v_ArrVal_552) |ULTIMATE.start_main_~a~0#1.base|) 4))) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_3e4220b6_8c5b7462_Treesizes_92_66() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (<= (+ |ULTIMATE.start_dll_create_~new_head~0#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (forall ((v_ArrVal_1722 (Array Int Int))) (<= (+ (select (select (store |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_1722) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 4)) 1) |#StackHeapBarrier|)) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4) 0)) (<= (+ |ULTIMATE.start_dll_create_~head~0#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4))) (<= (+ (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4) 1) |#StackHeapBarrier|) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4))) (and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (<= (+ |ULTIMATE.start_dll_create_~new_head~0#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (not (= .cse0 0)) (<= (+ |ULTIMATE.start_dll_create_~head~0#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| .cse0)) (<= (+ .cse0 1) |#StackHeapBarrier|) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_3eca8339_8c9b836d_Treesizes_93_46() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base", "#memory_$Pointer$#3.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) (= (select (select |#memory_$Pointer$#3.offset| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0)) (exists ((|v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_4| Int) (|v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_3| Int)) (and (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_3|) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_3|)) 0)) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_3|)) 0) 0)) (= (select (select |#memory_$Pointer$#3.offset| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_3|) 0) (select |#valid| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_3|)))) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) 0)) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0) 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|))) (let ((.cse1 (select (select |#memory_$Pointer$#2.base| .cse0) 0))) (and (select |#valid| .cse0) (= (select (select |#memory_$Pointer$#3.offset| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) 0) (select |#valid| .cse1) (not (= .cse0 0)) (not (= .cse1 0)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_3f4d9798_b063a795_Treesizes_50_24() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_22| Int)) (or (forall ((v_ArrVal_731 Int) (v_ArrVal_733 (Array Int Int))) (= 2 (select (select (store (store |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) v_ArrVal_731)) |v_ULTIMATE.start_main_~t~0#1.base_22| v_ArrVal_733) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|))) (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_22|))) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base|) 0) 2))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base|) 0) 2))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_405213dd_9909b8a3_Treesizes_103_35() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (forall ((v_ArrVal_1091 (Array Int Int)) (v_ArrVal_1090 (Array Int Int))) (= (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1090) |ULTIMATE.start_dll_circular_create_~last~0#1.base| v_ArrVal_1091) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|))) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_40aaf1f3_581bb64d_Treesizes_16_4() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "old(#valid)"),
+			new FunDecl(SmtSortUtils::getIntSort, "node_create_#res#1.base"),
+		};
+		final String formulaAsString = "(or (and (forall ((|v_ULTIMATE.start_sll_circular_create_~head~0#1.base_BEFORE_CALL_8| Int)) (not (select |old(#valid)| |v_ULTIMATE.start_sll_circular_create_~head~0#1.base_BEFORE_CALL_8|))) (forall ((|v_ULTIMATE.start_sll_circular_create_~last~0#1.base_BEFORE_CALL_10| Int)) (not (select |old(#valid)| |v_ULTIMATE.start_sll_circular_create_~last~0#1.base_BEFORE_CALL_10|)))) (not (select |old(#valid)| |node_create_#res#1.base|)))";
+		final String expectedResultAsString = "(not (select |old(#valid)| |node_create_#res#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_40aaf1f3_bba9f274_Treesizes_10_4() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "old(#valid)"),
+			new FunDecl(SmtSortUtils::getIntSort, "node_create_#res#1.base"),
+		};
+		final String formulaAsString = "(or (not (select |old(#valid)| |node_create_#res#1.base|)) (forall ((|v_ULTIMATE.start_sll_circular_create_~head~0#1.base_BEFORE_CALL_4| Int)) (not (select |old(#valid)| |v_ULTIMATE.start_sll_circular_create_~head~0#1.base_BEFORE_CALL_4|))))";
+		final String expectedResultAsString = "(not (select |old(#valid)| |node_create_#res#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4103db9a_e280f642_Treesizes_113_53() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_#t~mem18#1.base"),
+		};
+		final String formulaAsString = "(and (or (and (exists ((|ULTIMATE.start_main_#t~malloc19#1.base| Int)) (not (select |#valid| |ULTIMATE.start_main_#t~malloc19#1.base|))) (or (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (and (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| 0)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|) (exists ((v_arrayElimCell_108 Int)) (and (not (= v_arrayElimCell_108 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| v_arrayElimCell_108)) (select |#valid| v_arrayElimCell_108))))) (and (not (select |#valid| 0)) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|))))) (and (not (select |#valid| 0)) (or (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (and (exists ((v_arrayElimCell_108 Int)) (and (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| v_arrayElimCell_108)) (select |#valid| v_arrayElimCell_108))) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|))) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|)))) (and (exists ((v_prenex_21 Int)) (select |#valid| v_prenex_21)) (not (select |#valid| 0))) (exists ((v_arrayElimCell_108 Int) (|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (and (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| 0)) (not (= v_arrayElimCell_108 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| v_arrayElimCell_108)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|) (select |#valid| v_arrayElimCell_108)))) (exists ((|ULTIMATE.start_main_~user~0#1.base| Int)) (and (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (not (= |ULTIMATE.start_main_~user~0#1.base| |ULTIMATE.start_main_#t~mem18#1.base|)))) (select |#valid| |ULTIMATE.start_main_#t~mem18#1.base|) (not (= |ULTIMATE.start_main_#t~mem18#1.base| 0)))";
+		final String expectedResultAsString = "(and (exists ((|ULTIMATE.start_main_~user~0#1.base| Int)) (and (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (not (= |ULTIMATE.start_main_~user~0#1.base| |ULTIMATE.start_main_#t~mem18#1.base|)))) (select |#valid| |ULTIMATE.start_main_#t~mem18#1.base|) (not (= |ULTIMATE.start_main_#t~mem18#1.base| 0)) (or (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (and (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| 0)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|) (exists ((v_arrayElimCell_108 Int)) (and (not (= v_arrayElimCell_108 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| v_arrayElimCell_108)) (select |#valid| v_arrayElimCell_108))))) (and (not (select |#valid| 0)) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_14|)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4153ffe4_cd2e1324_Treesizes_11_10() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#vps~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (= (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |#valid|))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_main_old_#valid#1| (store |#valid| |ULTIMATE.start_main_~#vps~0#1.base| false)) (select |#valid| |ULTIMATE.start_main_~#vps~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_42afcd13_f1372474_Treesizes_108_95() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_#t~mem6#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (forall ((v_ArrVal_552 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_#t~mem6#1.base| v_ArrVal_552) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)))) (exists ((|v_ULTIMATE.start_main_~p~0#1.offset_67| Int)) (and (= |ULTIMATE.start_main_#t~mem6#1.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (+ |v_ULTIMATE.start_main_~p~0#1.offset_67| 4))) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (+ |v_ULTIMATE.start_main_~p~0#1.offset_67| 4)) 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (+ |v_ULTIMATE.start_main_~p~0#1.offset_67| 4)))) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (+ |v_ULTIMATE.start_main_~p~0#1.offset_67| 4)) (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))))) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))))";
+		final String expectedResultAsString = "(let ((.cse1 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (exists ((|v_ULTIMATE.start_main_~p~0#1.offset_67| Int)) (let ((.cse0 (select (select |#memory_$Pointer$#2.base| .cse1) (+ |v_ULTIMATE.start_main_~p~0#1.offset_67| 4)))) (and (= |ULTIMATE.start_main_#t~mem6#1.base| .cse0) (not (= .cse0 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| .cse0)) (not (= .cse0 .cse1))))) (select |#valid| .cse1) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= .cse1 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| .cse1))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4501ba72_9786d697_Treesizes_67_38() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0)) 0) |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) 0)) (forall ((v_ArrVal_2637 (Array Int Int)) (|v_ULTIMATE.start_dll_circular_update_at_~head#1.offset_44| Int) (v_ArrVal_2635 Int)) (or (select |#valid| (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (+ 16 |v_ULTIMATE.start_dll_circular_update_at_~head#1.offset_44|) v_ArrVal_2635)) (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) v_ArrVal_2637) |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|)) (< |v_ULTIMATE.start_dll_circular_update_at_~head#1.offset_44| |ULTIMATE.start_dll_circular_create_~head~0#1.offset|))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0))) (and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.base| .cse0) 0) |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (select |#valid| .cse0) (not (= .cse0 |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= .cse0 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4905bfa4_a5ab8b62_Treesizes_24_18() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "safe_malloc_~p~0.offset", "safe_malloc_~p~0.base", "safe_malloc_#in~size"),
+		};
+		final String formulaAsString = "(and (<= (mod (+ (* 4294967295 |safe_malloc_#in~size|) (select |#length| safe_malloc_~p~0.base)) 4294967296) (select |#length| safe_malloc_~p~0.base)) (= safe_malloc_~p~0.offset 0) (or (= safe_malloc_~p~0.base 0) (select |#valid| safe_malloc_~p~0.base)))";
+		final String expectedResultAsString = "(and (<= (mod |safe_malloc_#in~size| 4294967296) (select |#length| safe_malloc_~p~0.base)) (= safe_malloc_~p~0.offset 0) (or (= safe_malloc_~p~0.base 0) (select |#valid| safe_malloc_~p~0.base)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4ceeff82_8e89b63c_Treesizes_60_53() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) 0)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|))) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (or (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|))) (and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= .cse0 0)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| .cse0)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| .cse0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= .cse0 |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4d350288_c623785a_Treesizes_22_13() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_sll_prepend_~head#1.base"),
+		};
+		final String formulaAsString = "(and (exists ((|ULTIMATE.start_sll_create_~new_head~0#1.base| Int)) (and (not (= |ULTIMATE.start_sll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_sll_create_~new_head~0#1.base|))) (exists ((|node_create_~temp~0#1.base| Int)) (and (select |#valid| |node_create_~temp~0#1.base|) (not (= |node_create_~temp~0#1.base| 0)))) (select |#valid| |ULTIMATE.start_sll_prepend_~head#1.base|))";
+		final String expectedResultAsString = "(and (exists ((|ULTIMATE.start_sll_create_~new_head~0#1.base| Int)) (and (not (= |ULTIMATE.start_sll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_sll_create_~new_head~0#1.base|))) (select |#valid| |ULTIMATE.start_sll_prepend_~head#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4d518dde_7851a5c6_Treesizes_73_51() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "append_~head.offset", "append_~head.base", "append_~node~0.base"),
+		};
+		final String formulaAsString = "(and (not (= append_~head.base (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)))) (exists ((v_append_~head.base_BEFORE_CALL_9 Int) (v_append_~head.offset_BEFORE_CALL_7 Int)) (and (not (= (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_9) (+ v_append_~head.offset_BEFORE_CALL_7 8)) 0)) (not (= (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_9) (+ v_append_~head.offset_BEFORE_CALL_7 8)) v_append_~head.base_BEFORE_CALL_9)))) (not (= append_~node~0.base 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset))) (not (= (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)) 0)) (select |#valid| append_~head.base) (not (= append_~node~0.base append_~head.base)) (not (= append_~node~0.base (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)))) (and (not (= append_~head.base .cse0)) (not (= append_~node~0.base 0)) (select |#valid| .cse0) (not (= .cse0 0)) (select |#valid| append_~head.base) (not (= append_~node~0.base append_~head.base)) (not (= append_~node~0.base .cse0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4de47590_13456385_Treesizes_58_29() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_15| Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_15|) (forall ((v_ArrVal_203 Int) (v_ArrVal_205 (Array Int Int))) (not (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4) v_ArrVal_203)) |v_ULTIMATE.start_main_~t~0#1.base_15| v_ArrVal_205) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 1))))) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 2) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4))))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 2))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_4f87df19_9e4fdefc_Treesizes_119_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#dsi~0#1.offset", "ULTIMATE.start_dsi_writeinit_~dsi#1.offset", "ULTIMATE.start_dsi_writeinit_~buf#1.base", "ULTIMATE.start_main_~#dsi~0#1.base", "ULTIMATE.start_main_~#buf~0#1.base", "ULTIMATE.start_dsi_writeinit_~dsi#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_main_~#buf~0#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8))) (select |#valid| |ULTIMATE.start_main_~#dsi~0#1.base|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (not (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base|)) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (not (= |ULTIMATE.start_dsi_writeinit_~buf#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (forall ((v_ArrVal_1649 Int) (v_ArrVal_1646 (Array Int Int)) (|ULTIMATE.start_dsi_writeinit_#t~mem43#1.base| Int)) (or (= (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)) (not (= (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)))))))";
+		final String expectedResultAsString = "(and (not (= |ULTIMATE.start_main_~#buf~0#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (let ((.cse0 (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|))) (= (select .cse0 |ULTIMATE.start_main_~#dsi~0#1.offset|) (select .cse0 (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)))) (select |#valid| |ULTIMATE.start_main_~#dsi~0#1.base|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (not (= |ULTIMATE.start_dsi_writeinit_~buf#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_501017f5_537a5b0a_Treesizes_33_16() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+		};
+		final String formulaAsString = "(and (exists ((|v_ULTIMATE.start_main_~#bs~0#1.base_BEFORE_CALL_2| Int) (|v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_2| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~#bs~0#1.base_BEFORE_CALL_2|) (select |#valid| |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_2|) (not (= |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_2| |v_ULTIMATE.start_main_~#bs~0#1.base_BEFORE_CALL_2|)) (not (= |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_2| 0)))) (exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_10| Int) (|v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1| Int)) (and (not (= |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1| 0)) (not (= |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_10| |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1|)) (select |#valid| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_10|) (select |#valid| |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1|))))";
+		final String expectedResultAsString = "(exists ((|v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_10| Int) (|v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1| Int)) (and (not (= |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1| 0)) (not (= |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_10| |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1|)) (select |#valid| |v_ULTIMATE.start_latm_dmx_sync_frame_bs_~bs#1.base_BEFORE_CALL_10|) (select |#valid| |v_ULTIMATE.start_main_~data~0#1.base_BEFORE_CALL_1|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_504220c0_c4ec9460_Treesizes_101_54() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4) 0)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4) 0)) (forall ((v_ArrVal_1080 (Array Int Int))) (= (select (select (store |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_1080) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_create_~head~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4))) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4) |ULTIMATE.start_dll_create_~new_head~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4))) (and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (not (= .cse0 0)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| .cse0)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0) (select |#valid| .cse0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_5247b116_591038d2_Treesizes_130_90() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path1~0.offset", "~path1_len~0", "ULTIMATE.start_relpath_~#buf#1.base", "#StackHeapBarrier", "ULTIMATE.start_relpath_~can_fname#1.base", "ULTIMATE.start_relpath_~can_fname#1.offset", "~path1~0.base", "ULTIMATE.start_relpath_~can_reldir#1.base", "~path2~0.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_int| ~path1~0.base) ~path1~0.offset) 47) (<= 47 (select (select |#memory_int| |ULTIMATE.start_relpath_~can_reldir#1.base|) 0)) (= |ULTIMATE.start_relpath_~can_reldir#1.base| |ULTIMATE.start_relpath_~can_fname#1.base|) (<= (+ ~path1~0.base 1) |#StackHeapBarrier|) (forall ((|v_ULTIMATE.start_relpath_~#len#1.base_26| Int)) (or (forall ((v_ArrVal_1201 (Array Int Int))) (<= 1 (select (select (store |#memory_int| |v_ULTIMATE.start_relpath_~#len#1.base_26| v_ArrVal_1201) |ULTIMATE.start_relpath_~can_fname#1.base|) |ULTIMATE.start_relpath_~can_fname#1.offset|))) (< |v_ULTIMATE.start_relpath_~#len#1.base_26| (+ |#StackHeapBarrier| 1)))) (not (= ~path1_len~0 0)) (<= ~path1_len~0 199) (not (= ~path2~0.base ~path1~0.base)) (exists ((~path1_len~0 Int)) (and (<= ~path1_len~0 199) (<= 1 ~path1_len~0) (= (select (select |#memory_int| ~path1~0.base) ~path1_len~0) 0))) (= |ULTIMATE.start_relpath_~can_fname#1.offset| 0) (not (= ~path1~0.base 0)) (select |#valid| ~path1~0.base) (<= (+ |ULTIMATE.start_relpath_~can_reldir#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_relpath_~#buf#1.base| |ULTIMATE.start_relpath_~can_reldir#1.base|)) (<= 47 (select (select |#memory_int| ~path1~0.base) 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_relpath_~#buf#1.base|) (<= 1 ~path1_len~0) (exists ((~path1_len~0 Int)) (and (<= ~path1_len~0 199) (<= 1 ~path1_len~0) (= 0 (select (select |#memory_int| |ULTIMATE.start_relpath_~can_reldir#1.base|) ~path1_len~0)))) (= ~path1~0.offset 0) (= 47 (select (select |#memory_int| |ULTIMATE.start_relpath_~can_reldir#1.base|) |ULTIMATE.start_relpath_~can_fname#1.offset|)) (not (= |ULTIMATE.start_relpath_~can_reldir#1.base| 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select |#memory_int| |ULTIMATE.start_relpath_~can_reldir#1.base|)) (.cse1 (select |#memory_int| ~path1~0.base))) (and (= |ULTIMATE.start_relpath_~can_reldir#1.base| |ULTIMATE.start_relpath_~can_fname#1.base|) (<= (+ ~path1~0.base 1) |#StackHeapBarrier|) (exists ((v_subst_9 Int)) (and (= (select .cse0 v_subst_9) 0) (<= v_subst_9 199) (<= 1 v_subst_9))) (<= ~path1_len~0 199) (not (= ~path2~0.base ~path1~0.base)) (= |ULTIMATE.start_relpath_~can_fname#1.offset| 0) (= 47 (select .cse0 0)) (not (= ~path1~0.base 0)) (select |#valid| ~path1~0.base) (<= (+ |ULTIMATE.start_relpath_~can_reldir#1.base| 1) |#StackHeapBarrier|) (exists ((v_subst_8 Int)) (and (<= 1 v_subst_8) (= (select .cse1 v_subst_8) 0) (<= v_subst_8 199))) (= 47 (select .cse1 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_relpath_~#buf#1.base|) (<= 1 ~path1_len~0) (= ~path1~0.offset 0) (not (= |ULTIMATE.start_relpath_~can_reldir#1.base| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_52d23314_c4acce3f_Treesizes_104_86() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "ULTIMATE.start_main_~current~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (not (= |ULTIMATE.start_main_~new~0#1.base| 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (forall ((v_ArrVal_534 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_534) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (forall ((v_ArrVal_534 (Array Int Int)) (|v_ULTIMATE.start_main_~new~0#1.base_23| Int) (v_ArrVal_532 Bool) (v_ArrVal_533 (Array Int Int))) (or (select (store |#valid| |v_ULTIMATE.start_main_~new~0#1.base_23| v_ArrVal_532) (select (select (store (store |#memory_$Pointer$#0.base| |v_ULTIMATE.start_main_~new~0#1.base_23| v_ArrVal_533) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_534) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (= |v_ULTIMATE.start_main_~new~0#1.base_23| 0) (select |#valid| |v_ULTIMATE.start_main_~new~0#1.base_23|))) (forall ((v_ArrVal_534 (Array Int Int)) (v_ArrVal_533 (Array Int Int))) (select |#valid| (select (select (store (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base| v_ArrVal_533) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_534) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (<= (+ 2 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|) (or (= |ULTIMATE.start_main_~new~0#1.base| 0) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (and (not (= .cse0 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| .cse0) (not (= |ULTIMATE.start_main_~new~0#1.base| 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (forall ((v_ArrVal_534 (Array Int Int)) (|v_ULTIMATE.start_main_~new~0#1.base_23| Int) (v_ArrVal_532 Bool) (v_ArrVal_533 (Array Int Int))) (or (select (store |#valid| |v_ULTIMATE.start_main_~new~0#1.base_23| v_ArrVal_532) (select (select (store (store |#memory_$Pointer$#0.base| |v_ULTIMATE.start_main_~new~0#1.base_23| v_ArrVal_533) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_534) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (= |v_ULTIMATE.start_main_~new~0#1.base_23| 0) (select |#valid| |v_ULTIMATE.start_main_~new~0#1.base_23|))) (forall ((v_ArrVal_534 (Array Int Int)) (v_ArrVal_533 (Array Int Int))) (select |#valid| (select (select (store (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base| v_ArrVal_533) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_534) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (<= (+ 2 .cse0) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_540dde11_a3d17e97_Treesizes_67_44() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_main_~#s~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4) 0)) (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 12) 0) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (forall ((v_ArrVal_1636 Bool) (|v_ULTIMATE.start_node_create_~temp~0#1.base_18| Int) (v_ArrVal_1639 (Array Int Int))) (or (select (store |#valid| |v_ULTIMATE.start_node_create_~temp~0#1.base_18| v_ArrVal_1636) (select (select (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_node_create_~temp~0#1.base_18| v_ArrVal_1639) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 4))) (select |#valid| |v_ULTIMATE.start_node_create_~temp~0#1.base_18|) (= |v_ULTIMATE.start_node_create_~temp~0#1.base_18| 0))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4) |ULTIMATE.start_dll_create_~new_head~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|))) (let ((.cse0 (select .cse1 4))) (and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= .cse0 0)) (= (select .cse1 12) 0) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| .cse0) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (not (= .cse0 |ULTIMATE.start_dll_create_~new_head~0#1.base|)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_549330fd_b589fd7f_Treesizes_17_11() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| Int) (|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_32| Int)) (or (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_32| 0) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| 0) (select (store (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_32| true) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| Int)) (or (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_54b38f8b_593f3649_Treesizes_42_14() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((v_ArrVal_468 Bool) (v_ArrVal_466 Bool) (|v_ULTIMATE.start_node_create_~temp~0#1.base_17| Int) (|v_ULTIMATE.start_dll_create_~new_head~0#1.base_28| Int) (|v_ULTIMATE.start_dll_create_~new_head~0#1.base_29| Int)) (or (= |v_ULTIMATE.start_node_create_~temp~0#1.base_17| 0) (= |v_ULTIMATE.start_dll_create_~new_head~0#1.base_28| 0) (= |v_ULTIMATE.start_dll_create_~new_head~0#1.base_29| 0) (select (store (store |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_29| v_ArrVal_466) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_28| true) |v_ULTIMATE.start_node_create_~temp~0#1.base_17|) (select (store (store (store |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_29| v_ArrVal_466) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_28| true) |v_ULTIMATE.start_node_create_~temp~0#1.base_17| v_ArrVal_468) |ULTIMATE.start_main_~#s~0#1.base|) (not (select (store (store |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_29| v_ArrVal_466) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_28| true) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_29|))))";
+		final String expectedResultAsString = "(forall ((v_ArrVal_468 Bool) (|v_ULTIMATE.start_node_create_~temp~0#1.base_17| Int)) (or (= |v_ULTIMATE.start_node_create_~temp~0#1.base_17| 0) (select |#valid| |v_ULTIMATE.start_node_create_~temp~0#1.base_17|) (select (store |#valid| |v_ULTIMATE.start_node_create_~temp~0#1.base_17| v_ArrVal_468) |ULTIMATE.start_main_~#s~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_5635dcf5_ce58be4_Treesizes_44_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "~b~0.base"),
+		};
+		final String formulaAsString = "(and (exists ((~a~0.base Int) (v_DerPreprocessor_3 Bool)) (and (or (not (select (store (store |ULTIMATE.start_main_old_#valid#1| ~a~0.base v_DerPreprocessor_3) ~b~0.base true) ~a~0.base)) v_DerPreprocessor_3) (not (= ~a~0.base 0)) (not (select |ULTIMATE.start_main_old_#valid#1| ~a~0.base)) (= (store (store |ULTIMATE.start_main_old_#valid#1| ~b~0.base true) ~a~0.base false) |#valid|))) (not (= ~b~0.base 0)) (not (select |ULTIMATE.start_main_old_#valid#1| ~b~0.base)) (not (select |ULTIMATE.start_main_old_#valid#1| 0)))";
+		final String expectedResultAsString = "(and (not (= ~b~0.base 0)) (not (select |ULTIMATE.start_main_old_#valid#1| ~b~0.base)) (not (select |ULTIMATE.start_main_old_#valid#1| 0)) (exists ((~a~0.base Int)) (and (not (= ~a~0.base 0)) (not (select |ULTIMATE.start_main_old_#valid#1| ~a~0.base)) (= (store (store |ULTIMATE.start_main_old_#valid#1| ~b~0.base true) ~a~0.base false) |#valid|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_58598099_900fb3ed_Treesizes_78_39() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 24) 0) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (forall ((v_ArrVal_3794 (Array Int Int)) (v_ArrVal_3792 Int)) (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base| (store (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ 16 |ULTIMATE.start_dll_create_~new_head~0#1.offset|) v_ArrVal_3792)) |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_3794) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 24)) 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 24)) 0) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 24) 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 24) 0) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 24) 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_586cc72a_5b05f1a_Treesizes_75_39() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2", "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= 3 (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|))) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_31| Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_31|) (forall ((v_ArrVal_899 (Array Int Int)) (v_ArrVal_896 (Array Int Int))) (or (not (= v_ArrVal_896 (store (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) (select v_ArrVal_896 (+ |ULTIMATE.start_main_~p~0#1.offset| 8))))) (not (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base| v_ArrVal_896) |v_ULTIMATE.start_main_~t~0#1.base_31| v_ArrVal_899) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 3)))))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 3)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_59974bbc_fb0f3b2f_Treesizes_25_16() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_alloc_data_~pdata#1.offset", "ULTIMATE.start_alloc_data_~pdata#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_alloc_data_~pdata#1.base|) |ULTIMATE.start_alloc_data_~pdata#1.offset|)) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_alloc_data_~pdata#1.base|) |ULTIMATE.start_alloc_data_~pdata#1.offset|) 0)) (exists ((|v_ULTIMATE.start_alloc_data_~pdata#1.offset_BEFORE_CALL_1| Int) (|v_ULTIMATE.start_alloc_data_~pdata#1.base_BEFORE_CALL_1| Int)) (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_alloc_data_~pdata#1.base_BEFORE_CALL_1|) |v_ULTIMATE.start_alloc_data_~pdata#1.offset_BEFORE_CALL_1|) 0))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_alloc_data_~pdata#1.base|) |ULTIMATE.start_alloc_data_~pdata#1.offset|))) (and (select |#valid| .cse0) (not (= .cse0 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_5d879a65_3025f0ef_Treesizes_27_13() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length", "old(#length)"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "old(#valid)"),
+			new FunDecl(SmtSortUtils::getIntSort, "safe_malloc_~p~0.base"),
+		};
+		final String formulaAsString = "(and (= (store |old(#length)| safe_malloc_~p~0.base (select |#length| safe_malloc_~p~0.base)) |#length|) (not (select |old(#valid)| safe_malloc_~p~0.base)) (exists ((safe_malloc_~p~0.base Int)) (and (= (store |old(#length)| safe_malloc_~p~0.base (select |#length| safe_malloc_~p~0.base)) |#length|) (not (select |old(#valid)| safe_malloc_~p~0.base)))))";
+		final String expectedResultAsString = "(and (= (store |old(#length)| safe_malloc_~p~0.base (select |#length| safe_malloc_~p~0.base)) |#length|) (not (select |old(#valid)| safe_malloc_~p~0.base)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_62bc0dc4_13e49dd6_Treesizes_26_14() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| Int) (|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30| Int) (v_ArrVal_1085 Bool)) (or (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30| 0) (select (store (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| v_ArrVal_1085) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| 0) (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31| v_ArrVal_1085) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30|) (select |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_31|)))";
+		final String expectedResultAsString = "(forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30| Int)) (or (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30| 0) (select |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30|) (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_30| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_646c6a1_c38c0804_Treesizes_215_35() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base", "#memory_$Pointer$#1.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$#1.offset| |ULTIMATE.start_dll_create_~head~0#1.base|) 4) 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4) 0) (forall ((|v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| Int)) (or (select |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|) (forall ((v_arrayElimArr_11 (Array Int Int)) (v_arrayElimArr_10 (Array Int Int))) (or (not (= |ULTIMATE.start_dll_create_~head~0#1.base| (select v_arrayElimArr_10 4))) (not (= (select v_arrayElimArr_11 12) 0)) (not (= |ULTIMATE.start_dll_create_~head~0#1.offset| (select v_arrayElimArr_11 4))) (= (select (select (store (store |#memory_$Pointer$#1.offset| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_11) |ULTIMATE.start_dll_create_~head~0#1.base| (store (select (store |#memory_$Pointer$#1.offset| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_11) |ULTIMATE.start_dll_create_~head~0#1.base|) (+ |ULTIMATE.start_dll_create_~head~0#1.offset| 12) 0)) (select (select (store (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_10) |ULTIMATE.start_dll_create_~head~0#1.base| (store (select (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_10) |ULTIMATE.start_dll_create_~head~0#1.base|) (+ |ULTIMATE.start_dll_create_~head~0#1.offset| 12) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|)) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|) 4)) (+ (select (select (store (store |#memory_$Pointer$#1.offset| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_11) |ULTIMATE.start_dll_create_~head~0#1.base| (store (select (store |#memory_$Pointer$#1.offset| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_11) |ULTIMATE.start_dll_create_~head~0#1.base|) (+ |ULTIMATE.start_dll_create_~head~0#1.offset| 12) 0)) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|) 4) 4)) 0))))) (forall ((|v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| Int)) (or (forall ((v_arrayElimArr_13 (Array Int Int)) (v_arrayElimArr_12 (Array Int Int))) (or (= (select (select (store (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_12) |ULTIMATE.start_dll_create_~head~0#1.base| (store (select (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_12) |ULTIMATE.start_dll_create_~head~0#1.base|) (+ |ULTIMATE.start_dll_create_~head~0#1.offset| 12) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|)) (select (select (store (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_12) |ULTIMATE.start_dll_create_~head~0#1.base| (store (select (store |#memory_$Pointer$#1.base| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_12) |ULTIMATE.start_dll_create_~head~0#1.base|) (+ |ULTIMATE.start_dll_create_~head~0#1.offset| 12) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|)) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|) 4)) (+ (select (select (store (store |#memory_$Pointer$#1.offset| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_13) |ULTIMATE.start_dll_create_~head~0#1.base| (store (select (store |#memory_$Pointer$#1.offset| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56| v_arrayElimArr_13) |ULTIMATE.start_dll_create_~head~0#1.base|) (+ |ULTIMATE.start_dll_create_~head~0#1.offset| 12) 0)) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|) 4) 4)) 0) (not (= 0 (select v_arrayElimArr_13 12))) (not (= (select v_arrayElimArr_12 4) |ULTIMATE.start_dll_create_~head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.offset| (select v_arrayElimArr_13 4))))) (select |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_56|))) (= (select (select |#memory_$Pointer$#1.offset| |ULTIMATE.start_dll_create_~head~0#1.base|) 12) 0) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select |#memory_$Pointer$#1.offset| |ULTIMATE.start_dll_create_~head~0#1.base|))) (and (= (select .cse0 4) 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base|) 4) 0) (= (select .cse0 12) 0) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6760c487_f1f55426_Treesizes_36_14() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "#StackHeapBarrier", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((|v_ULTIMATE.start_dll_create_~new_head~0#1.base_40| Int) (|v_ULTIMATE.start_dll_create_~new_head~0#1.base_41| Int) (v_ArrVal_1195 Bool) (v_ArrVal_1196 Bool) (|ULTIMATE.start_dll_remove_first_#t~mem8#1.base| Int) (v_ArrVal_1197 Bool)) (or (select (store |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_41| v_ArrVal_1195) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_40|) (select (store (store (store |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_41| v_ArrVal_1195) |v_ULTIMATE.start_dll_create_~new_head~0#1.base_40| v_ArrVal_1196) |ULTIMATE.start_dll_remove_first_#t~mem8#1.base| v_ArrVal_1197) |ULTIMATE.start_main_~#s~0#1.base|) (< |#StackHeapBarrier| (+ |ULTIMATE.start_dll_remove_first_#t~mem8#1.base| 1)) (= |v_ULTIMATE.start_dll_create_~new_head~0#1.base_41| 0) (= |v_ULTIMATE.start_dll_create_~new_head~0#1.base_40| 0) (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_dll_create_~new_head~0#1.base_41| 1))))";
+		final String expectedResultAsString = "(forall ((|ULTIMATE.start_dll_remove_first_#t~mem8#1.base| Int)) (or (forall ((v_ArrVal_1197 Bool)) (select (store |#valid| |ULTIMATE.start_dll_remove_first_#t~mem8#1.base| v_ArrVal_1197) |ULTIMATE.start_main_~#s~0#1.base|)) (< |#StackHeapBarrier| (+ |ULTIMATE.start_dll_remove_first_#t~mem8#1.base| 1))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_694fd2c1_8dab685a_Treesizes_54_34() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~user~0#1.base", "ULTIMATE.start_main_~user~0#1.offset"),
+		};
+		final String formulaAsString = "(and (exists ((v_arrayElimCell_72 Int) (|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_10| Int)) (and (not (= v_arrayElimCell_72 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_10| v_arrayElimCell_72)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_10| 0)) (select |#valid| v_arrayElimCell_72) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_10|))) (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~user~0#1.base|) 8))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~user~0#1.base|) 8)) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~user~0#1.base|) 8) 0)) (= |ULTIMATE.start_main_~user~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~user~0#1.base|) 8))) (and (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| .cse0)) (select |#valid| .cse0) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (not (= .cse0 0)) (= |ULTIMATE.start_main_~user~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6b5f441a_1ccb4b07_Treesizes_320_123() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~elements~0#1.offset", "ULTIMATE.start_main_~elements~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|) 0)) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24))) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24)) 0)) (or (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 8)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 40 |ULTIMATE.start_main_~elements~0#1.offset|)) 0)) (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)))) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)) 0))))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|))) (exists ((|safe_calloc_#t~malloc4#1.base| Int)) (and (select |#valid| |safe_calloc_#t~malloc4#1.base|) (not (= |safe_calloc_#t~malloc4#1.base| 0)))) (not (= 0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|)))) (or (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| 24)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|))) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 8 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) 0)))) (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| 24)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|))) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 40 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) 0)))) (and (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4| 24)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|)) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_4|))))) (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)))) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)) 0)))))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|) (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|)))))";
+		final String expectedResultAsString = "(let ((.cse2 (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|))) (let ((.cse1 (select .cse2 (+ |ULTIMATE.start_main_~elements~0#1.offset| 24))) (.cse0 (select .cse2 |ULTIMATE.start_main_~elements~0#1.offset|)) (.cse6 (select .cse2 (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|)))) (and (not (= .cse0 0)) (select |#valid| .cse1) (not (= .cse1 0)) (or (not (= (select .cse2 (+ |ULTIMATE.start_main_~elements~0#1.offset| 8)) 0)) (not (= (select .cse2 (+ 40 |ULTIMATE.start_main_~elements~0#1.offset|)) 0)) (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3| Int)) (let ((.cse5 (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|))) (let ((.cse3 (select .cse5 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)) (.cse4 (select .cse5 (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)))) (and (not (= .cse3 0)) (not (= .cse3 .cse4)) (not (= .cse4 0))))))) (select |#valid| .cse6) (not (= 0 .cse6)) (select |#valid| .cse0) (not (= .cse0 .cse6)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6b667c12_fb7fea56_Treesizes_27_10() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_main_old_#valid#1| (store |#valid| |ULTIMATE.start_main_~#l~0#1.base| false)) (forall ((|v_ULTIMATE.start_main_~new~0#1.base_21| Int)) (or (= |v_ULTIMATE.start_main_~new~0#1.base_21| 0) (select |#valid| |v_ULTIMATE.start_main_~new~0#1.base_21|) (= (store (store |#valid| |v_ULTIMATE.start_main_~new~0#1.base_21| false) |ULTIMATE.start_main_~#l~0#1.base| false) |ULTIMATE.start_main_old_#valid#1|))) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_main_old_#valid#1| (store |#valid| |ULTIMATE.start_main_~#l~0#1.base| false)) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6bc5dd8d_43dddb3e_Treesizes_98_84() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path2~0.offset", "~path2~0.base"),
+		};
+		final String formulaAsString = "(and (or (not (select |#valid| ~path2~0.base)) (and (forall ((v_~output_buf~0.base_25 Int)) (or (< (select |#length| ~path2~0.base) (+ ~path2~0.offset 1)) (< (+ ~path2~0.offset 3) (select |#length| ~path2~0.base)) (select |#valid| v_~output_buf~0.base_25))) (or (forall ((v_~output_buf~0.base_25 Int)) (or (< (select |#length| ~path2~0.base) (+ ~path2~0.offset 1)) (select |#valid| v_~output_buf~0.base_25))) (< 0 (+ ~path2~0.offset 4))))) (forall ((v_~output_buf~0.base_25 Int)) (or (= v_~output_buf~0.base_25 0) (select |#valid| v_~output_buf~0.base_25) (forall ((v_ArrVal_1040 Int)) (or (< (+ ~path2~0.offset 3) (select (store |#length| v_~output_buf~0.base_25 v_ArrVal_1040) ~path2~0.base)) (< (select (store |#length| v_~output_buf~0.base_25 v_ArrVal_1040) ~path2~0.base) (+ ~path2~0.offset 1)))))) (or (forall ((v_ArrVal_1040 Int) (v_~output_buf~0.base_25 Int)) (or (= v_~output_buf~0.base_25 0) (select |#valid| v_~output_buf~0.base_25) (< (select (store |#length| v_~output_buf~0.base_25 v_ArrVal_1040) ~path2~0.base) (+ ~path2~0.offset 1)))) (< 0 (+ ~path2~0.offset 4))))";
+		final String expectedResultAsString = "(let ((.cse0 (+ ~path2~0.offset 3)) (.cse2 (+ ~path2~0.offset 1)) (.cse3 (+ ~path2~0.offset 4))) (and (forall ((v_~output_buf~0.base_25 Int)) (or (= v_~output_buf~0.base_25 0) (select |#valid| v_~output_buf~0.base_25) (forall ((v_ArrVal_1040 Int)) (let ((.cse1 (select (store |#length| v_~output_buf~0.base_25 v_ArrVal_1040) ~path2~0.base))) (or (< .cse0 .cse1) (< .cse1 .cse2)))))) (let ((.cse4 (select |#length| ~path2~0.base))) (or (and (<= 0 .cse0) (<= .cse3 .cse4)) (< .cse4 .cse2) (not (select |#valid| ~path2~0.base)) (forall ((v_~output_buf~0.base_25 Int)) (select |#valid| v_~output_buf~0.base_25)))) (or (forall ((v_ArrVal_1040 Int) (v_~output_buf~0.base_25 Int)) (or (= v_~output_buf~0.base_25 0) (select |#valid| v_~output_buf~0.base_25) (< (select (store |#length| v_~output_buf~0.base_25 v_ArrVal_1040) ~path2~0.base) .cse2))) (< 0 .cse3))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6c24cc50_a3799bb2_Treesizes_119_73() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4) 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| .cse0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| .cse0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| .cse0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (not (= .cse0 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6c31947b_b4cee801_Treesizes_12_3() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| |ULTIMATE.start_main_~#s~0#1.base|))) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|))";
+		final String expectedResultAsString = "(select |#valid| |ULTIMATE.start_main_~#s~0#1.base|)";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6cda04b7_2b61c210_Treesizes_59_40() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4) |ULTIMATE.start_main_~a~0#1.base|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4) 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4)) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (forall ((v_ArrVal_534 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_534) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_main_~a~0#1.base|)) (not (= .cse0 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (select |#valid| .cse0) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6cf76ba2_bd1df1ae_Treesizes_24_3() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~executableName~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((|v_ULTIMATE.start_main_#t~ret33#1.base_13| Int) (|v_ULTIMATE.start_main_~#ExecString~0#1.base_14| Int) (v_ArrVal_794 Bool)) (or (select (store (store |#valid| |v_ULTIMATE.start_main_#t~ret33#1.base_13| v_ArrVal_794) |v_ULTIMATE.start_main_~#ExecString~0#1.base_14| true) |ULTIMATE.start_main_~executableName~0#1.base|) (not (select (store (store |#valid| |v_ULTIMATE.start_main_#t~ret33#1.base_13| v_ArrVal_794) |v_ULTIMATE.start_main_~#ExecString~0#1.base_14| true) |v_ULTIMATE.start_main_#t~ret33#1.base_13|)) (= |v_ULTIMATE.start_main_#t~ret33#1.base_13| 0)))";
+		final String expectedResultAsString = "(select |#valid| |ULTIMATE.start_main_~executableName~0#1.base|)";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6dcc68dd_f4e90aac_Treesizes_53_44() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#vps~0#1.base", "ULTIMATE.start_main_~#bs~1#1.base"),
+		};
+		final String formulaAsString = "(and (exists ((|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1| Int)) (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|)) (select |#valid| |ULTIMATE.start_main_~#vps~0#1.base|) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| Int)) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|))) (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (not (= |ULTIMATE.start_main_~#vps~0#1.base| |ULTIMATE.start_main_~#bs~1#1.base|)) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| Int)) (and (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|)) (= |ULTIMATE.start_main_old_#valid#1| (store (store (store |#valid| |ULTIMATE.start_main_~#bs~1#1.base| (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#bs~1#1.base|)) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|)) |ULTIMATE.start_main_~#vps~0#1.base| (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|))))) (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#bs~1#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (.cse2 (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#bs~1#1.base|))) (and (select |#valid| |ULTIMATE.start_main_~#vps~0#1.base|) (not .cse0) (not (= |ULTIMATE.start_main_~#vps~0#1.base| |ULTIMATE.start_main_~#bs~1#1.base|)) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| Int)) (let ((.cse1 (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|))) (and (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30|)) (not .cse1) (= |ULTIMATE.start_main_old_#valid#1| (store (store (store |#valid| |ULTIMATE.start_main_~#bs~1#1.base| .cse2) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_30| .cse1) |ULTIMATE.start_main_~#vps~0#1.base| .cse0))))) (not .cse2)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_6e5b4d68_a40b40c2_Treesizes_103_25() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4) |ULTIMATE.start_main_~a~0#1.base|)) (forall ((v_ArrVal_931 (Array Int Int))) (= (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_931) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)) (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)))) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((v_ArrVal_930 (Array Int Int))) (not (= (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_930) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)) (+ (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) 4)))) (forall ((v_ArrVal_930 (Array Int Int))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_930) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)))) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4) |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_751b572_89a1322f_Treesizes_49_22() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 0) 1) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_24| Int)) (or (forall ((v_ArrVal_810 (Array Int Int)) (v_ArrVal_807 Int)) (not (= 3 (select (select (store (store |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) v_ArrVal_807)) |v_ULTIMATE.start_main_~t~0#1.base_24| v_ArrVal_810) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|)))) (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_24|))))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 0) 1))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_75da73aa_69795709_Treesizes_74_38() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2", "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_31| Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_31|) (forall ((v_ArrVal_899 (Array Int Int)) (v_ArrVal_896 (Array Int Int))) (or (not (= v_ArrVal_896 (store (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) (select v_ArrVal_896 (+ |ULTIMATE.start_main_~p~0#1.offset| 8))))) (not (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base| v_ArrVal_896) |v_ULTIMATE.start_main_~t~0#1.base_31| v_ArrVal_899) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 3)))))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 1))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 1))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_76ad4dfd_5acd60c9_Treesizes_62_56() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path2~0.offset", "~path2~0.base"),
+		};
+		final String formulaAsString = "(and (or (and (or (< 0 (+ ~path2~0.offset 2)) (forall ((v_~output_buf~0.base_19 Int)) (select |#valid| v_~output_buf~0.base_19))) (forall ((v_~output_buf~0.base_19 Int)) (or (select |#valid| v_~output_buf~0.base_19) (< (+ ~path2~0.offset 199) (select |#length| ~path2~0.base))))) (not (select |#valid| ~path2~0.base))) (forall ((v_~output_buf~0.base_19 Int)) (or (forall ((v_ArrVal_552 Int)) (<= (+ ~path2~0.offset 200) (select (store |#length| v_~output_buf~0.base_19 v_ArrVal_552) ~path2~0.base))) (select |#valid| v_~output_buf~0.base_19) (= v_~output_buf~0.base_19 0))) (or (forall ((v_~output_buf~0.base_19 Int)) (or (select |#valid| v_~output_buf~0.base_19) (= v_~output_buf~0.base_19 0))) (< 0 (+ ~path2~0.offset 2))))";
+		final String expectedResultAsString = "(let ((.cse0 (+ ~path2~0.offset 200))) (and (or (not (select |#valid| ~path2~0.base)) (and (<= 0 (+ ~path2~0.offset 1)) (<= .cse0 (select |#length| ~path2~0.base))) (forall ((v_~output_buf~0.base_19 Int)) (select |#valid| v_~output_buf~0.base_19))) (forall ((v_~output_buf~0.base_19 Int)) (or (forall ((v_ArrVal_552 Int)) (<= .cse0 (select (store |#length| v_~output_buf~0.base_19 v_ArrVal_552) ~path2~0.base))) (select |#valid| v_~output_buf~0.base_19) (= v_~output_buf~0.base_19 0))) (or (forall ((v_~output_buf~0.base_19 Int)) (or (select |#valid| v_~output_buf~0.base_19) (= v_~output_buf~0.base_19 0))) (< 0 (+ ~path2~0.offset 2)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_77f4cbe8_78c7b6ab_Treesizes_36_36() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path1~0.offset", "~path1_len~0", "~path1~0.base", "~path2~0.base"),
+		};
+		final String formulaAsString = "(and (or (not (= (select |#length| ~path1~0.base) 200)) (and (<= (div ~path1_len~0 18446744073709551616) 0) (<= 0 (+ ~path1_len~0 2147483648)))) (or (and (not (select |#valid| ~path2~0.base)) (= ~path2~0.base ~path1~0.base)) (= (select |#length| ~path1~0.base) 200)) (= ~path1~0.offset 0))";
+		final String expectedResultAsString = "(let ((.cse0 (= (select |#length| ~path1~0.base) 200))) (and (or (not .cse0) (and (<= (div ~path1_len~0 18446744073709551616) 0) (<= 0 (+ ~path1_len~0 2147483648)))) (or (and (not (select |#valid| ~path1~0.base)) (= ~path2~0.base ~path1~0.base)) .cse0) (= ~path1~0.offset 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7841aaba_9818ac51_Treesizes_12_11() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base", "ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base", "ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base|)) (forall ((v_ArrVal_1302 Bool)) (select (store |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base| v_ArrVal_1302) |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base|)))";
+		final String expectedResultAsString = "(and (select (store |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base| false) |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base|) (not (= |ULTIMATE.start__destroy_in_nondeterministic_order_~succ~0#1.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7950e1f8_60ab1b96_Treesizes_67_45() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (<= (+ |ULTIMATE.start_dll_create_~new_head~0#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (forall ((v_ArrVal_1722 (Array Int Int))) (<= (+ (select (select (store |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_1722) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 4)) 1) |#StackHeapBarrier|)) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (<= (+ |ULTIMATE.start_dll_create_~head~0#1.base| 1) |#StackHeapBarrier|) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (<= (+ |ULTIMATE.start_dll_create_~new_head~0#1.base| 1) |#StackHeapBarrier|) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (<= (+ |ULTIMATE.start_dll_create_~head~0#1.base| 1) |#StackHeapBarrier|) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7a2488d8_5ce1ddda_Treesizes_20_11() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (exists ((|ULTIMATE.start_dll_circular_create_~head~0#1.base| Int)) (and (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|))) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7c01319c_ea05e14b_Treesizes_68_39() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~list~0#1.base", "ULTIMATE.start_main_~list2~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (exists ((|v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_3| Int) (|v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_5| Int)) (and (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_5|) |v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_3|) 0) (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_5|) (+ 8 |v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_3|)) 0) (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_5|) |v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_3|) 0) (not (= |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_5| 0)))) (not (= |ULTIMATE.start_main_~list2~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) |ULTIMATE.start_main_~list~0#1.offset|) 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) |ULTIMATE.start_main_~list~0#1.offset|) 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (not (= |ULTIMATE.start_main_~list~0#1.base| |ULTIMATE.start_main_~list2~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (not (= |ULTIMATE.start_main_~list2~0#1.base| 0)) (= (select .cse0 |ULTIMATE.start_main_~list~0#1.offset|) 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) |ULTIMATE.start_main_~list~0#1.offset|) 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (not (= |ULTIMATE.start_main_~list~0#1.base| |ULTIMATE.start_main_~list2~0#1.base|)) (= (select .cse0 (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7c9b867a_582eaba1_Treesizes_69_40() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_15| Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_15|) (forall ((v_ArrVal_203 Int) (v_ArrVal_205 (Array Int Int))) (not (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4) v_ArrVal_203)) |v_ULTIMATE.start_main_~t~0#1.base_15| v_ArrVal_205) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 1))))) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 2) (not (= (select (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) |ULTIMATE.start_main_~p~0#1.offset|) 1)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4))))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 2) (not (= (select (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) |ULTIMATE.start_main_~p~0#1.offset|) 1)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7df56f84_2e6b4d10_Treesizes_27_27() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#dsi~0#1.offset", "ULTIMATE.start_dsi_writeinit_~dsi#1.offset", "ULTIMATE.start_main_~#dsi~0#1.base", "ULTIMATE.start_dsi_writeinit_~dsi#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8))) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)))";
+		final String expectedResultAsString = "(and (let ((.cse0 (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|))) (= (select .cse0 |ULTIMATE.start_main_~#dsi~0#1.offset|) (select .cse0 (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)))) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7e1de77c_35ce8f9d_Treesizes_78_70() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~end~0#1.offset", "ULTIMATE.start_main_~end~0#1.base", "ULTIMATE.start_main_~list~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| |ULTIMATE.start_main_~end~0#1.base|)) (exists ((|v_ULTIMATE.start_main_~end~0#1.base_92| Int)) (and (not (= |ULTIMATE.start_main_~end~0#1.base| |v_ULTIMATE.start_main_~end~0#1.base_92|)) (not (= |v_ULTIMATE.start_main_~end~0#1.base_92| 0)) (= 20 (select |#length| |v_ULTIMATE.start_main_~end~0#1.base_92|)))) (<= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (<= |ULTIMATE.start_main_~end~0#1.offset| 0) (not (= |ULTIMATE.start_main_~end~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (= (select |#length| |ULTIMATE.start_main_~end~0#1.base|) 20) (= |ULTIMATE.start_main_~end~0#1.offset| 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|) 0) (not (= |ULTIMATE.start_main_~end~0#1.base| 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) 0))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (exists ((|v_ULTIMATE.start_main_~end~0#1.base_92| Int)) (and (not (= |ULTIMATE.start_main_~end~0#1.base| |v_ULTIMATE.start_main_~end~0#1.base_92|)) (not (= |v_ULTIMATE.start_main_~end~0#1.base_92| 0)) (= 20 (select |#length| |v_ULTIMATE.start_main_~end~0#1.base_92|)))) (not (= |ULTIMATE.start_main_~end~0#1.base| .cse0)) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (<= 20 (select |#length| .cse0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) 0) 0) (= (select |#length| |ULTIMATE.start_main_~end~0#1.base|) 20) (= |ULTIMATE.start_main_~end~0#1.offset| 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (not (= |ULTIMATE.start_main_~end~0#1.base| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_7f3f1786_dc5cbf12_Treesizes_21_15() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(or (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0) (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_40| Int) (|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_39| Int)) (or (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_39| 0) (select (store (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_40| true) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_39| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_40| 0))))";
+		final String expectedResultAsString = "(or (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0) (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_39| Int)) (or (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_39| 0) (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_39| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_82959b5e_759efa41_Treesizes_49_42() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#3.base", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#list~0#1.offset", "ULTIMATE.start_main_~#list~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) |ULTIMATE.start_main_~#list~0#1.offset|)) (<= |ULTIMATE.start_main_~#list~0#1.offset| 0) (exists ((|v_ULTIMATE.start_append_~plist#1.offset_18| Int)) (and (<= 0 |v_ULTIMATE.start_append_~plist#1.offset_18|) (<= |v_ULTIMATE.start_append_~plist#1.offset_18| |ULTIMATE.start_main_~#list~0#1.offset|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) |v_ULTIMATE.start_append_~plist#1.offset_18|) 0) (select |#valid| (select (select |#memory_$Pointer$#3.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) |v_ULTIMATE.start_append_~plist#1.offset_18|)) 8)) (not (= (select (select |#memory_$Pointer$#3.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) |v_ULTIMATE.start_append_~plist#1.offset_18|)) 8) 0)))))";
+		final String expectedResultAsString = "(and (<= |ULTIMATE.start_main_~#list~0#1.offset| 0) (exists ((|v_ULTIMATE.start_append_~plist#1.offset_18| Int)) (let ((.cse0 (select (select |#memory_$Pointer$#3.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) |v_ULTIMATE.start_append_~plist#1.offset_18|)) 8))) (and (<= 0 |v_ULTIMATE.start_append_~plist#1.offset_18|) (<= |v_ULTIMATE.start_append_~plist#1.offset_18| |ULTIMATE.start_main_~#list~0#1.offset|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) |v_ULTIMATE.start_append_~plist#1.offset_18|) 0) (select |#valid| .cse0) (not (= .cse0 0))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_832b62d_76d2699e_Treesizes_23_10() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_sll_create_~new_head~0#1.offset", "ULTIMATE.start_sll_create_~new_head~0#1.base", "ULTIMATE.start_sll_create_~head~0#1.base"),
+		};
+		final String formulaAsString = "(or (and (select (store |#valid| |ULTIMATE.start_sll_create_~new_head~0#1.base| false) |ULTIMATE.start_sll_create_~head~0#1.base|) (= |ULTIMATE.start_sll_create_~new_head~0#1.offset| 0)) (and (forall ((v_arrayElimCell_24 Int)) (select (store |#valid| |ULTIMATE.start_sll_create_~new_head~0#1.base| false) v_arrayElimCell_24)) (not (= |ULTIMATE.start_sll_create_~new_head~0#1.offset| 0))))";
+		final String expectedResultAsString = "(and (select (store |#valid| |ULTIMATE.start_sll_create_~new_head~0#1.base| false) |ULTIMATE.start_sll_create_~head~0#1.base|) (= |ULTIMATE.start_sll_create_~new_head~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_851661d1_468b00_Treesizes_63_43() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 16) (<= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0) (<= |ULTIMATE.start_main_~a~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= 16 (select |#length| .cse0)) (= .cse0 |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 16) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_86b6b0d4_74d7421d_Treesizes_28_28() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "old(#valid)"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+		};
+		final String formulaAsString = "(and (= |old(#valid)| |#valid|) (exists ((v_append_~head.offset_BEFORE_CALL_3 Int) (v_append_~head.base_BEFORE_CALL_5 Int)) (and (= (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_5) (+ v_append_~head.offset_BEFORE_CALL_3 8)) 0) (= (select (select |#memory_$Pointer$#2.offset| v_append_~head.base_BEFORE_CALL_5) (+ v_append_~head.offset_BEFORE_CALL_3 8)) 0) (not (= v_append_~head.base_BEFORE_CALL_5 0)))))";
+		final String expectedResultAsString = "(and (= |old(#valid)| |#valid|) (exists ((|v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_5| Int) (|v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7| Int)) (let ((.cse0 (+ 8 |v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_5|))) (and (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7|) .cse0) 0) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7|) .cse0) 0) (not (= |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7| 0))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_86dbe12f_c9a7cfd6_Treesizes_65_23() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_sll_circular_create_~last~0#1.offset", "ULTIMATE.start_sll_circular_create_~head~0#1.offset", "ULTIMATE.start_sll_circular_create_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (forall ((|ULTIMATE.start_sll_circular_create_~last~0#1.base| Int)) (or (select |#valid| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) (= |ULTIMATE.start_sll_circular_create_~head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)))) (forall ((|ULTIMATE.start_sll_circular_create_~last~0#1.base| Int)) (or (select |#valid| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) (= |ULTIMATE.start_sll_circular_create_~head~0#1.offset| (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|))) (or (and (= |ULTIMATE.start_sll_circular_create_~head~0#1.base| .cse0) (= |ULTIMATE.start_sll_circular_create_~head~0#1.offset| (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|))) (select |#valid| .cse0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_89431173_32822300_Treesizes_40_40() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path1~0.offset", "~path1_len~0", "~path1~0.base", "~path2~0.base"),
+		};
+		final String formulaAsString = "(and (or (and (or (and (not (select |#valid| ~path2~0.base)) (= ~path2~0.base ~path1~0.base)) (= (select |#length| ~path1~0.base) 200)) (or (not (= (select |#length| ~path1~0.base) 200)) (< ~path1_len~0 2147483648))) (< (div ~path1_len~0 18446744073709551616) 0)) (<= 0 (+ ~path1_len~0 2147483648)) (= ~path1~0.offset 0))";
+		final String expectedResultAsString = "(and (<= 0 (+ ~path1_len~0 2147483648)) (= ~path1~0.offset 0) (or (let ((.cse0 (= (select |#length| ~path1~0.base) 200))) (and (or (and (not (select |#valid| ~path1~0.base)) (= ~path2~0.base ~path1~0.base)) .cse0) (or (not .cse0) (< ~path1_len~0 2147483648)))) (< (div ~path1_len~0 18446744073709551616) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_8d3dcecd_50543466_Treesizes_16_10() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base|) 8)) (not (= |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base|) 8))))";
+		final String expectedResultAsString = "(select (store |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base| false) (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base|) 8))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_8d6c6cf5_d1dd9242_Treesizes_160_41() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "create_data_~data~0.base", "create_data_~counter~0", "create_data_~data~0.offset"),
+		};
+		final String formulaAsString = "(and (forall ((v_ArrVal_359 (Array Int Int)) (v_ArrVal_358 (Array Int Int)) (v_ArrVal_360 (Array Int Int)) (v_ArrVal_357 (Array Int Int))) (<= (+ 16 (select (select (store (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_357) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_360) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) (* create_data_~counter~0 4)) (select |#length| (select (select (store (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_359) create_data_~data~0.base) (+ create_data_~data~0.offset 4))))) (= (select (select |#memory_$Pointer$#2.offset| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) 0) (forall ((v_ArrVal_358 (Array Int Int)) (v_ArrVal_360 (Array Int Int)) (v_ArrVal_357 (Array Int Int))) (<= 0 (+ (select (select (store (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_357) (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_358) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) v_ArrVal_360) create_data_~data~0.base) (+ create_data_~data~0.offset 4)) (* create_data_~counter~0 4) 12))) (select |#valid| create_data_~data~0.base) (= create_data_~counter~0 0) (not (= create_data_~data~0.base 0)) (= (select |#length| (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4))) 160) (not (= create_data_~data~0.base (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) (+ create_data_~data~0.offset 4)))))";
+		final String expectedResultAsString = "(let ((.cse0 (+ create_data_~data~0.offset 4))) (let ((.cse1 (select (select |#memory_$Pointer$#2.base| create_data_~data~0.base) .cse0))) (and (= (select (select |#memory_$Pointer$#2.offset| create_data_~data~0.base) .cse0) 0) (select |#valid| create_data_~data~0.base) (= create_data_~counter~0 0) (not (= create_data_~data~0.base 0)) (= (select |#length| .cse1) 160) (not (= create_data_~data~0.base .cse1)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_90401804_34f6730b_Treesizes_59_33() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~data_init~0#1", "ULTIMATE.start_dll_circular_create_~data#1", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (= |ULTIMATE.start_main_~data_init~0#1| |ULTIMATE.start_dll_circular_create_~data#1|) (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_22| Int) (|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| Int) (v_ArrVal_841 Bool) (|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| Int)) (or (select (store (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| v_ArrVal_841) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| true) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_22|) (select |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24|) (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| v_ArrVal_841) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| 0) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| 0)))) (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| Int)) (or (select |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| 0) (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| Int) (v_ArrVal_841 Bool)) (or (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| v_ArrVal_841) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23|) (select (store (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_24| v_ArrVal_841) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| 0))))))";
+		final String expectedResultAsString = "(and (or (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_22| Int) (|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| Int)) (or (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| true) |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_22|) (select |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| 0))) (= |ULTIMATE.start_main_~data_init~0#1| |ULTIMATE.start_dll_circular_create_~data#1|)) (forall ((|v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| Int)) (or (select |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23|) (select (store |#valid| |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| true) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |v_ULTIMATE.start_dll_circular_create_~new_head~0#1.base_23| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_91491ba3_7bbc646_Treesizes_57_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (<= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4) 0) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) |ULTIMATE.start_main_~p~0#1.base|) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4)) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (= |ULTIMATE.start_main_~p~0#1.offset| (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))) (<= |ULTIMATE.start_main_~a~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) |ULTIMATE.start_main_~p~0#1.base|) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4)) (= |ULTIMATE.start_main_~p~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_91491ba3_9bb4a510_Treesizes_50_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) |ULTIMATE.start_main_~p~0#1.base|) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4)) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (= |ULTIMATE.start_main_~p~0#1.offset| (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))) (<= |ULTIMATE.start_main_~a~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) |ULTIMATE.start_main_~p~0#1.base|) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 4)) (= |ULTIMATE.start_main_~p~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_940bd0d6_37ddc0c6_Treesizes_149_46() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (<= 12 (select |#length| |ULTIMATE.start_main_~p~0#1.base|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4) |ULTIMATE.start_main_~a~0#1.base|)) (= (select |#length| |ULTIMATE.start_main_~p~0#1.base|) 12) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 12) (= (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4))) 12) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) |ULTIMATE.start_main_~p~0#1.base|)) (= |ULTIMATE.start_main_~a~0#1.offset| |ULTIMATE.start_main_~p~0#1.offset|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) 0) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) 4) 0) (forall ((v_ArrVal_471 (Array Int Int))) (<= 0 (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_471) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)))) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (<= 12 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4))) (forall ((v_ArrVal_472 (Array Int Int)) (v_ArrVal_471 (Array Int Int))) (<= (+ (select (select (store |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_471) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)) 4) (select |#length| (select (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4)) v_ArrVal_472) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4))))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 4))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 12) (= (select |#length| .cse0) 12) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) 4) 0) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_main_~p~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_9476dd8e_303669c0_Treesizes_54_23() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((v_ArrVal_581 Int) (|v_ULTIMATE.start_main_~t~0#1.base_18| Int) (v_ArrVal_583 (Array Int Int)) (v_ArrVal_579 Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_18|) (not (= (select (select (store (store |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base| (store (store (select |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base|) |ULTIMATE.start_main_~p~0#1.offset| v_ArrVal_579) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) v_ArrVal_581)) |v_ULTIMATE.start_main_~t~0#1.base_18| v_ArrVal_583) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)) 0)))) (not (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 4) 0)))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 4) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_94e68184_97d0ed65_Treesizes_53_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_main_~len~0#1", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (forall ((v_ArrVal_2025 (Array Int Int))) (not (= (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_2025) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_create_~new_head~0#1.base|))) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (or (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (= |ULTIMATE.start_main_~len~0#1| 2) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (or (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (= |ULTIMATE.start_main_~len~0#1| 2) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_9502af49_d7a896d0_Treesizes_61_57() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8) 0)) (<= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (or (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 8))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= .cse0 |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_main_~a~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= .cse0 0)) (<= 16 (select |#length| .cse0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~a~0#1.base|) 8) 0) (select |#valid| .cse0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_9d62e6d9_6c0cacd7_Treesizes_80_22() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base", "ULTIMATE.start_module_exit_~#status~1#1.base"),
+		};
+		final String formulaAsString = "(and (or (and (= (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base| false) |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| (select |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|)) |#valid|) (not (select (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base| false) |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|))) (and (not (= |ULTIMATE.start_module_exit_~#status~1#1.base| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|)) (exists ((|v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11| Int)) (and (= |#valid| (store (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base| (select |#valid| |ULTIMATE.start_module_exit_~#status~1#1.base|)) |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11| false) |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| (select |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|))) (not (select (store |ULTIMATE.start_main_old_#valid#1| |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11| false) |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11|))))) (and (exists ((|v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11| Int)) (and (not (select |ULTIMATE.start_main_old_#valid#1| |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11|)) (= (store (store |ULTIMATE.start_main_old_#valid#1| |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_11| false) |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| (select |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|)) |#valid|))) (= |ULTIMATE.start_module_exit_~#status~1#1.base| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|))) (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base|)))";
+		final String expectedResultAsString = "(and (= (store (store |ULTIMATE.start_main_old_#valid#1| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| (select |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|)) |ULTIMATE.start_module_exit_~#status~1#1.base| (select |#valid| |ULTIMATE.start_module_exit_~#status~1#1.base|)) |#valid|) (not (select |ULTIMATE.start_main_old_#valid#1| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base|)) (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_9e5509d7_7956d2b5_Treesizes_59_29() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 4) 0) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((v_ArrVal_659 (Array Int Int)) (|v_ULTIMATE.start_main_~t~0#1.base_20| Int) (v_ArrVal_657 Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_20|) (= (select (select (store (store |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base| (store (store (select |#memory_int#1| |ULTIMATE.start_main_~p~0#1.base|) |ULTIMATE.start_main_~p~0#1.offset| 2) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) v_ArrVal_657)) |v_ULTIMATE.start_main_~t~0#1.base_20| v_ArrVal_659) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)) 0))) (= 2 (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (= (select .cse0 4) 0) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= 2 (select .cse0 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a0ac911b_d8caf64c_Treesizes_95_53() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a0ccf6ec_5bd65d18_Treesizes_82_35() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base", "#memory_$Pointer$#1.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_create_tree_~node~0#1.base", "ULTIMATE.start_create_tree_~node~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_create_tree_~node~0#1.offset| 0) (= (select (select |#memory_$Pointer$#1.offset| |ULTIMATE.start_create_tree_~node~0#1.base|) 0) 0) (<= 28 (select |#length| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_create_tree_~node~0#1.base|) 0))) (not (= |ULTIMATE.start_create_tree_~node~0#1.base| 0)) (select |#valid| |ULTIMATE.start_create_tree_~node~0#1.base|) (forall ((v_ArrVal_562 (Array Int Int))) (<= 0 (+ (select (select (store |#memory_$Pointer$#1.offset| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_create_tree_~node~0#1.base|) |ULTIMATE.start_create_tree_~node~0#1.offset|) v_ArrVal_562) |ULTIMATE.start_create_tree_~node~0#1.base|) |ULTIMATE.start_create_tree_~node~0#1.offset|) 24))) (not (= |ULTIMATE.start_create_tree_~node~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_create_tree_~node~0#1.base|) 0))) (forall ((v_ArrVal_562 (Array Int Int)) (v_ArrVal_563 (Array Int Int))) (<= (+ (select (select (store |#memory_$Pointer$#1.offset| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_create_tree_~node~0#1.base|) |ULTIMATE.start_create_tree_~node~0#1.offset|) v_ArrVal_562) |ULTIMATE.start_create_tree_~node~0#1.base|) |ULTIMATE.start_create_tree_~node~0#1.offset|) 28) (select |#length| (select (select (store |#memory_$Pointer$#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_create_tree_~node~0#1.base|) |ULTIMATE.start_create_tree_~node~0#1.offset|) v_ArrVal_563) |ULTIMATE.start_create_tree_~node~0#1.base|) |ULTIMATE.start_create_tree_~node~0#1.offset|)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_create_tree_~node~0#1.base|) 0))) (and (= |ULTIMATE.start_create_tree_~node~0#1.offset| 0) (= (select (select |#memory_$Pointer$#1.offset| |ULTIMATE.start_create_tree_~node~0#1.base|) 0) 0) (<= 28 (select |#length| .cse0)) (not (= |ULTIMATE.start_create_tree_~node~0#1.base| 0)) (select |#valid| |ULTIMATE.start_create_tree_~node~0#1.base|) (not (= |ULTIMATE.start_create_tree_~node~0#1.base| .cse0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a39129f8_7b1f3ec4_Treesizes_59_38() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~root~0#1.base", "ULTIMATE.start_main_~n~0#1.base", "ULTIMATE.start_main_~n~0#1.offset", "ULTIMATE.start_main_~root~0#1.offset"),
+		};
+		final String formulaAsString = "(and (<= 24 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|) 0) (= |ULTIMATE.start_main_~root~0#1.offset| 0) (not (= |ULTIMATE.start_main_~root~0#1.base| 0)) (or (< (+ (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|)) 4294967271) 0) (< 23 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|)))) (select |#valid| |ULTIMATE.start_main_~n~0#1.base|) (not (= |ULTIMATE.start_main_~n~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|))) (select |#valid| |ULTIMATE.start_main_~root~0#1.base|))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|))) (and (<= 24 (select |#length| .cse0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~n~0#1.base|) |ULTIMATE.start_main_~n~0#1.offset|) 0) (= |ULTIMATE.start_main_~root~0#1.offset| 0) (not (= |ULTIMATE.start_main_~root~0#1.base| 0)) (select |#valid| |ULTIMATE.start_main_~n~0#1.base|) (not (= |ULTIMATE.start_main_~n~0#1.base| .cse0)) (select |#valid| |ULTIMATE.start_main_~root~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a41a5929_37eb0f5_Treesizes_31_22() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#data~0#1.offset", "ULTIMATE.start_main_~#data~0#1.base", "ULTIMATE.start_alloc_data_~pdata#1.offset", "ULTIMATE.start_alloc_data_~pdata#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_alloc_data_~pdata#1.base|) |ULTIMATE.start_alloc_data_~pdata#1.offset|)) (= |ULTIMATE.start_main_~#data~0#1.offset| |ULTIMATE.start_alloc_data_~pdata#1.offset|) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_alloc_data_~pdata#1.base|) |ULTIMATE.start_alloc_data_~pdata#1.offset|) 0)) (exists ((|v_ULTIMATE.start_main_~#data~0#1.offset_BEFORE_CALL_4| Int) (|v_ULTIMATE.start_main_~#data~0#1.base_BEFORE_CALL_4| Int)) (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#data~0#1.base_BEFORE_CALL_4|) |v_ULTIMATE.start_main_~#data~0#1.offset_BEFORE_CALL_4|) 0))) (= |ULTIMATE.start_alloc_data_~pdata#1.base| |ULTIMATE.start_main_~#data~0#1.base|))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_alloc_data_~pdata#1.base|) |ULTIMATE.start_alloc_data_~pdata#1.offset|))) (and (select |#valid| .cse0) (= |ULTIMATE.start_main_~#data~0#1.offset| |ULTIMATE.start_alloc_data_~pdata#1.offset|) (not (= .cse0 0)) (= |ULTIMATE.start_alloc_data_~pdata#1.base| |ULTIMATE.start_main_~#data~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a43b82be_ddca9a07_Treesizes_55_39() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.base", "ULTIMATE.start_dll_create_~head~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 12)) 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 12) 0) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 12) 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 12) 0) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= (select (select |#memory_int#2| |ULTIMATE.start_dll_create_~head~0#1.base|) 12) 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (= |ULTIMATE.start_dll_create_~head~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a6d6f865_b9920d01_Treesizes_165_86() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~x~0#1.offset", "ULTIMATE.start_main_~head~0#1.offset", "ULTIMATE.start_main_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (= |ULTIMATE.start_main_~x~0#1.offset| (+ |ULTIMATE.start_main_~head~0#1.offset| 8)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~head~0#1.base|) (+ |ULTIMATE.start_main_~head~0#1.offset| 8)) 0)) (not (= |ULTIMATE.start_main_~head~0#1.base| 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|) |ULTIMATE.start_main_~head~0#1.base|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|) 0)) (= |ULTIMATE.start_main_~x~0#1.base| |ULTIMATE.start_main_~head~0#1.base|) (select |#valid| |ULTIMATE.start_main_~head~0#1.base|) (or (= |ULTIMATE.start_main_~head~0#1.offset| |ULTIMATE.start_main_~x~0#1.offset|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~head~0#1.base|) |ULTIMATE.start_main_~head~0#1.offset|) 0)) (or (= |ULTIMATE.start_main_~x~0#1.offset| (+ |ULTIMATE.start_main_~head~0#1.offset| 8)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~0#1.base|) (+ |ULTIMATE.start_main_~head~0#1.offset| 8)) 0)) (or (exists ((|v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_12| Int)) (and (not (= |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_12| 0)) (exists ((|v_ULTIMATE.start_main_~head~0#1.offset_BEFORE_CALL_7| Int)) (and (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_12|) |v_ULTIMATE.start_main_~head~0#1.offset_BEFORE_CALL_7|) 0) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_12|) |v_ULTIMATE.start_main_~head~0#1.offset_BEFORE_CALL_7|) 0) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_12|) (+ |v_ULTIMATE.start_main_~head~0#1.offset_BEFORE_CALL_7| 8)) 0) (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_12|) (+ |v_ULTIMATE.start_main_~head~0#1.offset_BEFORE_CALL_7| 8)) 0))))) (and (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0)) (and (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) (+ |ULTIMATE.start_main_~x~0#1.offset| (- 8))) 0) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ |ULTIMATE.start_main_~x~0#1.offset| (- 8))) 0))) (or (= |ULTIMATE.start_main_~head~0#1.offset| |ULTIMATE.start_main_~x~0#1.offset|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~head~0#1.base|) |ULTIMATE.start_main_~head~0#1.offset|) 0)))";
+		final String expectedResultAsString = "(let ((.cse2 (+ |ULTIMATE.start_main_~head~0#1.offset| 8)) (.cse5 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|))) (let ((.cse1 (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|)) (.cse4 (= |ULTIMATE.start_main_~head~0#1.offset| |ULTIMATE.start_main_~x~0#1.offset|)) (.cse3 (select .cse5 |ULTIMATE.start_main_~x~0#1.offset|)) (.cse0 (= |ULTIMATE.start_main_~x~0#1.offset| .cse2))) (and (or .cse0 (= (select .cse1 .cse2) 0)) (not (= |ULTIMATE.start_main_~head~0#1.base| 0)) (select |#valid| .cse3) (not (= .cse3 |ULTIMATE.start_main_~head~0#1.base|)) (or .cse4 (= (select .cse1 |ULTIMATE.start_main_~head~0#1.offset|) 0)) (or .cse4 (= (select .cse5 |ULTIMATE.start_main_~head~0#1.offset|) 0)) (not (= .cse3 0)) (= |ULTIMATE.start_main_~x~0#1.base| |ULTIMATE.start_main_~head~0#1.base|) (select |#valid| |ULTIMATE.start_main_~head~0#1.base|) (or .cse0 (= (select .cse5 .cse2) 0)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a6e9f9b5_ea3162c8_Treesizes_48_17() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.offset", "#StackHeapBarrier", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(and (forall ((|v_ULTIMATE.start_node_create_~temp~0#1.base_15| Int)) (or (forall ((|v_ULTIMATE.start_node_create_~temp~0#1.base_14| Int) (v_ArrVal_172 Int)) (or (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_node_create_~temp~0#1.base_14| 1)) (forall ((v_ArrVal_173 Int)) (<= (+ 8 |ULTIMATE.start_main_~#s~0#1.offset|) (select (store (store |#length| |v_ULTIMATE.start_node_create_~temp~0#1.base_15| v_ArrVal_172) |v_ULTIMATE.start_node_create_~temp~0#1.base_14| v_ArrVal_173) |ULTIMATE.start_main_~#s~0#1.base|))))) (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_node_create_~temp~0#1.base_15| 1)))) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#s~0#1.base|) (<= 8 (select |#length| |ULTIMATE.start_main_~#s~0#1.base|)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|) (<= 0 |ULTIMATE.start_main_~#s~0#1.offset|))";
+		final String expectedResultAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#s~0#1.base|) (<= 8 (select |#length| |ULTIMATE.start_main_~#s~0#1.base|)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a735b790_8c1c6b66_Treesizes_33_33() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~k~0#1", "~#c~0.base", "~#c~0.offset"),
+		};
+		final String formulaAsString = "(and (forall ((|v_ULTIMATE.start_new_~p~1#1.base_113| Int)) (or (forall ((v_ArrVal_564 Int)) (<= (+ (* |ULTIMATE.start_main_~k~0#1| 8) 16 |~#c~0.offset|) (select (store |#length| |v_ULTIMATE.start_new_~p~1#1.base_113| v_ArrVal_564) |~#c~0.base|))) (select |#valid| |v_ULTIMATE.start_new_~p~1#1.base_113|))) (or (< 0 (+ (* |ULTIMATE.start_main_~k~0#1| 8) 9 |~#c~0.offset|)) (forall ((|v_ULTIMATE.start_new_~p~1#1.base_113| Int)) (select |#valid| |v_ULTIMATE.start_new_~p~1#1.base_113|))))";
+		final String expectedResultAsString = "(let ((.cse0 (* |ULTIMATE.start_main_~k~0#1| 8))) (and (or (forall ((|v_ULTIMATE.start_new_~p~1#1.base_111| Int)) (select |#valid| |v_ULTIMATE.start_new_~p~1#1.base_111|)) (< 0 (+ .cse0 9 |~#c~0.offset|))) (forall ((|v_ULTIMATE.start_new_~p~1#1.base_111| Int)) (or (select |#valid| |v_ULTIMATE.start_new_~p~1#1.base_111|) (forall ((v_ArrVal_566 Int)) (<= (+ .cse0 16 |~#c~0.offset|) (select (store |#length| |v_ULTIMATE.start_new_~p~1#1.base_111| v_ArrVal_566) |~#c~0.base|)))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a7c0e14_b6f80db_Treesizes_19_11() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "~path2~0.offset", "~path2~0.base"),
+		};
+		final String formulaAsString = "(or (and (= ~path2~0.offset 0) (= ~path2~0.base 0)) (forall ((v_~output_buf~0.base_15 Int)) (or (= v_~output_buf~0.base_15 0) (select (store |#valid| v_~output_buf~0.base_15 true) ~path2~0.base))))";
+		final String expectedResultAsString = "(or (and (= ~path2~0.offset 0) (= ~path2~0.base 0)) (select |#valid| ~path2~0.base))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_a7eefe_8fdbd235_Treesizes_101_50() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base", "#memory_$Pointer$#0.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "ULTIMATE.start_main_~current~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~toRemove~0#1.offset", "ULTIMATE.start_main_~#l~0#1.base", "ULTIMATE.start_main_~toRemove~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~current~0#1.base|)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (forall ((v_ArrVal_706 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.offset| (select (select (store |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_706) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (forall ((v_ArrVal_705 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_705) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (= |ULTIMATE.start_main_~toRemove~0#1.offset| 0) (<= |ULTIMATE.start_main_~current~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (<= (+ (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 1) |#StackHeapBarrier|) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0) (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) |ULTIMATE.start_main_~current~0#1.base|) (<= (+ 2 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) |ULTIMATE.start_main_~#l~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 1) |#StackHeapBarrier|))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~toRemove~0#1.base| .cse0) (= |ULTIMATE.start_main_~toRemove~0#1.offset| 0) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (<= (+ .cse0 1) |#StackHeapBarrier|) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0) (= .cse0 |ULTIMATE.start_main_~current~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 1) |#StackHeapBarrier|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_aac72f8_a84f5d84_Treesizes_48_22() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_36| Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_36|) (forall ((v_ArrVal_661 (Array Int Int)) (v_ArrVal_658 Int)) (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base| (store (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 4) v_ArrVal_658)) |v_ULTIMATE.start_main_~t~0#1.base_36| v_ArrVal_661) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 2)))) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 2))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#2| |ULTIMATE.start_main_~a~0#1.base|) 0) 2))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_acd04e55_b3f6826d_Treesizes_28_20() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#b~0#1.offset", "ULTIMATE.start_main_~#b~0#1.base"),
+		};
+		final String formulaAsString = "(or (not (select |#valid| |ULTIMATE.start_main_~#b~0#1.base|)) (and (or (< 0 (+ |ULTIMATE.start_main_~#b~0#1.offset| 1)) (forall ((|v_ULTIMATE.start_foo_~#a~0#1.base_15| Int)) (select |#valid| |v_ULTIMATE.start_foo_~#a~0#1.base_15|))) (forall ((|v_ULTIMATE.start_foo_~#a~0#1.base_15| Int)) (or (select |#valid| |v_ULTIMATE.start_foo_~#a~0#1.base_15|) (< (+ |ULTIMATE.start_main_~#b~0#1.offset| 3) (select |#length| |ULTIMATE.start_main_~#b~0#1.base|))))))";
+		final String expectedResultAsString = "(or (forall ((|v_ULTIMATE.start_foo_~#a~0#1.base_15| Int)) (select |#valid| |v_ULTIMATE.start_foo_~#a~0#1.base_15|)) (not (select |#valid| |ULTIMATE.start_main_~#b~0#1.base|)) (and (<= (+ |ULTIMATE.start_main_~#b~0#1.offset| 4) (select |#length| |ULTIMATE.start_main_~#b~0#1.base|)) (<= 0 |ULTIMATE.start_main_~#b~0#1.offset|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_af15b573_8e3bd3c_Treesizes_42_27() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|) |ULTIMATE.start_main_~s~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0) |ULTIMATE.start_main_~s~0#1.base|)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|)) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0))) (and (select |#valid| .cse0) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (not (= .cse0 0)) (= |ULTIMATE.start_main_~s~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_af1d1fe4_667291a1_Treesizes_18_18() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "#StackHeapBarrier", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#s~0#1.base|) (exists ((|v_ULTIMATE.start_dll_create_~new_head~0#1.base_26| Int)) (and (select |#valid| |v_ULTIMATE.start_dll_create_~new_head~0#1.base_26|) (not (= |v_ULTIMATE.start_dll_create_~new_head~0#1.base_26| 0)))) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|))";
+		final String expectedResultAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#s~0#1.base|) (exists ((|ULTIMATE.start_dll_create_~new_head~0#1.base| Int)) (and (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)))) (select |#valid| |ULTIMATE.start_main_~#s~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b120a987_aa7ed35e_Treesizes_217_108() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#3.base", "#memory_$Pointer$#3.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) (= (select (select |#memory_$Pointer$#3.offset| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0)) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) 0)) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0)) 0) (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|))) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0)) 0) 0)) (exists ((|v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10| Int) (|v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13| Int)) (and (select |#valid| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) 0)) (<= (select (select |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) 0) 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) 0)) 0)) (= (select (select |#memory_$Pointer$#3.offset| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|) 0) (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|) (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) 0)) 0))) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) 0)) 0) 0)) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|)) 0) 0)) (not (= (select (select |#memory_$Pointer$#3.base| |v_ULTIMATE.start_main_~#s~0#1.base_BEFORE_CALL_13|) |v_ULTIMATE.start_main_~#s~0#1.offset_BEFORE_CALL_10|) 0)))) (select |#valid| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0)) 0)) (not (= (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0) 0)) (<= (select (select |#memory_$Pointer$#2.offset| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 0) 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|))) (let ((.cse1 (select (select |#memory_$Pointer$#2.base| .cse0) 0))) (let ((.cse2 (select (select |#memory_$Pointer$#2.base| .cse1) 0))) (and (select |#valid| .cse0) (= (select (select |#memory_$Pointer$#3.offset| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) 0) (select |#valid| .cse1) (not (= .cse0 0)) (not (= .cse2 .cse0)) (not (= .cse2 0)) (select |#valid| .cse2) (not (= .cse1 0)) (<= (select (select |#memory_$Pointer$#2.offset| .cse0) 0) 0)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b2dc5b2f_99abfb27_Treesizes_105_76() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#vps~0#1.base", "ULTIMATE.start_main_~#bs~1#1.base", "ULTIMATE.start_main_~#sps~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (exists ((|v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1| Int) (|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|) (not (= |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|)) (select |#valid| |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1|))) (not (select (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |ULTIMATE.start_main_~#bs~1#1.base|)) (not (select (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base|)) (or (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (and (not (select (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)) (= |#valid| (store (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| false)))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (and (not (select (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)) (= (store (store (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |ULTIMATE.start_main_~#bs~1#1.base| (select |#valid| |ULTIMATE.start_main_~#bs~1#1.base|)) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| false) |#valid|)))) (or (and (exists ((|v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1| Int)) (not (select |#valid| |v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1|))) (exists ((v_prenex_1 Int)) (not (select |#valid| v_prenex_1)))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)))))";
+		final String expectedResultAsString = "(let ((.cse1 (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true))) (let ((.cse0 (store .cse1 |ULTIMATE.start_main_~#sps~0#1.base| true))) (and (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (not (select .cse0 |ULTIMATE.start_main_~#bs~1#1.base|)) (not (select .cse1 |ULTIMATE.start_main_~#sps~0#1.base|)) (or (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (and (not (select .cse0 |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)) (= |#valid| (store .cse0 |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| false)))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (and (not (select .cse0 |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)) (= (store (store .cse0 |ULTIMATE.start_main_~#bs~1#1.base| (select |#valid| |ULTIMATE.start_main_~#bs~1#1.base|)) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| false) |#valid|)))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b2e72790_3cd8d99a_Treesizes_7_6() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~data~0#1.base", "ULTIMATE.start_main_~item~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((v_ArrVal_296 Bool)) (select (store |#valid| |ULTIMATE.start_main_~data~0#1.base| v_ArrVal_296) |ULTIMATE.start_main_~item~0#1.base|))";
+		final String expectedResultAsString = "(select (store |#valid| |ULTIMATE.start_main_~data~0#1.base| false) |ULTIMATE.start_main_~item~0#1.base|)";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b3c2a2d7_9f2939fd_Treesizes_30_17() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "old(#valid)"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+		};
+		final String formulaAsString = "(and (exists ((|v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| Int)) (and (not (= |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| 0)) (= (select (select |#memory_int#2| |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6|) 8) 0))) (= |old(#valid)| |#valid|) (exists ((|v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_7| Int)) (and (not (= |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_7| 0)) (= (select (select |#memory_int#2| |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_7|) 8) 0))))";
+		final String expectedResultAsString = "(and (exists ((|v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| Int)) (and (not (= |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| 0)) (= (select (select |#memory_int#2| |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6|) 8) 0))) (= |old(#valid)| |#valid|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b7835f7b_8271138e_Treesizes_103_53() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_#t~mem18#1.base"),
+		};
+		final String formulaAsString = "(and (or (and (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| Int)) (and (exists ((v_arrayElimCell_159 Int)) (and (not (= v_arrayElimCell_159 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| v_arrayElimCell_159)) (select |#valid| v_arrayElimCell_159))) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18|) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| 0)))) (exists ((|ULTIMATE.start_main_#t~malloc19#1.base| Int)) (not (select |#valid| |ULTIMATE.start_main_#t~malloc19#1.base|)))) (exists ((v_prenex_30 Int) (v_arrayElimCell_159 Int)) (and (not (= v_arrayElimCell_159 0)) (not (= v_prenex_30 0)) (not (= v_prenex_30 v_arrayElimCell_159)) (select |#valid| v_arrayElimCell_159) (select |#valid| v_prenex_30))) (and (not (select |#valid| 0)) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18|))) (and (not (select |#valid| 0)) (or (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18|)) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18|) (exists ((v_arrayElimCell_159 Int)) (and (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| v_arrayElimCell_159)) (select |#valid| v_arrayElimCell_159)))))))) (exists ((|ULTIMATE.start_main_~user~0#1.base| Int)) (and (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (not (= |ULTIMATE.start_main_~user~0#1.base| |ULTIMATE.start_main_#t~mem18#1.base|)))) (select |#valid| |ULTIMATE.start_main_#t~mem18#1.base|) (not (= |ULTIMATE.start_main_#t~mem18#1.base| 0)))";
+		final String expectedResultAsString = "(and (exists ((|ULTIMATE.start_main_~user~0#1.base| Int)) (and (select |#valid| |ULTIMATE.start_main_~user~0#1.base|) (not (= |ULTIMATE.start_main_~user~0#1.base| 0)) (not (= |ULTIMATE.start_main_~user~0#1.base| |ULTIMATE.start_main_#t~mem18#1.base|)))) (select |#valid| |ULTIMATE.start_main_#t~mem18#1.base|) (not (= |ULTIMATE.start_main_#t~mem18#1.base| 0)) (or (and (not (select |#valid| 0)) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| Int)) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18|))) (exists ((|v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| Int)) (and (exists ((v_arrayElimCell_159 Int)) (and (not (= v_arrayElimCell_159 0)) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| v_arrayElimCell_159)) (select |#valid| v_arrayElimCell_159))) (select |#valid| |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18|) (not (= |v_ULTIMATE.start_main_~user~0#1.base_BEFORE_CALL_18| 0))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b7882b3b_531ffa06_Treesizes_16_11() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_main_~#s~0#1.base", "ULTIMATE.start_dll_remove_last_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) (not (= (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) |ULTIMATE.start_dll_remove_last_~last~0#1.base|)))";
+		final String expectedResultAsString = "(forall ((v_ArrVal_2063 Bool)) (select (store |#valid| |ULTIMATE.start_dll_remove_last_~last~0#1.base| v_ArrVal_2063) (select (select |#memory_$Pointer$#3.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b8606284_3f303fc6_Treesizes_30_30() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+		};
+		final String formulaAsString = "(and (exists ((|v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_2| Int) (|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_2| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_2|) (not (= |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_2| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_2|)) (select |#valid| |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_2|))) (or (and (exists ((|v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_2| Int)) (not (select |#valid| |v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_2|))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)))) (exists ((v_prenex_2 Int)) (not (select |#valid| v_prenex_2)))))";
+		final String expectedResultAsString = "(and (exists ((|v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1| Int) (|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|) (not (= |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|)) (select |#valid| |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1|))) (or (and (exists ((|v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1| Int)) (not (select |#valid| |v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1|))) (exists ((v_prenex_1 Int)) (not (select |#valid| v_prenex_1)))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42| Int)) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_42|)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_b8ce11c9_735de7c1_Treesizes_54_41() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) |ULTIMATE.start_main_~p~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4) 0)) (forall ((v_ArrVal_255 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base| v_ArrVal_255) |ULTIMATE.start_main_~a~0#1.base|) (+ |ULTIMATE.start_main_~a~0#1.offset| 4)))) (not (= |ULTIMATE.start_main_~a~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~a~0#1.base|) 4))) (and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (= .cse0 |ULTIMATE.start_main_~p~0#1.base|) (select |#valid| .cse0) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (not (= .cse0 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| .cse0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_be0ff946_f4a624d9_Treesizes_247_91() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= 20 (select |#length| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (forall ((v_ArrVal_1339 (Array Int Int)) (v_ArrVal_1340 (Array Int Int))) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4))) (< (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) 3) (select |#length| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)))))) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4) 0) (<= 20 (select |#length| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (<= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= (select |#length| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 20) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (forall ((v_ArrVal_1339 (Array Int Int)) (v_ArrVal_1340 (Array Int Int))) (or (< (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) 3) (select |#length| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)))) (= (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset|))) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (= (select |#length| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 20) (or (forall ((v_ArrVal_1339 (Array Int Int))) (<= 0 (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)))) (forall ((v_ArrVal_1340 (Array Int Int))) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1340) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4))))) (forall ((v_ArrVal_1339 (Array Int Int))) (or (< 0 (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) 1)) (= (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1339) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset|))) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4) 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (and (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (= 20 (select |#length| .cse0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4) 0) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| .cse0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= (select |#length| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 20) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (= (select |#length| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 20) (not (= .cse0 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_bea85094_6a2fb421_Treesizes_129_25() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~x~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (forall ((v_subst_15 Int) (v_ArrVal_1810 (Array Int Int)) (|v_ULTIMATE.start_main_~x~0#1.base_54| Int) (|v_ULTIMATE.start_main_~last~0#1.offset_15| Int) (v_ArrVal_1815 (Array Int Int)) (v_ArrVal_1801 Int)) (or (= (select (select (store (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base| (store (select (store (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base| (store (store (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|) |ULTIMATE.start_main_~x~0#1.offset|) (+ 16 |ULTIMATE.start_main_~x~0#1.offset|) v_ArrVal_1801)) |v_ULTIMATE.start_main_~x~0#1.base_54| v_ArrVal_1810) |ULTIMATE.start_main_~x~0#1.base|) (+ |v_ULTIMATE.start_main_~last~0#1.offset_15| 20) v_subst_15)) |v_ULTIMATE.start_main_~x~0#1.base_54| v_ArrVal_1815) |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|) |ULTIMATE.start_main_~x~0#1.offset|) (select |#valid| |v_ULTIMATE.start_main_~x~0#1.base_54|) (< |v_ULTIMATE.start_main_~last~0#1.offset_15| |ULTIMATE.start_main_~x~0#1.offset|))) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0) |ULTIMATE.start_main_~x~0#1.base|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (forall ((v_ArrVal_1800 (Array Int Int)) (v_ArrVal_1811 (Array Int Int)) (|v_ULTIMATE.start_main_~x~0#1.base_54| Int) (|v_ULTIMATE.start_main_~last~0#1.offset_15| Int) (v_ArrVal_1814 (Array Int Int))) (or (not (= v_ArrVal_1800 (store (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|) (select v_ArrVal_1800 (+ 8 |ULTIMATE.start_main_~x~0#1.offset|))) (+ 16 |ULTIMATE.start_main_~x~0#1.offset|) (select v_ArrVal_1800 (+ 16 |ULTIMATE.start_main_~x~0#1.offset|))))) (select |#valid| |v_ULTIMATE.start_main_~x~0#1.base_54|) (< |v_ULTIMATE.start_main_~last~0#1.offset_15| |ULTIMATE.start_main_~x~0#1.offset|) (= (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base| (store (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base| v_ArrVal_1800) |v_ULTIMATE.start_main_~x~0#1.base_54| v_ArrVal_1811) |ULTIMATE.start_main_~x~0#1.base|) (+ |v_ULTIMATE.start_main_~last~0#1.offset_15| 20) |v_ULTIMATE.start_main_~x~0#1.base_54|)) |v_ULTIMATE.start_main_~x~0#1.base_54| v_ArrVal_1814) |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|) |ULTIMATE.start_main_~x~0#1.base|))) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~x~0#1.base| 0)))";
+		final String expectedResultAsString = "(and (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0) |ULTIMATE.start_main_~x~0#1.base|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~x~0#1.base| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_bf95a304_1d3ca7d1_Treesizes_31_20() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#ctx~0#1.offset", "ULTIMATE.start_main_~#ctx~0#1.base"),
+		};
+		final String formulaAsString = "(and (exists ((|v_ULTIMATE.start_main_~#ctx~0#1.base_BEFORE_CALL_2| Int) (|v_ULTIMATE.start_main_~#ctx~0#1.offset_BEFORE_CALL_2| Int)) (not (= (select (select |#memory_$Pointer$#0.base| |v_ULTIMATE.start_main_~#ctx~0#1.base_BEFORE_CALL_2|) (+ |v_ULTIMATE.start_main_~#ctx~0#1.offset_BEFORE_CALL_2| 8)) 0))) (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#ctx~0#1.base|) (+ |ULTIMATE.start_main_~#ctx~0#1.offset| 8)) 0)) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#ctx~0#1.base|) (+ |ULTIMATE.start_main_~#ctx~0#1.offset| 8))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#ctx~0#1.base|) (+ |ULTIMATE.start_main_~#ctx~0#1.offset| 8)))) (and (not (= .cse0 0)) (select |#valid| .cse0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_bfedfc30_84d017d4_Treesizes_17_9() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "old(#valid)"),
+		};
+		final String formulaAsString = "(forall ((v_safe_malloc_~p~0.base_61 Int)) (or (forall ((|v_ULTIMATE.start_main_~null~0#1.base_BEFORE_CALL_7| Int)) (or (not (select |old(#valid)| |v_ULTIMATE.start_main_~null~0#1.base_BEFORE_CALL_7|)) (select (store |#valid| v_safe_malloc_~p~0.base_61 true) |v_ULTIMATE.start_main_~null~0#1.base_BEFORE_CALL_7|))) (= v_safe_malloc_~p~0.base_61 0)))";
+		final String expectedResultAsString = "(forall ((v_safe_malloc_~p~0.base_56 Int)) (or (not (select |old(#valid)| v_safe_malloc_~p~0.base_56)) (select |#valid| v_safe_malloc_~p~0.base_56)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c1706115_c90e025f_Treesizes_100_63() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "#StackHeapBarrier", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~current~0#1.base", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (or (= |ULTIMATE.start_main_~new~0#1.base| 0) (and (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|))) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (not (= |ULTIMATE.start_main_~new~0#1.base| 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (forall ((v_ArrVal_534 (Array Int Int))) (select |#valid| (select (select (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_534) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) |ULTIMATE.start_main_~current~0#1.base|) (not (= |ULTIMATE.start_main_~new~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (<= (+ 2 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|) (or (= |ULTIMATE.start_main_~new~0#1.base| 0) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (and (not (= .cse0 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| .cse0) (not (= |ULTIMATE.start_main_~new~0#1.base| 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= .cse0 |ULTIMATE.start_main_~current~0#1.base|) (not (= |ULTIMATE.start_main_~new~0#1.base| .cse0)) (<= (+ 2 .cse0) |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c17daa95_12e0fb8d_Treesizes_22_18() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(SmtSortUtils::getBoolSort, "ULTIMATE.start_cstrcmp_#t~short208#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_cstrcmp_~s2#1.offset", "ULTIMATE.start_cstrcmp_~s2#1.base"),
+		};
+		final String formulaAsString = "(and (or (= |ULTIMATE.start_cstrcmp_~s2#1.offset| 0) (< 0 |ULTIMATE.start_cstrcmp_~s2#1.offset|)) (<= (+ 2 |ULTIMATE.start_cstrcmp_~s2#1.offset|) (select |#length| |ULTIMATE.start_cstrcmp_~s2#1.base|)) (or (not (= |ULTIMATE.start_cstrcmp_~s2#1.offset| 0)) (not |ULTIMATE.start_cstrcmp_#t~short208#1|)))";
+		final String expectedResultAsString = "(and (<= (+ 2 |ULTIMATE.start_cstrcmp_~s2#1.offset|) (select |#length| |ULTIMATE.start_cstrcmp_~s2#1.base|)) (<= 0 |ULTIMATE.start_cstrcmp_~s2#1.offset|) (or (not (= |ULTIMATE.start_cstrcmp_~s2#1.offset| 0)) (not |ULTIMATE.start_cstrcmp_#t~short208#1|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c2f25f04_779865ba_Treesizes_59_24() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (= 2 (select (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (forall ((|v_ULTIMATE.start_main_~t~0#1.base_22| Int)) (or (select |#valid| |v_ULTIMATE.start_main_~t~0#1.base_22|) (forall ((v_ArrVal_669 (Array Int Int)) (v_ArrVal_671 (Array Int Int))) (or (= (select (select (store (store |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base| v_ArrVal_669) |v_ULTIMATE.start_main_~t~0#1.base_22| v_ArrVal_671) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 2) (not (= v_ArrVal_669 (store (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) (+ |ULTIMATE.start_main_~p~0#1.offset| 8) (select v_ArrVal_669 (+ |ULTIMATE.start_main_~p~0#1.offset| 8))))))))) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (= 2 (select (select |#memory_int#2| |ULTIMATE.start_main_~p~0#1.base|) 0)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c3a00809_caa761fd_Treesizes_41_20() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~x~0#1.offset"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|))) (exists ((|v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_5| Int) (|v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_3| Int)) (and (not (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_5|) (+ |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_3| 8)) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_5|) (+ |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_3| 8))))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)))) (and (not (= .cse0 0)) (select |#valid| .cse0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c4d1dd0a_30fd1133_Treesizes_34_7() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~data~0#1.base", "ULTIMATE.start_main_~node~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((v_ArrVal_1049 Bool) (|v_ULTIMATE.start_main_~#iter~0#1.base_56| Int) (|v_ULTIMATE.start_main_~item~0#1.base_18| Int)) (or (= |v_ULTIMATE.start_main_~item~0#1.base_18| 0) (not (select (store (store |#valid| |v_ULTIMATE.start_main_~item~0#1.base_18| v_ArrVal_1049) |v_ULTIMATE.start_main_~#iter~0#1.base_56| true) |v_ULTIMATE.start_main_~item~0#1.base_18|)) (not (select (store (store |#valid| |v_ULTIMATE.start_main_~item~0#1.base_18| v_ArrVal_1049) |v_ULTIMATE.start_main_~#iter~0#1.base_56| true) |ULTIMATE.start_main_~node~0#1.base|)) (select (store (store |#valid| |v_ULTIMATE.start_main_~item~0#1.base_18| v_ArrVal_1049) |v_ULTIMATE.start_main_~#iter~0#1.base_56| true) |ULTIMATE.start_main_~data~0#1.base|)))";
+		final String expectedResultAsString = "(or (select |#valid| |ULTIMATE.start_main_~data~0#1.base|) (= |ULTIMATE.start_main_~data~0#1.base| |ULTIMATE.start_main_~node~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c56d1a79_7a21b405_Treesizes_19_14() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(and (select (store |#valid| |ULTIMATE.start_main_~s~0#1.base| false) (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c5d83f59_25420267_Treesizes_74_53() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#dsi~0#1.offset", "ULTIMATE.start_dsi_writeinit_~dsi#1.offset", "ULTIMATE.start_main_~#dsi~0#1.base", "ULTIMATE.start_dsi_writeinit_~dsi#1.base"),
+		};
+		final String formulaAsString = "(forall ((v_ArrVal_1310 Int)) (or (not (= (select (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1310)) |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)) (select (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1310)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|))) (select |#valid| (select (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1310)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|))))";
+		final String expectedResultAsString = "(forall ((v_ArrVal_1310 Int)) (let ((.cse0 (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1310)) |ULTIMATE.start_main_~#dsi~0#1.base|))) (let ((.cse1 (select .cse0 |ULTIMATE.start_main_~#dsi~0#1.offset|))) (or (not (= (select .cse0 (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)) .cse1)) (select |#valid| .cse1)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_c9b11d25_11eeabff_Treesizes_66_33() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_sll_circular_update_at_~head#1.offset", "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base", "ULTIMATE.start_sll_circular_update_at_~head#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_sll_circular_update_at_~head#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_update_at_~head#1.base|) |ULTIMATE.start_sll_circular_update_at_~head#1.offset|))) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|) |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_sll_circular_update_at_~head#1.base| |ULTIMATE.start_main_~s~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_update_at_~head#1.base|) 0)) (<= |ULTIMATE.start_main_~s~0#1.offset| |ULTIMATE.start_sll_circular_update_at_~head#1.offset|) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0) |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_main_~s~0#1.offset| |ULTIMATE.start_sll_circular_update_at_~head#1.offset|) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|) 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|)) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0))) (and (= |ULTIMATE.start_sll_circular_update_at_~head#1.offset| 0) (= |ULTIMATE.start_sll_circular_update_at_~head#1.base| |ULTIMATE.start_main_~s~0#1.base|) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_update_at_~head#1.base|) 0)) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (not (= .cse0 0)) (= |ULTIMATE.start_main_~s~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_ccc3bb4e_eb7730d8_Treesizes_22_20() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "~x1~0.base"),
+		};
+		final String formulaAsString = "(and (not (= ~x1~0.base 0)) (= |ULTIMATE.start_main_old_#valid#1| |#valid|) (exists ((v_~garbage~0.base_19 Int)) (and (not (select |ULTIMATE.start_main_old_#valid#1| v_~garbage~0.base_19)) (not (= v_~garbage~0.base_19 0)))) (not (select |ULTIMATE.start_main_old_#valid#1| ~x1~0.base)))";
+		final String expectedResultAsString = "(and (= (store |ULTIMATE.start_main_old_#valid#1| ~x1~0.base (select |#valid| ~x1~0.base)) |#valid|) (not (= ~x1~0.base 0)) (= |ULTIMATE.start_main_old_#valid#1| |#valid|) (not (select |ULTIMATE.start_main_old_#valid#1| ~x1~0.base)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_d0b4aea5_a6ac85cf_Treesizes_61_34() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 4) |ULTIMATE.start_main_~s~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 12) 0) (= |ULTIMATE.start_main_~s~0#1.offset| 0) (forall ((v_ArrVal_1318 (Array Int Int)) (v_ArrVal_1319 Int) (|v_ULTIMATE.start_dll_update_at_~head#1.offset_27| Int)) (or (< |ULTIMATE.start_main_~s~0#1.offset| |v_ULTIMATE.start_dll_update_at_~head#1.offset_27|) (select (store |#valid| |ULTIMATE.start_main_~s~0#1.base| false) (select (store (select (store |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) (+ |ULTIMATE.start_main_~s~0#1.offset| 4)) v_ArrVal_1318) |ULTIMATE.start_main_~s~0#1.base|) |v_ULTIMATE.start_dll_update_at_~head#1.offset_27| v_ArrVal_1319) 4)))))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|))) (let ((.cse0 (select .cse1 4))) (and (select |#valid| .cse0) (not (= .cse0 0)) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (= (select .cse1 12) 0) (= |ULTIMATE.start_main_~s~0#1.offset| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_d1dfdb7d_bb1d05ce_Treesizes_79_44() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_update_at_~head#1.base", "ULTIMATE.start_main_~s~0#1.offset", "ULTIMATE.start_main_~s~0#1.base", "ULTIMATE.start_dll_circular_update_at_~head#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_circular_update_at_~head#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0) |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_main_~s~0#1.base| (select (select |#memory_$Pointer$#2.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0)) 0)) (forall ((v_ArrVal_2637 (Array Int Int)) (v_ArrVal_2635 Int)) (select |#valid| (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_update_at_~head#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_update_at_~head#1.base|) (+ 16 |ULTIMATE.start_dll_circular_update_at_~head#1.offset|) v_ArrVal_2635)) (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_update_at_~head#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_update_at_~head#1.base|) (+ 16 |ULTIMATE.start_dll_circular_update_at_~head#1.offset|) v_ArrVal_2635)) |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|) v_ArrVal_2637) |ULTIMATE.start_main_~s~0#1.base|) |ULTIMATE.start_main_~s~0#1.offset|))) (= |ULTIMATE.start_dll_circular_update_at_~head#1.base| |ULTIMATE.start_main_~s~0#1.base|) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0) 0)) (= |ULTIMATE.start_main_~s~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~s~0#1.base|) 0))) (and (= |ULTIMATE.start_dll_circular_update_at_~head#1.offset| 0) (select |#valid| .cse0) (not (= .cse0 |ULTIMATE.start_main_~s~0#1.base|)) (= |ULTIMATE.start_main_~s~0#1.base| (select (select |#memory_$Pointer$#2.base| .cse0) 0)) (= |ULTIMATE.start_dll_circular_update_at_~head#1.base| |ULTIMATE.start_main_~s~0#1.base|) (not (= .cse0 0)) (= |ULTIMATE.start_main_~s~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_d41468e_1cdecb7c_Treesizes_133_67() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~tail~0#1.offset", "ULTIMATE.start_main_~x~0#1.offset", "ULTIMATE.start_main_~#list~0#1.offset", "ULTIMATE.start_main_~n~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~n~0#1.offset", "ULTIMATE.start_main_~tail~0#1.base", "ULTIMATE.start_main_~#list~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_main_~#list~0#1.offset| 0) (not (= (+ |ULTIMATE.start_main_~tail~0#1.offset| 8) |ULTIMATE.start_main_~#list~0#1.offset|)) (select |#valid| |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 8) 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~tail~0#1.base| |ULTIMATE.start_main_~x~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~n~0#1.base| |ULTIMATE.start_main_~#list~0#1.base|)) (<= (+ |ULTIMATE.start_main_~n~0#1.base| 2) |ULTIMATE.start_main_~x~0#1.base|) (= |ULTIMATE.start_main_~#list~0#1.offset| |ULTIMATE.start_main_~x~0#1.offset|) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~x~0#1.base|) (<= (+ 2 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 8)) |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~n~0#1.base| 0)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) |ULTIMATE.start_main_~#list~0#1.offset|) 0) (= |ULTIMATE.start_main_~tail~0#1.offset| 0) (= |ULTIMATE.start_main_~#list~0#1.base| |ULTIMATE.start_main_~tail~0#1.base|) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (= |ULTIMATE.start_main_~n~0#1.offset| 0) (= 0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#list~0#1.base|) 0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) |ULTIMATE.start_main_~#list~0#1.offset|) 0) (forall ((v_ArrVal_935 (Array Int Int))) (not (= (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base| v_ArrVal_935) |ULTIMATE.start_main_~tail~0#1.base| (store (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~n~0#1.base| v_ArrVal_935) |ULTIMATE.start_main_~tail~0#1.base|) (+ |ULTIMATE.start_main_~tail~0#1.offset| 8) |ULTIMATE.start_main_~n~0#1.base|)) |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0))))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|))) (let ((.cse0 (select .cse1 8))) (and (= |ULTIMATE.start_main_~#list~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (not (= .cse0 0)) (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#list~0#1.base|) (= |ULTIMATE.start_main_~tail~0#1.base| |ULTIMATE.start_main_~x~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~#list~0#1.base|) 0) 0) (<= (+ |ULTIMATE.start_main_~n~0#1.base| 2) |ULTIMATE.start_main_~x~0#1.base|) (<= (+ 2 .cse0) |ULTIMATE.start_main_~x~0#1.base|) (not (= |ULTIMATE.start_main_~n~0#1.base| 0)) (= |ULTIMATE.start_main_~tail~0#1.offset| 0) (= |ULTIMATE.start_main_~#list~0#1.base| |ULTIMATE.start_main_~tail~0#1.base|) (= (select .cse1 0) 0) (= |ULTIMATE.start_main_~n~0#1.offset| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_d7338b61_8cbdfabc_Treesizes_44_40() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~bucket~0#1.base", "ULTIMATE.start_main_~bcki~0#1.base", "ULTIMATE.start_main_~bucket~0#1.offset"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_main_~bucket~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~bucket~0#1.base|) 0) |ULTIMATE.start_main_~bcki~0#1.base|) (select |#valid| |ULTIMATE.start_main_~bucket~0#1.base|) (not (= |ULTIMATE.start_main_~bucket~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~bucket~0#1.base|) 0))) (or (= |ULTIMATE.start_main_~bucket~0#1.base| |ULTIMATE.start_main_~bcki~0#1.base|) (= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~bucket~0#1.base|) 8))) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~bucket~0#1.base|) 8) 0) (not (= |ULTIMATE.start_main_~bucket~0#1.base| 0)))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~bucket~0#1.base|))) (let ((.cse0 (select .cse1 0))) (and (= |ULTIMATE.start_main_~bucket~0#1.offset| 0) (= .cse0 |ULTIMATE.start_main_~bcki~0#1.base|) (select |#valid| |ULTIMATE.start_main_~bucket~0#1.base|) (not (= |ULTIMATE.start_main_~bucket~0#1.base| .cse0)) (= 0 (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~bucket~0#1.base|) 8)) (= (select .cse1 8) 0) (not (= |ULTIMATE.start_main_~bucket~0#1.base| 0)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_d94af85_21a8e3aa_Treesizes_58_34() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~list~0#1.base", "ULTIMATE.start_main_~list2~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) 0) (not (= |ULTIMATE.start_main_~list2~0#1.base| 0)) (exists ((|v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_5| Int) (|v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7| Int)) (and (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7|) (+ 8 |v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_5|)) 0) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7|) (+ 8 |v_ULTIMATE.start_main_~list~0#1.offset_BEFORE_CALL_5|)) 0) (not (= |v_ULTIMATE.start_main_~list~0#1.base_BEFORE_CALL_7| 0)))) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (not (= |ULTIMATE.start_main_~list~0#1.base| |ULTIMATE.start_main_~list2~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) (+ |ULTIMATE.start_main_~list~0#1.offset| 8)) 0))";
+		final String expectedResultAsString = "(let ((.cse0 (+ |ULTIMATE.start_main_~list~0#1.offset| 8))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~list~0#1.base|) .cse0) 0) (not (= |ULTIMATE.start_main_~list2~0#1.base| 0)) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (not (= |ULTIMATE.start_main_~list~0#1.base| |ULTIMATE.start_main_~list2~0#1.base|)) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~list~0#1.base|) .cse0) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_d99d19d9_ac223695_Treesizes_56_24() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base", "ULTIMATE.start_module_exit_~#status~1#1.base"),
+		};
+		final String formulaAsString = "(and (or (forall ((|v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13| Int)) (or (not (select (store (store |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| false) |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13| false) |ULTIMATE.start_module_exit_~#status~1#1.base|)) (select (store |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| false) |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13|))) (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base|))) (forall ((|v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13| Int)) (or (not (select (store (store |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| false) |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13| false) |ULTIMATE.start_module_exit_~#status~1#1.base|)) (select (store |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| false) |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13|) (= (store (store |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| false) |v_thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base_13| false) (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base| (select |#valid| |ULTIMATE.start_module_exit_~#status~1#1.base|))))))";
+		final String expectedResultAsString = "(let ((.cse0 (store |#valid| |thread_usbThread1of1ForFork1_ieee80211_deregister_hw_~#status~0#1.base| false))) (or (not (select .cse0 |ULTIMATE.start_module_exit_~#status~1#1.base|)) (and (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base|)) (= .cse0 (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_module_exit_~#status~1#1.base| (select |#valid| |ULTIMATE.start_module_exit_~#status~1#1.base|))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_da162fc7_545e9f2f_Treesizes_71_57() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+		};
+		final String formulaAsString = "(or (exists ((|v_ULTIMATE.start_main_~item2~0#1.base_28| Int)) (and (exists ((v_DerPreprocessor_4 Bool) (|v_ULTIMATE.start_main_~data~0#1.base_48| Int)) (and (= |#valid| (store (store |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48| false) |v_ULTIMATE.start_main_~item2~0#1.base_28| false)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48|)) (not (= |v_ULTIMATE.start_main_~data~0#1.base_48| 0)) (or (not v_DerPreprocessor_4) (select (store (store |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~item2~0#1.base_28| v_DerPreprocessor_4) |v_ULTIMATE.start_main_~data~0#1.base_48| false) |v_ULTIMATE.start_main_~item2~0#1.base_28|)))) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~item2~0#1.base_28|)) (not (= |v_ULTIMATE.start_main_~item2~0#1.base_28| 0)))) (exists ((|v_ULTIMATE.start_main_~item2~0#1.base_28| Int)) (and (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~item2~0#1.base_28|)) (exists ((|v_ULTIMATE.start_main_~data~0#1.base_48| Int)) (and (= |#valid| (store (store |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48| false) |v_ULTIMATE.start_main_~item2~0#1.base_28| false)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48|)) (not (= |v_ULTIMATE.start_main_~data~0#1.base_48| 0)))) (not (= |v_ULTIMATE.start_main_~item2~0#1.base_28| 0)))))";
+		final String expectedResultAsString = "(or (exists ((|v_ULTIMATE.start_main_~item2~0#1.base_28| Int) (|v_ULTIMATE.start_main_~data~0#1.base_48| Int)) (and (= |#valid| (store (store |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48| false) |v_ULTIMATE.start_main_~item2~0#1.base_28| false)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~item2~0#1.base_28|)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48|)) (not (= |v_ULTIMATE.start_main_~data~0#1.base_48| 0)) (not (= |v_ULTIMATE.start_main_~item2~0#1.base_28| 0)))) (exists ((|v_ULTIMATE.start_main_~item2~0#1.base_28| Int)) (and (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~item2~0#1.base_28|)) (exists ((|v_ULTIMATE.start_main_~data~0#1.base_48| Int)) (and (= |#valid| (store (store |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48| false) |v_ULTIMATE.start_main_~item2~0#1.base_28| false)) (not (select |ULTIMATE.start_main_old_#valid#1| |v_ULTIMATE.start_main_~data~0#1.base_48|)) (not (= |v_ULTIMATE.start_main_~data~0#1.base_48| 0)))) (not (= |v_ULTIMATE.start_main_~item2~0#1.base_28| 0)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_dfb35fd4_f6e87440_Treesizes_29_28() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select (store |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) false) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0))) (and (not (= .cse0 |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select (store (store |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base| false) .cse0 false) |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_e08fcc7a_105b2197_Treesizes_36_30() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "~t4~0.base", "~x1~0.base"),
+		};
+		final String formulaAsString = "(and (= (store |ULTIMATE.start_main_old_#valid#1| ~x1~0.base (select |#valid| ~x1~0.base)) |#valid|) (not (= ~x1~0.base 0)) (= (store |ULTIMATE.start_main_old_#valid#1| ~t4~0.base (select |#valid| ~t4~0.base)) |#valid|) (= |ULTIMATE.start_main_old_#valid#1| |#valid|) (not (= ~t4~0.base 0)) (not (select |ULTIMATE.start_main_old_#valid#1| ~x1~0.base)) (not (select |ULTIMATE.start_main_old_#valid#1| ~t4~0.base)))";
+		final String expectedResultAsString = "(and (not (= ~x1~0.base 0)) (= |ULTIMATE.start_main_old_#valid#1| |#valid|) (not (= ~t4~0.base 0)) (exists ((v_~garbage~0.base_19 Int)) (and (not (select |ULTIMATE.start_main_old_#valid#1| v_~garbage~0.base_19)) (not (= v_~garbage~0.base_19 0)))) (not (select |ULTIMATE.start_main_old_#valid#1| ~x1~0.base)) (not (select |ULTIMATE.start_main_old_#valid#1| ~t4~0.base)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_e84d17cc_6f45f9df_Treesizes_60_34() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~data_init~0#1", "ULTIMATE.start_sll_circular_create_~data#1", "ULTIMATE.start_sll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (= |ULTIMATE.start_main_~data_init~0#1| |ULTIMATE.start_sll_circular_create_~data#1|) (forall ((|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| Int) (|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| Int) (v_ArrVal_431 Bool) (v_ArrVal_432 Bool) (|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_18| Int)) (or (select (store |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| v_ArrVal_431) |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19|) (= |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| 0) (select (store (store |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| v_ArrVal_431) |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| v_ArrVal_432) |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_18|) (= |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| 0) (select |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20|)))) (forall ((|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| Int)) (or (forall ((v_ArrVal_431 Bool) (|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| Int)) (or (select (store |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| v_ArrVal_431) |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19|) (= |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| 0) (forall ((v_ArrVal_432 Bool)) (select (store (store |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| v_ArrVal_431) |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| v_ArrVal_432) |ULTIMATE.start_sll_circular_create_~last~0#1.base|)))) (= |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20| 0) (select |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_20|))))";
+		final String expectedResultAsString = "(and (or (= |ULTIMATE.start_main_~data_init~0#1| |ULTIMATE.start_sll_circular_create_~data#1|) (forall ((|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| Int) (v_ArrVal_432 Bool) (|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_18| Int)) (or (select |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19|) (= |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| 0) (select (store |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| v_ArrVal_432) |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_18|)))) (forall ((|v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| Int)) (or (select |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19|) (forall ((v_ArrVal_432 Bool)) (select (store |#valid| |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| v_ArrVal_432) |ULTIMATE.start_sll_circular_create_~last~0#1.base|)) (= |v_ULTIMATE.start_sll_circular_create_~new_head~0#1.base_19| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_e884a1df_279c22a5_Treesizes_40_35() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~head~0#1.offset", "ULTIMATE.start_main_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_int#2| |ULTIMATE.start_main_~head~0#1.base|) 8) 0) (not (= |ULTIMATE.start_main_~head~0#1.base| 0)) (= |ULTIMATE.start_main_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~head~0#1.base|) (not (= |ULTIMATE.start_main_~x~0#1.base| |ULTIMATE.start_main_~head~0#1.base|)) (or (exists ((|v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| Int)) (and (not (= |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| 0)) (= (select (select |#memory_int#2| |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6|) 8) 0))) (not (= |ULTIMATE.start_main_~x~0#1.base| 0))))";
+		final String expectedResultAsString = "(and (= (select (select |#memory_int#2| |ULTIMATE.start_main_~head~0#1.base|) 8) 0) (exists ((|v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| Int)) (and (not (= |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6| 0)) (= (select (select |#memory_int#2| |v_ULTIMATE.start_main_~head~0#1.base_BEFORE_CALL_6|) 8) 0))) (not (= |ULTIMATE.start_main_~head~0#1.base| 0)) (= |ULTIMATE.start_main_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~head~0#1.base|) (not (= |ULTIMATE.start_main_~x~0#1.base| |ULTIMATE.start_main_~head~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_e97b4374_ad801f90_Treesizes_19_18() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#3.base", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_main_~#s~0#1.base"),
+		};
+		final String formulaAsString = "(forall ((v_ArrVal_801 Bool)) (select (store |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|) v_ArrVal_801) (select (select |#memory_$Pointer$#3.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|)) 4)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~#s~0#1.base|) |ULTIMATE.start_main_~#s~0#1.offset|))) (select (store |#valid| .cse0 false) (select (select |#memory_$Pointer$#3.base| .cse0) 4)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_ea6dae9f_141d3b39_Treesizes_39_25() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base", "#memory_$Pointer$#0.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base|) |ULTIMATE.start_main_~new~0#1.offset|) 0) (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base|) |ULTIMATE.start_main_~new~0#1.offset|) 0))";
+		final String expectedResultAsString = "(and (= (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_edeb4c0b_70cc8aa7_Treesizes_75_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_create_~new_head~0#1.offset", "ULTIMATE.start_dll_create_~new_head~0#1.base", "ULTIMATE.start_main_~#s~0#1.offset", "ULTIMATE.start_dll_create_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4) 0)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (or (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (forall ((v_ArrVal_1080 (Array Int Int))) (= (select (select (store |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~head~0#1.base| v_ArrVal_1080) |ULTIMATE.start_dll_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_create_~head~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4) |ULTIMATE.start_dll_create_~new_head~0#1.base|)))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_dll_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|)) (not (= |ULTIMATE.start_dll_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_create_~new_head~0#1.base|) (select |#valid| |ULTIMATE.start_dll_create_~head~0#1.base|) (= |ULTIMATE.start_dll_create_~head~0#1.base| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_dll_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_main_~#s~0#1.offset| 0) (not (= |ULTIMATE.start_dll_create_~new_head~0#1.base| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_ee164c4c_a5e1079c_Treesizes_18_10() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~data_init~0#1", "ULTIMATE.start_sll_circular_create_~data#1", "ULTIMATE.start_sll_circular_create_~last~0#1.offset", "ULTIMATE.start_sll_circular_create_~last~0#1.base", "ULTIMATE.start_sll_circular_create_~new_head~0#1.base"),
+		};
+		final String formulaAsString = "(and (or (select |#valid| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|))) (= |ULTIMATE.start_main_~data_init~0#1| |ULTIMATE.start_sll_circular_create_~data#1|) (= |ULTIMATE.start_sll_circular_create_~last~0#1.offset| 0) (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|))";
+		final String expectedResultAsString = "(and (= |ULTIMATE.start_main_~data_init~0#1| |ULTIMATE.start_sll_circular_create_~data#1|) (= |ULTIMATE.start_sll_circular_create_~last~0#1.offset| 0) (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_eee80d42_5104a950_Treesizes_32_32() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) |ULTIMATE.start_dll_circular_create_~head~0#1.offset|) 0) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 0) 0) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_ef4c64cf_a481d04_Treesizes_81_40() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.offset", "ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1", "ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1", "ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base", "ULTIMATE.start_call_cmp_antisymmetry_~i~0#1"),
+		};
+		final String formulaAsString = "(and (or (exists ((v_y_59 Int) (|v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9| Int)) (and (<= 2 (+ (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9|) (* 18446744073709551616 v_y_59))) (<= (+ (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9|) (* 18446744073709551616 v_y_59)) 18446744073709551616) (<= 1 (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9|)) (<= (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9|) 18446744073709551615))) (exists ((|v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9| Int)) (= (select |#length| |v_ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base_BEFORE_CALL_9|) 0)) (not (select |#valid| 0))) (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.offset| 0) (<= 1 (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1| 18446744073709551616)) (= |ULTIMATE.start_call_cmp_antisymmetry_~i~0#1| 0) (<= (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1| 18446744073709551616) 198) (<= 1 (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1| 18446744073709551616)) (or (and (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base| 0) (not (select |#valid| 0))) (= (select |#length| |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base|) (mod (+ |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1| 1) 18446744073709551616))))";
+		final String expectedResultAsString = "(let ((.cse0 (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_b~0#1| 18446744073709551616))) (and (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.offset| 0) (<= 1 (mod |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1| 18446744073709551616)) (= |ULTIMATE.start_call_cmp_antisymmetry_~i~0#1| 0) (<= .cse0 198) (<= 1 .cse0) (or (and (= |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base| 0) (not (select |#valid| 0))) (= (select |#length| |ULTIMATE.start_call_cmp_antisymmetry_~buffer_a~0#1.base|) (mod (+ |ULTIMATE.start_call_cmp_antisymmetry_~num_digits_a~0#1| 1) 18446744073709551616)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f0cfed65_87ffc178_Treesizes_146_120() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base", "#memory_$Pointer$#0.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "ULTIMATE.start_main_~current~0#1.base", "#StackHeapBarrier", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~toRemove~0#1.offset", "ULTIMATE.start_main_~#l~0#1.base", "ULTIMATE.start_main_~toRemove~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (forall ((v_ArrVal_706 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.offset| (select (select (store |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_706) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (forall ((v_ArrVal_705 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_705) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (= |ULTIMATE.start_main_~toRemove~0#1.offset| 0) (forall ((v_ArrVal_704 (Array Int Int)) (v_ArrVal_706 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.offset| (select (select (store (store |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base| v_ArrVal_704) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_706) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (select |#valid| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (forall ((|v_ULTIMATE.start_main_~new~0#1.base_31| Int)) (or (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_main_~new~0#1.base_31| 1)) (forall ((v_ArrVal_703 (Array Int Int)) (v_ArrVal_705 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select (store (store |#memory_$Pointer$#0.base| |v_ULTIMATE.start_main_~new~0#1.base_31| v_ArrVal_703) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_705) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))))) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (forall ((|v_ULTIMATE.start_main_~new~0#1.base_31| Int)) (or (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_main_~new~0#1.base_31| 1)) (forall ((v_ArrVal_704 (Array Int Int)) (v_ArrVal_706 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.offset| (select (select (store (store |#memory_$Pointer$#0.offset| |v_ULTIMATE.start_main_~new~0#1.base_31| v_ArrVal_704) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_706) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))))) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0) (<= (+ 2 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) |ULTIMATE.start_main_~#l~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 1) |#StackHeapBarrier|) (forall ((v_ArrVal_703 (Array Int Int)) (v_ArrVal_705 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select (store (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base| v_ArrVal_703) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_705) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))) (and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~toRemove~0#1.base| .cse0) (= |ULTIMATE.start_main_~toRemove~0#1.offset| 0) (select |#valid| .cse0) (forall ((|v_ULTIMATE.start_main_~new~0#1.base_31| Int)) (or (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_main_~new~0#1.base_31| 1)) (forall ((v_ArrVal_704 (Array Int Int)) (v_ArrVal_706 (Array Int Int))) (= (select (select (store (store |#memory_$Pointer$#0.offset| |v_ULTIMATE.start_main_~new~0#1.base_31| v_ArrVal_704) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_706) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0)))) (forall ((|v_ULTIMATE.start_main_~new~0#1.base_31| Int)) (or (< |#StackHeapBarrier| (+ |v_ULTIMATE.start_main_~new~0#1.base_31| 1)) (forall ((v_ArrVal_703 (Array Int Int)) (v_ArrVal_705 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select (store (store |#memory_$Pointer$#0.base| |v_ULTIMATE.start_main_~new~0#1.base_31| v_ArrVal_703) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_705) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|))))) (forall ((v_ArrVal_704 (Array Int Int)) (v_ArrVal_706 (Array Int Int))) (= (select (select (store (store |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~new~0#1.base| v_ArrVal_704) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_706) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0) (<= (+ 2 .cse0) |ULTIMATE.start_main_~#l~0#1.base|) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 1) |#StackHeapBarrier|) (forall ((v_ArrVal_703 (Array Int Int)) (v_ArrVal_705 (Array Int Int))) (= |ULTIMATE.start_main_~toRemove~0#1.base| (select (select (store (store |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~new~0#1.base| v_ArrVal_703) |ULTIMATE.start_main_~current~0#1.base| v_ArrVal_705) |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f0e996f6_cfe722ba_Treesizes_7_7() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_mkdup_~a#1.base"),
+		};
+		final String formulaAsString = "(and (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_mkdup_~a#1.base|) (select |#valid| |ULTIMATE.start_mkdup_~a#1.base|))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_mkdup_~a#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f1abd0d0_c1a892f4_Treesizes_130_69() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_dll_circular_create_~last~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.offset", "ULTIMATE.start_dll_circular_create_~head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.base", "ULTIMATE.start_dll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_dll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (forall ((v_ArrVal_1091 (Array Int Int)) (v_ArrVal_1090 (Array Int Int))) (= (select (select (store (store |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base| v_ArrVal_1090) |ULTIMATE.start_dll_circular_create_~last~0#1.base| v_ArrVal_1091) |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (+ |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 4)) |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4)) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (or (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0) (and (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|))) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4) 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) 4))) (and (not (= |ULTIMATE.start_dll_circular_create_~last~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.offset| 0) (select |#valid| |ULTIMATE.start_dll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| 0)) (not (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|)) (select |#valid| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| .cse0)) (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_dll_circular_create_~new_head~0#1.base|) 4)) (= |ULTIMATE.start_dll_circular_create_~last~0#1.offset| 0) (select |#valid| .cse0) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| 0)) (= |ULTIMATE.start_dll_circular_create_~new_head~0#1.offset| 0) (not (= .cse0 0)) (select |#valid| |ULTIMATE.start_dll_circular_create_~head~0#1.base|) (not (= |ULTIMATE.start_dll_circular_create_~head~0#1.base| |ULTIMATE.start_dll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f2ca40fb_92a2a1d2_Treesizes_38_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "#StackHeapBarrier", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~new~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (not (= |ULTIMATE.start_main_~new~0#1.base| 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|) (or (= |ULTIMATE.start_main_~new~0#1.base| 0) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|)))";
+		final String expectedResultAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~new~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 2) |ULTIMATE.start_main_~#l~0#1.base|) (not (= |ULTIMATE.start_main_~new~0#1.base| 0)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (select |#valid| |ULTIMATE.start_main_~new~0#1.base|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f3341b9b_450f9ff8_Treesizes_139_38() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#dsi~0#1.offset", "ULTIMATE.start_dsi_writeinit_~dsi#1.offset", "ULTIMATE.start_dsi_writeinit_~buf#1.base", "ULTIMATE.start_main_~#dsi~0#1.base", "ULTIMATE.start_main_~#buf~0#1.base", "ULTIMATE.start_dsi_writeinit_~dsi#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|)) (not (= |ULTIMATE.start_main_~#buf~0#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (= (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8))) (select |#valid| |ULTIMATE.start_main_~#dsi~0#1.base|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (not (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base|)) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (not (= |ULTIMATE.start_dsi_writeinit_~buf#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)) (forall ((v_ArrVal_1649 Int) (v_ArrVal_1646 (Array Int Int)) (|ULTIMATE.start_dsi_writeinit_#t~mem43#1.base| Int)) (or (= (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)) (not (= (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) |ULTIMATE.start_main_~#dsi~0#1.offset|) (select (select (store (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base| (store (store (select (store |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~buf#1.base| v_ArrVal_1646) |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_dsi_writeinit_#t~mem43#1.base|) (+ |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| 16) v_ArrVal_1649)) |ULTIMATE.start_main_~#dsi~0#1.base|) (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)))))))";
+		final String expectedResultAsString = "(and (not (= |ULTIMATE.start_main_~#buf~0#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (let ((.cse0 (select |#memory_$Pointer$.base| |ULTIMATE.start_main_~#dsi~0#1.base|))) (= (select .cse0 |ULTIMATE.start_main_~#dsi~0#1.offset|) (select .cse0 (+ |ULTIMATE.start_main_~#dsi~0#1.offset| 8)))) (select |#valid| |ULTIMATE.start_main_~#dsi~0#1.base|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.offset| |ULTIMATE.start_main_~#dsi~0#1.offset|) (= |ULTIMATE.start_dsi_writeinit_~dsi#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|) (not (= |ULTIMATE.start_dsi_writeinit_~buf#1.base| |ULTIMATE.start_main_~#dsi~0#1.base|)) (select |#valid| (select (select |#memory_$Pointer$.base| |ULTIMATE.start_dsi_writeinit_~dsi#1.base|) |ULTIMATE.start_dsi_writeinit_~dsi#1.offset|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f480221b_cd14f9da_Treesizes_78_41() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_sll_circular_create_~last~0#1.offset", "ULTIMATE.start_sll_circular_create_~new_head~0#1.offset", "ULTIMATE.start_sll_circular_create_~last~0#1.base", "ULTIMATE.start_sll_circular_create_~new_head~0#1.base"),
+		};
+		final String formulaAsString = "(and (forall ((v_ArrVal_1227 (Array Int Int))) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| v_ArrVal_1227) |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) |ULTIMATE.start_sll_circular_create_~new_head~0#1.offset|)))) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) 0))) (= |ULTIMATE.start_sll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_sll_circular_create_~last~0#1.base| 0)) (or (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) 0) 0)) (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| 0)) (or (and (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (select |#valid| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|)) (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|)) (or (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (= |ULTIMATE.start_sll_circular_create_~last~0#1.base| 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) 0))) (and (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| .cse0)) (= |ULTIMATE.start_sll_circular_create_~last~0#1.offset| 0) (not (= |ULTIMATE.start_sll_circular_create_~last~0#1.base| 0)) (not (= .cse0 0)) (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| 0)) (select |#valid| |ULTIMATE.start_sll_circular_create_~new_head~0#1.base|) (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.offset| 0) (not (= |ULTIMATE.start_sll_circular_create_~new_head~0#1.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f62a7a40_a483b42f_Treesizes_74_46() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_~a~0#1.base", "ULTIMATE.start_main_~p~0#1.base", "ULTIMATE.start_main_~p~0#1.offset"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 8) |ULTIMATE.start_main_~a~0#1.base|)) (= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 8))) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 16) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 8) |ULTIMATE.start_main_~p~0#1.base|)) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (= (select |#length| |ULTIMATE.start_main_~p~0#1.base|) 16) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (<= 16 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 8))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) 8) 0) (<= |ULTIMATE.start_main_~a~0#1.offset| 0))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~p~0#1.base|) 8))) (and (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= .cse0 |ULTIMATE.start_main_~a~0#1.base|)) (= 16 (select |#length| .cse0)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select |#length| |ULTIMATE.start_main_~a~0#1.base|) 16) (select |#valid| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.base| |ULTIMATE.start_main_~p~0#1.base|) (= |ULTIMATE.start_main_~p~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~p~0#1.base|) 8) 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f6af5165_6b5f441a_Treesizes_123_68() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#1.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~elements~0#1.offset", "ULTIMATE.start_main_~elements~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|) 0)) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24))) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 24)) 0)) (or (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ |ULTIMATE.start_main_~elements~0#1.offset| 8)) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 40 |ULTIMATE.start_main_~elements~0#1.offset|)) 0)) (exists ((|v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3| Int) (|v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3| Int)) (and (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|) 0)) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|) (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)))) (not (= (select (select |#memory_$Pointer$#1.base| |v_ULTIMATE.start_main_~elements~0#1.base_BEFORE_CALL_3|) (+ 16 |v_ULTIMATE.start_main_~elements~0#1.offset_BEFORE_CALL_3|)) 0))))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|))) (not (= 0 (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|)))) (select |#valid| (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|)) (not (= (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) |ULTIMATE.start_main_~elements~0#1.offset|) (select (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|) (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|)))))";
+		final String expectedResultAsString = "(let ((.cse3 (select |#memory_$Pointer$#1.base| |ULTIMATE.start_main_~elements~0#1.base|))) (let ((.cse1 (select .cse3 (+ |ULTIMATE.start_main_~elements~0#1.offset| 24))) (.cse0 (select .cse3 |ULTIMATE.start_main_~elements~0#1.offset|)) (.cse2 (select .cse3 (+ 16 |ULTIMATE.start_main_~elements~0#1.offset|)))) (and (not (= .cse0 0)) (select |#valid| .cse1) (not (= .cse1 0)) (select |#valid| .cse2) (not (= 0 .cse2)) (select |#valid| .cse0) (not (= .cse0 .cse2)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f7419fe6_772af18b_Treesizes_81_55() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "append_~head.offset", "append_~head.base", "append_~node~0.base"),
+		};
+		final String formulaAsString = "(and (not (= append_~head.base (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)))) (not (= append_~node~0.base 0)) (exists ((v_append_~head.base_BEFORE_CALL_8 Int) (v_append_~head.offset_BEFORE_CALL_7 Int)) (and (not (= (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_8) (+ v_append_~head.offset_BEFORE_CALL_7 8)) 0)) (not (= v_append_~head.base_BEFORE_CALL_8 0)) (not (= (select (select |#memory_$Pointer$#2.base| v_append_~head.base_BEFORE_CALL_8) (+ v_append_~head.offset_BEFORE_CALL_7 8)) v_append_~head.base_BEFORE_CALL_8)))) (not (= append_~head.base 0)) (select |#valid| (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset))) (not (= (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)) 0)) (select |#valid| append_~head.base) (not (= append_~node~0.base append_~head.base)) (not (= append_~node~0.base (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| append_~head.base) (+ 8 append_~head.offset)))) (and (not (= append_~head.base .cse0)) (not (= append_~node~0.base 0)) (not (= append_~head.base 0)) (select |#valid| .cse0) (not (= .cse0 0)) (select |#valid| append_~head.base) (not (= append_~node~0.base append_~head.base)) (not (= append_~node~0.base .cse0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f87d3f23_713730ab_Treesizes_194_88() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~x~0#1.offset"),
+		};
+		final String formulaAsString = "(and (or (exists ((|v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11| Int)) (and (exists ((|v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| Int)) (and (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) (+ |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| 8)) 0) (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9|) 0) (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) (+ |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| 8)) 0) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9|) 0) (exists ((|ULTIMATE.start_main_~tail~0#1.offset| Int)) (and (<= |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| |ULTIMATE.start_main_~tail~0#1.offset|) (not (= |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11| (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) (+ |ULTIMATE.start_main_~tail~0#1.offset| 8)))) (not (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) (+ |ULTIMATE.start_main_~tail~0#1.offset| 8)) 0)))))) (select |#valid| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|))) (exists ((|v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11| Int)) (and (exists ((|v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| Int)) (and (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9|) 0) (= (select (select |#memory_$Pointer$#2.offset| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9|) 0) (not (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) (+ |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| 8)) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|) (+ |v_ULTIMATE.start_main_~x~0#1.offset_BEFORE_CALL_9| 8)) |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|)))) (select |#valid| |v_ULTIMATE.start_main_~x~0#1.base_BEFORE_CALL_11|)))) (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|) 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) |ULTIMATE.start_main_~x~0#1.offset|) 0) (not (select |#valid| 0)) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (or (and (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0) (exists ((|ULTIMATE.start_main_~tail~0#1.offset| Int)) (and (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ |ULTIMATE.start_main_~tail~0#1.offset| 8)) 0)) (not (= |ULTIMATE.start_main_~x~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ |ULTIMATE.start_main_~tail~0#1.offset| 8)))) (<= |ULTIMATE.start_main_~x~0#1.offset| |ULTIMATE.start_main_~tail~0#1.offset|))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0)) (and (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) (+ 8 |ULTIMATE.start_main_~x~0#1.offset|)) |ULTIMATE.start_main_~x~0#1.base|)))))";
+		final String expectedResultAsString = "(let ((.cse1 (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|)) (.cse0 (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|))) (and (= (select .cse0 |ULTIMATE.start_main_~x~0#1.offset|) 0) (= (select .cse1 |ULTIMATE.start_main_~x~0#1.offset|) 0) (not (select |#valid| 0)) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (let ((.cse4 (+ 8 |ULTIMATE.start_main_~x~0#1.offset|))) (let ((.cse5 (select .cse0 .cse4))) (let ((.cse2 (= .cse5 0))) (or (and .cse2 (exists ((|ULTIMATE.start_main_~tail~0#1.offset| Int)) (let ((.cse3 (select .cse0 (+ |ULTIMATE.start_main_~tail~0#1.offset| 8)))) (and (not (= .cse3 0)) (not (= |ULTIMATE.start_main_~x~0#1.base| .cse3)) (<= |ULTIMATE.start_main_~x~0#1.offset| |ULTIMATE.start_main_~tail~0#1.offset|)))) (= (select .cse1 .cse4) 0)) (and (not .cse2) (not (= .cse5 |ULTIMATE.start_main_~x~0#1.base|)))))))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_f8edb457_bf3de445_Treesizes_29_22() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~a~0#1.offset", "ULTIMATE.start_main_#t~mem10#1.base", "ULTIMATE.start_main_~a~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (forall ((v_ArrVal_506 (Array Int Int))) (= (select (select (store |#memory_int#1| |ULTIMATE.start_main_#t~mem10#1.base| v_ArrVal_506) |ULTIMATE.start_main_~a~0#1.base|) |ULTIMATE.start_main_~a~0#1.offset|) 1)) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 0) 1))";
+		final String expectedResultAsString = "(and (select |#valid| |ULTIMATE.start_main_~a~0#1.base|) (= |ULTIMATE.start_main_~a~0#1.offset| 0) (not (= |ULTIMATE.start_main_~a~0#1.base| 0)) (= (select (select |#memory_int#1| |ULTIMATE.start_main_~a~0#1.base|) 0) 1) (not (= |ULTIMATE.start_main_#t~mem10#1.base| |ULTIMATE.start_main_~a~0#1.base|)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_fd080e3e_ea165f54_Treesizes_109_80() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid", "ULTIMATE.start_main_old_#valid#1"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#vps~0#1.base", "ULTIMATE.start_main_~#bs~1#1.base", "ULTIMATE.start_main_~#sps~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (exists ((|v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1| Int) (|v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1| Int)) (and (select |#valid| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|) (not (= |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1| |v_ULTIMATE.start_main_~#vps~0#1.base_BEFORE_CALL_1|)) (select |#valid| |v_ULTIMATE.start_main_~#sps~0#1.base_BEFORE_CALL_1|))) (not (select (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |ULTIMATE.start_main_~#bs~1#1.base|)) (or (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| Int)) (and (= (store (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| false) |#valid|) (not (select (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40|)))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| Int)) (and (not (= |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| |ULTIMATE.start_main_~#bs~1#1.base|)) (= |#valid| (store (store (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |ULTIMATE.start_main_~#bs~1#1.base| (select |#valid| |ULTIMATE.start_main_~#bs~1#1.base|)) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| false)) (not (select (store (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base| true) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40|))))) (not (select (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true) |ULTIMATE.start_main_~#sps~0#1.base|)) (or (and (exists ((|v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1| Int)) (not (select |#valid| |v_ULTIMATE.start_main_~#bs~1#1.base_BEFORE_CALL_1|))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| Int)) (not (select |#valid| |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40|)))) (exists ((v_prenex_1 Int)) (not (select |#valid| v_prenex_1)))))";
+		final String expectedResultAsString = "(let ((.cse1 (store |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base| true))) (let ((.cse0 (store .cse1 |ULTIMATE.start_main_~#sps~0#1.base| true))) (and (not (select |ULTIMATE.start_main_old_#valid#1| |ULTIMATE.start_main_~#vps~0#1.base|)) (not (select .cse0 |ULTIMATE.start_main_~#bs~1#1.base|)) (or (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| Int)) (and (= (store .cse0 |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| false) |#valid|) (not (select .cse0 |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40|)))) (exists ((|v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| Int)) (and (not (= |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| |ULTIMATE.start_main_~#bs~1#1.base|)) (= |#valid| (store (store .cse0 |ULTIMATE.start_main_~#bs~1#1.base| (select |#valid| |ULTIMATE.start_main_~#bs~1#1.base|)) |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40| false)) (not (select .cse0 |v_ULTIMATE.start_initializeStream_~#bs~0#1.base_40|))))) (not (select .cse1 |ULTIMATE.start_main_~#sps~0#1.base|)))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_fd0a4e2a_31abcec8_Treesizes_35_31() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#0.base", "#memory_$Pointer$#0.offset"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~#l~0#1.offset", "#StackHeapBarrier", "ULTIMATE.start_main_~new~0#1.offset", "ULTIMATE.start_main_~new~0#1.base", "ULTIMATE.start_main_~#l~0#1.base"),
+		};
+		final String formulaAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~new~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (not (= |ULTIMATE.start_main_~#l~0#1.base| |ULTIMATE.start_main_~new~0#1.base|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 1) |#StackHeapBarrier|))";
+		final String expectedResultAsString = "(and (<= (+ |#StackHeapBarrier| 1) |ULTIMATE.start_main_~#l~0#1.base|) (= |ULTIMATE.start_main_~new~0#1.base| (select (select |#memory_$Pointer$#0.base| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|)) (= |ULTIMATE.start_main_~new~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~#l~0#1.base|) (= (select (select |#memory_$Pointer$#0.offset| |ULTIMATE.start_main_~#l~0#1.base|) |ULTIMATE.start_main_~#l~0#1.offset|) 0) (<= (+ |ULTIMATE.start_main_~new~0#1.base| 1) |#StackHeapBarrier|))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_fd708e3a_9b83e9a5_Treesizes_197_60() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_int#2", "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~data_init~0#1", "ULTIMATE.start_sll_circular_create_~data#1", "ULTIMATE.start_sll_circular_create_~last~0#1.offset", "ULTIMATE.start_sll_circular_create_~head~0#1.offset", "ULTIMATE.start_sll_circular_create_~head~0#1.base", "ULTIMATE.start_sll_circular_create_~last~0#1.base"),
+		};
+		final String formulaAsString = "(and (forall ((v_ArrVal_1048 (Array Int Int)) (|ULTIMATE.start_sll_circular_create_~last~0#1.base| Int)) (or (= |ULTIMATE.start_sll_circular_create_~head~0#1.offset| (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) (not (= v_ArrVal_1048 (store (select |#memory_int#2| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| (select v_ArrVal_1048 |ULTIMATE.start_sll_circular_create_~last~0#1.offset|)))) (= (select (select (store |#memory_int#2| |ULTIMATE.start_sll_circular_create_~last~0#1.base| v_ArrVal_1048) (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|) 8)) |ULTIMATE.start_main_~data_init~0#1|))) (= (select (select |#memory_int#2| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 8) 1) (= |ULTIMATE.start_sll_circular_create_~head~0#1.offset| 0) (= |ULTIMATE.start_sll_circular_create_~last~0#1.offset| 0) (forall ((v_ArrVal_1048 (Array Int Int)) (|ULTIMATE.start_sll_circular_create_~last~0#1.base| Int)) (or (= |ULTIMATE.start_sll_circular_create_~head~0#1.base| (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) (not (= v_ArrVal_1048 (store (select |#memory_int#2| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| (select v_ArrVal_1048 |ULTIMATE.start_sll_circular_create_~last~0#1.offset|)))) (= (select (select (store |#memory_int#2| |ULTIMATE.start_sll_circular_create_~last~0#1.base| v_ArrVal_1048) (select (select (store |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) (+ (select (select (store |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base| (store (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) |ULTIMATE.start_sll_circular_create_~last~0#1.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.offset|)) |ULTIMATE.start_sll_circular_create_~head~0#1.base|) |ULTIMATE.start_sll_circular_create_~head~0#1.offset|) 8)) |ULTIMATE.start_main_~data_init~0#1|))) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 0) 0) (or (and (not (= |ULTIMATE.start_sll_circular_create_~last~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 0))) (= (select (select |#memory_int#2| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 0)) 8) 1)) (= |ULTIMATE.start_sll_circular_create_~head~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 0))) (= |ULTIMATE.start_main_~data_init~0#1| 1) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) 0) 0) (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_sll_circular_create_~head~0#1.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|)) (= |ULTIMATE.start_sll_circular_create_~data#1| 1))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 0))) (and (not (= |ULTIMATE.start_sll_circular_create_~last~0#1.base| .cse0)) (= (select (select |#memory_int#2| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 8) 1) (= |ULTIMATE.start_sll_circular_create_~head~0#1.offset| 0) (= |ULTIMATE.start_sll_circular_create_~last~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~head~0#1.base|) 0) 0) (= (select (select |#memory_int#2| .cse0) 8) 1) (= |ULTIMATE.start_main_~data_init~0#1| 1) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) 0) 0) (select |#valid| |ULTIMATE.start_sll_circular_create_~last~0#1.base|) (not (= |ULTIMATE.start_sll_circular_create_~head~0#1.base| |ULTIMATE.start_sll_circular_create_~last~0#1.base|)) (= |ULTIMATE.start_sll_circular_create_~data#1| 1)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_fe512efb_5be59886_Treesizes_87_66() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~list~0#1.offset", "ULTIMATE.start_main_~end~0#1.offset", "ULTIMATE.start_main_~end~0#1.base", "ULTIMATE.start_main_~list~0#1.base"),
+		};
+		final String formulaAsString = "(and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| |ULTIMATE.start_main_~end~0#1.base|)) (exists ((|v_ULTIMATE.start_main_~end~0#1.base_92| Int)) (and (not (= |ULTIMATE.start_main_~end~0#1.base| |v_ULTIMATE.start_main_~end~0#1.base_92|)) (not (= |v_ULTIMATE.start_main_~end~0#1.base_92| 0)) (= 20 (select |#length| |v_ULTIMATE.start_main_~end~0#1.base_92|)))) (<= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (not (= |ULTIMATE.start_main_~end~0#1.base| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|))) (= |ULTIMATE.start_main_~end~0#1.offset| 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= |ULTIMATE.start_main_~list~0#1.offset| 0) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|) 0) (or (< (+ (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|)) 4294967275) 0) (< 19 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) |ULTIMATE.start_main_~end~0#1.offset|)))))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~end~0#1.base|) 0))) (and (select |#valid| |ULTIMATE.start_main_~list~0#1.base|) (<= 20 (select |#length| |ULTIMATE.start_main_~end~0#1.base|)) (exists ((|v_ULTIMATE.start_main_~end~0#1.base_92| Int)) (and (not (= |ULTIMATE.start_main_~end~0#1.base| |v_ULTIMATE.start_main_~end~0#1.base_92|)) (not (= |v_ULTIMATE.start_main_~end~0#1.base_92| 0)) (= 20 (select |#length| |v_ULTIMATE.start_main_~end~0#1.base_92|)))) (not (= |ULTIMATE.start_main_~end~0#1.base| .cse0)) (select |#valid| |ULTIMATE.start_main_~end~0#1.base|) (= 20 (select |#length| |ULTIMATE.start_main_~list~0#1.base|)) (<= 20 (select |#length| .cse0)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~end~0#1.base|) 0) 0) (= |ULTIMATE.start_main_~end~0#1.offset| 0) (not (= |ULTIMATE.start_main_~list~0#1.base| 0)) (= |ULTIMATE.start_main_~list~0#1.offset| 0)))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_ff5f8b9f_ba659f30_Treesizes_8_6() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base", "ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base"),
+		};
+		final String formulaAsString = "(and (not (= |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base| |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base|)) (select |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base|))";
+		final String expectedResultAsString = "(select (store |#valid| |ULTIMATE.start__destroy_in_nondeterministic_order_~head#1.base| false) |ULTIMATE.start__destroy_in_nondeterministic_order_~pred~0#1.base|)";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+
+	@Test
+	public void SimplificationOpportunity_WithBool_ff93f274_667ad658_Treesizes_55_50() {
+		final FunDecl[] funDecls = new FunDecl[] {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "#length"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntBoolSort, "#valid"),
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntIntSort, "#memory_$Pointer$#2.offset", "#memory_$Pointer$#2.base"),
+			new FunDecl(SmtSortUtils::getIntSort, "ULTIMATE.start_main_~x~0#1.base", "ULTIMATE.start_main_~x~0#1.offset", "ULTIMATE.start_main_~head~0#1.offset", "ULTIMATE.start_main_~head~0#1.base"),
+		};
+		final String formulaAsString = "(and (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~head~0#1.base| 0)) (not (= (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0) |ULTIMATE.start_main_~x~0#1.base|)) (<= 20 (select |#length| (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0))) (<= 0 |ULTIMATE.start_main_~x~0#1.offset|) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~head~0#1.base|) (<= (+ 8 |ULTIMATE.start_main_~x~0#1.offset|) (select |#length| |ULTIMATE.start_main_~x~0#1.base|)) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (<= |ULTIMATE.start_main_~head~0#1.offset| 0) (not (= |ULTIMATE.start_main_~x~0#1.base| 0)))";
+		final String expectedResultAsString = "(let ((.cse0 (select (select |#memory_$Pointer$#2.base| |ULTIMATE.start_main_~x~0#1.base|) 0))) (and (<= 8 (select |#length| |ULTIMATE.start_main_~x~0#1.base|)) (= (select (select |#memory_$Pointer$#2.offset| |ULTIMATE.start_main_~x~0#1.base|) 0) 0) (not (= |ULTIMATE.start_main_~head~0#1.base| 0)) (not (= .cse0 |ULTIMATE.start_main_~x~0#1.base|)) (<= 20 (select |#length| .cse0)) (= |ULTIMATE.start_main_~x~0#1.offset| 0) (select |#valid| |ULTIMATE.start_main_~head~0#1.base|) (select |#valid| |ULTIMATE.start_main_~x~0#1.base|) (<= |ULTIMATE.start_main_~head~0#1.offset| 0) (not (= |ULTIMATE.start_main_~x~0#1.base| 0))))";
+		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	
 	// @formatter:on
 }
