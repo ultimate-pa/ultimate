@@ -2650,28 +2650,6 @@ public class SimplificationOpportunities20260930UnreachcallInteger {
 
 
 	@Test
-	public void SimplificationOpportunity_4efb80d6_456c1236_Treesizes_64_38() {
-		final FunDecl[] funDecls = new FunDecl[] {
-			new FunDecl(SmtSortUtils::getIntSort, "~var_1_11~0"),
-		};
-		final String formulaAsString = "(or (< 3221225471 (mod ~var_1_11~0 4294967296)) (and (<= (mod ~var_1_11~0 4294967296) 2147483647) (forall ((v_z_130 Int) (v_y_130 Int) (v_y_125 Int)) (or (< (+ (mod ~var_1_11~0 4294967296) v_z_130) 4294967296) (< 4294967295 v_z_130) (< (+ (* 18446744069414584320 v_y_130) (* v_y_125 4294967296) (* 4294967295 v_z_130)) 0) (< (mod ~var_1_11~0 4294967296) (+ (* v_y_130 4294967296) 2147483648)) (< (+ v_z_130 (* v_y_130 4294967296)) 0) (< 255 (+ (* 18446744069414584320 v_y_130) (* v_y_125 4294967296) (* 4294967295 v_z_130)))))))";
-		final String expectedResultAsString = "(let ((.cse1 (* (mod ~var_1_26~0 256) 4294967295))) (let ((.cse0 (mod (+ ~var_1_11~0 .cse1) 4294967296))) (or (< 3221225471 (mod ~var_1_11~0 4294967296)) (< (+ 2147483647 .cse0) (mod (+ 4294967295 .cse1) 4294967296)) (< 3221225471 .cse0))))";
-		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
-	}
-
-
-	@Test
-	public void SimplificationOpportunity_4efb80d6_d5721f83_Treesizes_75_38() {
-		final FunDecl[] funDecls = new FunDecl[] {
-			new FunDecl(SmtSortUtils::getIntSort, "~var_1_11~0"),
-		};
-		final String formulaAsString = "(or (< 3221225471 (mod ~var_1_11~0 4294967296)) (and (forall ((v_z_265 Int) (v_y_259 Int) (v_y_265 Int)) (or (= (+ (* v_y_265 4294967296) v_z_265) 0) (< 4294967295 (+ (* v_y_265 4294967296) v_z_265)) (< (mod ~var_1_11~0 4294967296) (+ (* v_y_265 4294967296) 2147483648)) (< (+ (* 4294967295 v_z_265) (* 18446744069414584320 v_y_265) (* v_y_259 4294967296)) 0) (< 7516192767 (+ (mod ~var_1_11~0 4294967296) v_z_265)) (< 255 (+ (* 4294967295 v_z_265) (* 18446744069414584320 v_y_265) (* v_y_259 4294967296))) (< (+ (* v_y_265 4294967296) v_z_265) 0))) (<= (mod ~var_1_11~0 4294967296) 2147483647)))";
-		final String expectedResultAsString = "(let ((.cse1 (* (mod ~var_1_26~0 256) 4294967295))) (let ((.cse0 (mod (+ ~var_1_11~0 .cse1) 4294967296))) (or (< 3221225471 (mod ~var_1_11~0 4294967296)) (< (+ 2147483647 .cse0) (mod (+ 4294967295 .cse1) 4294967296)) (< 3221225471 .cse0))))";
-		SimplificationTest.runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SIMPLIFICATION_TECHNIQUE, mServices, mLogger, mMgdScript, mCsvWriter);
-	}
-
-
-	@Test
 	public void SimplificationOpportunity_4f16e2cc_3ded1de7_Treesizes_497_367() {
 		final FunDecl[] funDecls = new FunDecl[] {
 			new FunDecl(SmtSortUtils::getIntSort, "~last_1_var_1_17~0", "~last_1_var_1_37~0", "~var_1_23~0", "~var_1_11~0", "~var_1_22~0", "~var_1_20~0", "~var_1_16~0", "~last_1_var_1_11~0", "~var_1_15~0", "~var_1_5~0", "~var_1_14~0", "~var_1_25~0", "~var_1_13~0", "~var_1_24~0", "~var_1_39~0", "~var_1_9~0", "~var_1_19~0", "~var_1_18~0", "~var_1_6~0", "~var_1_17~0", "~var_1_7~0", "~last_1_var_1_19~0", "~last_1_var_1_1~0", "~var_1_1~0"),
