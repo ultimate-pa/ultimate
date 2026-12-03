@@ -32,6 +32,7 @@ import org.hamcrest.MatcherAssert;
 import org.hamcrest.core.IsEqual;
 import org.junit.After;
 import org.junit.AfterClass;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -48,6 +49,8 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.ExtendedSimp
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.StatisticsScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.UnfTransformer;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.logic.FormulaUnLet;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
@@ -75,6 +78,12 @@ public class SimplificationTest {
 	private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt";
 	// private static final String SOLVER_COMMAND = "z3 SMTLIB2_COMPLIANT=true -t:12000 -memory:2024 -smt2 -in";
 	// private static final String SOLVER_COMMAND = "INTERNAL_SMTINTERPOL:10000";
+	
+	/**
+	 * Do not only run the formula simplification but the quantifier elimination with SIMPLIFY_DDA2.
+	 * 
+	 */
+	private static final boolean RUN_QUANTIFIER_ELIMINATION_INSTEAD = false;
 
 	private IUltimateServiceProvider mServices;
 	private Script mScript;
@@ -1362,17 +1371,23 @@ public class SimplificationTest {
 
 		final String testId = ReflectionUtil.getCallerMethodName(3);
 		csvWriter.reportEliminationBegin(letFree, testId);
-		final ExtendedSimplificationResult esr =
+		final Term result;
+		if (RUN_QUANTIFIER_ELIMINATION_INSTEAD) {
+			result = PartialQuantifierElimination.eliminate(services, mgdScript, unf,
+					SimplificationTechnique.SIMPLIFY_DDA2);
+			final boolean resultIsQuantifierFree = QuantifierUtils.isQuantifierFree(result);
+			Assert.assertTrue("Elimination output is not quantifier-free ", resultIsQuantifierFree);
+		} else {
+			final ExtendedSimplificationResult esr =
 				SmtUtils.simplifyWithStatistics(mgdScript, unf, services, simplificationTechnique);
-		// final ExtendedSimplificationResult esr = SmtUtils.simplifyWithStatistics(mgdScript, unf, services,
-		// SimplificationTechnique.SIMPLIFY_DDA2);
-		final Term result = esr.getSimplifiedTerm();
-		logger.info("Simplified result: " + esr.getSimplifiedTerm());
-		logger.info(esr.buildSizeReductionMessage());
-		logger.info("CDC code input:  " + CondisDepthCode.of(unf));
-		logger.info("CDC code output: " + CondisDepthCode.of(result));
+			result = esr.getSimplifiedTerm();
+			logger.info("Simplified result: " + esr.getSimplifiedTerm());
+			logger.info(esr.buildSizeReductionMessage());
+			logger.info("CDC code input:  " + CondisDepthCode.of(unf));
+			logger.info("CDC code output: " + CondisDepthCode.of(result));
+		}
 		csvWriter.reportEliminationSuccess(result, testId, (StatisticsScript) mgdScript.getScript());
-		if (expectedResultAsString != null) {
+		if (!RUN_QUANTIFIER_ELIMINATION_INSTEAD && expectedResultAsString != null) {
 			final Term expectedResultAsTerm = new FormulaUnLet()
 					.transform(TermParseUtils.parseTerm(mgdScript.getScript(), expectedResultAsString));
 			final Term cnfExpectedResultAsTerm =
