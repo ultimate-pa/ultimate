@@ -431,10 +431,10 @@ public class PolyPoNe {
 			// Normalizing would underflow/overflow, we give no verdict rather than guess.
 			return null;
 		}
-		if (existing.isVariableOnLhs() != newRel.isVariableOnLhs()) {
+		if (existing.getRhs().isConstant() != newRel.getRhs().isConstant()) {
 			// One upper and one lower bound: empty range if the lower one lies above the upper one.
-			final BitvectorConstant upper = existing.isVariableOnLhs() ? existingBoundary : newBoundary;
-			final BitvectorConstant lower = existing.isVariableOnLhs() ? newBoundary : existingBoundary;
+			final BitvectorConstant upper = existing.getRhs().isConstant() ? existingBoundary : newBoundary;
+			final BitvectorConstant lower = existing.getRhs().isConstant() ? newBoundary : existingBoundary;
 			final boolean empty = existingUnsigned ? BitvectorConstant.bvult(upper, lower)
 					: BitvectorConstant.bvslt(upper, lower);
 			return empty ? ComparisonResult.INCONSISTENT : null;
@@ -444,7 +444,7 @@ public class PolyPoNe {
 		}
 		final boolean existingIsSmaller = existingUnsigned ? BitvectorConstant.bvult(existingBoundary, newBoundary)
 				: BitvectorConstant.bvslt(existingBoundary, newBoundary);
-		if (existing.isVariableOnLhs()) {
+		if (existing.getRhs().isConstant()) {
 			// relation shape "var <>= const" (upper bound) - the smaller boundary is the tighter constraint.
 			return existingIsSmaller ? ComparisonResult.IMPLIES : ComparisonResult.EXPLIES;
 		} else {
@@ -477,7 +477,7 @@ public class PolyPoNe {
 		final boolean unsigned = isUnsigned(rel.getRelationSymbol());
 		final Sort sort = rel.getLhs().getSort();
 		final BitvectorConstant one = BitvectorUtils.constructBitvectorConstant(BigInteger.ONE, sort);
-		if (rel.isVariableOnLhs()) {
+		if (rel.getRhs().isConstant()) {
 			// "x < c" -> "x <= c-1"; underflow if c is already the minimum
 			if (constant.equals(BitvectorInequalityRelation.sortMin(sort, unsigned))) {
 				return null;
@@ -526,7 +526,7 @@ public class PolyPoNe {
 	}
 
 	private static AbstractGeneralizedAffineTerm<?> nonConstantSide(final BitvectorInequalityRelation polyRel) {
-		return polyRel.isVariableOnLhs() ? polyRel.getLhs() : polyRel.getRhs();
+		return polyRel.getRhs().isConstant() ? polyRel.getLhs() : polyRel.getRhs();
 	}
 
 	/**
@@ -593,7 +593,7 @@ public class PolyPoNe {
 	private BitvectorInequalityRelation strictBoundAt(final BitvectorInequalityRelation bound,
 			final BitvectorConstant value) {
 		final boolean unsigned = isUnsigned(bound.getRelationSymbol());
-		final boolean upper = bound.isVariableOnLhs();
+		final boolean upper = bound.getRhs().isConstant();
 		final Sort sort = bound.getLhs().getSort();
 		final BitvectorConstant extreme = upper ? BitvectorInequalityRelation.sortMin(sort, unsigned)
 				: BitvectorInequalityRelation.sortMax(sort, unsigned);
@@ -695,7 +695,7 @@ public class PolyPoNe {
 		final BitvectorConstant constant = rel.getBareConstant();
 		final boolean unsigned = isUnsigned(rel.getRelationSymbol());
 		final boolean strict = isStrict(rel.getRelationSymbol());
-		if (rel.isVariableOnLhs()) {
+		if (rel.getRhs().isConstant()) {
 			// Upper bound, the shape is "variable op constant", so we check "value op constant".
 			if (strict) {
 				return unsigned ? BitvectorConstant.bvult(value, constant) : BitvectorConstant.bvslt(value, constant);
@@ -726,7 +726,7 @@ public class PolyPoNe {
 				// Different symbol, e.g. unsigned vs. signed.
 				continue;
 			}
-			if (existing.isVariableOnLhs() == polyRel.isVariableOnLhs()) {
+			if (existing.getRhs().isConstant() == polyRel.getRhs().isConstant()) {
 				// We need opposite orientation: one upper bound and one lower bound.
 				continue;
 			}
