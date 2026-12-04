@@ -40,7 +40,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
-import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.Signedness;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
  * {@link IPolynomialRelation} implementation for bitvector inequalities, i.e. {@code bvult}, {@code bvule},
@@ -335,15 +335,15 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	/** The sort's unsigned minimum (0), or signed minimum, depending on {@code unsigned}. */
 	static BitvectorConstant sortMin(final Sort sort, final boolean unsigned) {
 		final int width = SmtSortUtils.getBitvectorLength(sort);
-		return unsigned ? BitvectorConstant.minValue(width, Signedness.UNSIGNED)
-				: BitvectorConstant.minValue(width, Signedness.SIGNED);
+		return unsigned ? BitvectorConstant.minValue(width, BvSignedness.UNSIGNED)
+				: BitvectorConstant.minValue(width, BvSignedness.SIGNED);
 	}
 
 	/** The sort's unsigned maximum, or signed maximum, depending on {@code unsigned}. */
 	static BitvectorConstant sortMax(final Sort sort, final boolean unsigned) {
 		final int width = SmtSortUtils.getBitvectorLength(sort);
-		return unsigned ? BitvectorConstant.maxValue(width, Signedness.UNSIGNED)
-				: BitvectorConstant.maxValue(width, Signedness.SIGNED);
+		return unsigned ? BitvectorConstant.maxValue(width, BvSignedness.UNSIGNED)
+				: BitvectorConstant.maxValue(width, BvSignedness.SIGNED);
 	}
 
 	/**
