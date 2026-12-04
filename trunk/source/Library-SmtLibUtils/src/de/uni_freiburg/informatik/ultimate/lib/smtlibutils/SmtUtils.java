@@ -2800,14 +2800,6 @@ public final class SmtUtils {
 		return number.equals(rationalMinusOne);
 	}
 
-	public BigInteger computeSmallestRepresentableBitvector(final Sort bv, final BvSignedness signedness) {
-		return null;
-	}
-
-	public BigInteger computeLargestRepresentableBitvector(final Sort bv, final BvSignedness signedness) {
-		return null;
-	}
-
 	public static boolean isAbsorbingElement(final String booleanConnective, final Term term) {
 		if (booleanConnective.equals("and")) {
 			return isFalseLiteral(term);
