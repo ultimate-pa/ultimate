@@ -29,13 +29,13 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.c
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
+import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
@@ -45,8 +45,11 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLette
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.operations.Accepts;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingInternalTransition;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation.Dependence;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.RunningTaskInfo;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.ToolchainCanceledException;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
@@ -67,14 +70,22 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	private final AfaConditionalCommutativityChecker<L> mChecker;
 	private final Function<Word<L>, IIpAbStrategyModule<L>> mAutomatonBuilderFactory;
 	private final IPreferenceOrderAutomaton<L, S2> mOrderAutomaton;
+	private final IIndependenceRelation<IPredicate, L> mIndependenceRelation;
+	private final AutomataLibraryServices mAutomataServices;
 
 	public AfaConditionalCommutativityCounterexampleChecker(final IUltimateServiceProvider services,
 			final AfaConditionalCommutativityChecker<L> checker, final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
-			final Function<Word<L>, IIpAbStrategyModule<L>> automatonBuilderFactory) {
+			final Function<Word<L>, IIpAbStrategyModule<L>> automatonBuilderFactory,
+			final IIndependenceRelation<IPredicate, L> independenceRelation) {
 		mLogger = services.getLoggingService().getLogger(AfaConditionalCommutativityCounterexampleChecker.class);
 		mChecker = checker;
 		mOrderAutomaton = orderAutomaton;
 		mAutomatonBuilderFactory = automatonBuilderFactory;
+		if (independenceRelation.isConditional()) {
+			throw new IllegalArgumentException("Expected an unconditional independence relation");
+		}
+		mIndependenceRelation = independenceRelation;
+		mAutomataServices = new AutomataLibraryServices(services);
 	}
 
 	// TODO: what exactly do we have as an input here? A run? What kind of run? Do we need to implement a BddRun?
@@ -83,7 +94,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	public IRefinementEngineResult<L, NestedWordAutomaton<L, IPredicate>> getCommutativityProof(
 			final NestedRun<L, IPredicate> run,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
-			final List<?> controlConfigurations, final L templateLetter) {
+			final List<?> controlConfigurations, final L templateLetter) throws AutomataLibraryException {
 
 		final NestedWord<L> trace = run.getWord();
 		final List<L> traceLetters = trace.asList();
@@ -145,42 +156,29 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	}
 
 	private boolean isIndependent(final List<L> word,
-			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> automaton, final int index) {
+			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> automaton, final int index)
+			throws AutomataLibraryException {
 
-		final Set<S1> currentStates = new HashSet<>();
-		automaton.getInitialStates().forEach(currentStates::add);
+		final Dependence dependence = mIndependenceRelation.isIndependent(null, word.get(index), word.get(index + 1));
 
-		for (int i = 0; i < word.size(); ++i) {
-			final IndependenceLetter<L> letter;
-
-			if (i == index) {
-				// this is the pair whose independence should be checked
-				letter = new IndependentPair<>(word.get(i), word.get(i + 1));
-			} else {
-				letter = new WrappedLetter<>(word.get(i));
-			}
-
-			final Set<S1> successors = new HashSet<>();
-
-			for (final S1 state : currentStates) {
-				for (final var transition : automaton.internalSuccessors(state, letter)) {
-					successors.add(transition.getSucc());
-				}
-			}
-
-			if (successors.isEmpty()) {
-				return false;
-			}
-
-			currentStates.clear();
-			currentStates.addAll(successors);
-
-			if (i == index) {
-				++i;
-			}
+		if (dependence == Dependence.INDEPENDENT) {
+			return true;
 		}
 
-		return currentStates.stream().anyMatch(automaton::isFinal);
+		final List<IndependenceLetter<L>> encodedWord = new ArrayList<>();
+
+		for (int i = 0; i < word.size(); ++i) {
+			if (i == index) {
+				encodedWord.add(new IndependentPair<>(word.get(i), word.get(i + 1)));
+				++i;
+			} else {
+				encodedWord.add(new WrappedLetter<>(word.get(i)));
+			}
+		}
+		final NestedWord<IndependenceLetter<L>> nestedWord =
+				NestedWord.nestedWord(new Word<>(encodedWord.toArray(IndependenceLetter[]::new)));
+
+		return new Accepts<>(mAutomataServices, automaton, nestedWord).getResult();
 	}
 
 	private List<S2> computeOrderStates(final NestedWord<L> trace) {

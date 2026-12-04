@@ -69,6 +69,9 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		mDifference = new TransFormulaSymmetricDifference<>(mServices, mManagedScript);
 		mCopyFactory = copyFactory;
 		mBuildStrategy = buildStrategy;
+		if (independenceRelation.isConditional()) {
+			throw new IllegalArgumentException("Expected an unconditional independence relation");
+		}
 		mIndependenceRelation = independenceRelation;
 	}
 
@@ -82,7 +85,7 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		final L letter1 = trace.getSymbol(index);
 		final L letter2 = trace.getSymbol(index + 1);
 
-		final Dependence dependence = mIndependenceRelation.isIndependent(state, letter1, letter2);
+		final Dependence dependence = mIndependenceRelation.isIndependent(null, letter1, letter2);
 
 		if (dependence == Dependence.INDEPENDENT) {
 			return new Result<>(ResultType.ALREADY_INDEPENDENT);
