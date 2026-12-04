@@ -218,22 +218,26 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	 * doesn't apply.
 	 */
 	PolynomialAndConstant asPolynomialVsConstant(final Script script) {
-		if (!isPolynomialVsConstant()) {
-			return null;
+		if (mRhs.isConstant()) {
+			BitvectorConstant bc = BitvectorUtils.constructBitvectorConstant(mRhs.getConstant().numerator(),
+					mRhs.getSort());
+			return new PolynomialAndConstant(mLhs.toTerm(script), bc);
 		}
-		final AbstractGeneralizedAffineTerm<?> polynomialSide = getRhs().isConstant() ? mLhs : mRhs;
-		final Term key =
-				isBareVariableVsBareConstant() ? getBareVariableTerm(script) : polynomialSide.toTerm(script);
-		return new PolynomialAndConstant(key, getBareConstantTerm(script));
+		if (mLhs.isConstant()) {
+			BitvectorConstant bc = BitvectorUtils.constructBitvectorConstant(mLhs.getConstant().numerator(),
+					mLhs.getSort());
+			return new PolynomialAndConstant(mRhs.toTerm(script), bc);
+		}
+		return null;
 	}
 
 	/** Holds the key and the constant side of a {@link #isPolynomialVsConstant()} relation together. */
-	static final record PolynomialAndConstant (Term key, Term constantTerm) {
+	static final record PolynomialAndConstant (Term key, BitvectorConstant constantTerm) {
 		public Term getKey() {
 			return key();
 		}
 		
-		public Term getConstantTerm() {
+		public BitvectorConstant getConstantTerm() {
 			return constantTerm;
 		}
 		

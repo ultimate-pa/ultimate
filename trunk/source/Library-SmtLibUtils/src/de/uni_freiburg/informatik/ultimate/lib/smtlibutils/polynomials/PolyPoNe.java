@@ -390,7 +390,7 @@ public class PolyPoNe {
 			// Insert the equality via the existing path for single-term relations.
 			mBvInequalityRels.removePair(variable, fusionPartner);
 			final IPolynomialRelation fusion = PolynomialRelation.of(mScript, RelationSymbol.EQ, variable,
-					shape.getConstantTerm());
+					BitvectorUtils.constructTerm(mScript, shape.getConstantTerm()));
 			return addPolyRel(mScript, fusion, true);
 		}
 		// A stored disequality next to a bound whose effective boundary is the excluded value tightens the bound to a
