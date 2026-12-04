@@ -187,19 +187,10 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	}
 
 	/**
-	 * Only meaningful if {@link #isPolynomialVsConstant()} is true. True iff the non-constant side is on the left
-	 * (relation shape "var &#9657; const", an upper bound), false iff it's on the right ("const &#9657; var", a
-	 * lower bound).
-	 */
-	boolean isVariableOnLhs() {
-		return !mLhs.isConstant();
-	}
-
-	/**
 	 * Only meaningful if {@link #isBareVariableVsBareConstant()} is true.
 	 */
 	Term getBareVariableTerm(final Script script) {
-		final AbstractGeneralizedAffineTerm<?> variableSide = isVariableOnLhs() ? mLhs : mRhs;
+		final AbstractGeneralizedAffineTerm<?> variableSide = getRhs().isConstant() ? mLhs : mRhs;
 		return variableSide.getAbstractVariableAsTerm2Coefficient(script).keySet().iterator().next();
 	}
 
@@ -207,7 +198,7 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	 * Only meaningful if {@link #isBareVariableVsBareConstant()} is true.
 	 */
 	BitvectorConstant getBareConstant() {
-		final AbstractGeneralizedAffineTerm<?> constantSide = isVariableOnLhs() ? mRhs : mLhs;
+		final AbstractGeneralizedAffineTerm<?> constantSide = getRhs().isConstant() ? mRhs : mLhs;
 		return BitvectorUtils.constructBitvectorConstant(constantSide.getConstant().numerator(),
 				constantSide.getSort());
 	}
@@ -216,7 +207,7 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	 * Only meaningful if {@link #isBareVariableVsBareConstant()} is true.
 	 */
 	Term getBareConstantTerm(final Script script) {
-		final AbstractGeneralizedAffineTerm<?> constantSide = isVariableOnLhs() ? mRhs : mLhs;
+		final AbstractGeneralizedAffineTerm<?> constantSide = getRhs().isConstant() ? mRhs : mLhs;
 		return constantSide.toTerm(script);
 	}
 
@@ -230,7 +221,7 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 		if (!isPolynomialVsConstant()) {
 			return null;
 		}
-		final AbstractGeneralizedAffineTerm<?> polynomialSide = isVariableOnLhs() ? mLhs : mRhs;
+		final AbstractGeneralizedAffineTerm<?> polynomialSide = getRhs().isConstant() ? mLhs : mRhs;
 		final Term key =
 				isBareVariableVsBareConstant() ? getBareVariableTerm(script) : polynomialSide.toTerm(script);
 		return new PolynomialAndConstant(key, getBareConstantTerm(script));
@@ -314,7 +305,7 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 		final BitvectorConstant constant = getBareConstant();
 		final BitvectorConstant min = sortMin(sort, unsigned);
 		final BitvectorConstant max = sortMax(sort, unsigned);
-		final boolean variableIsUpperBounded = isVariableOnLhs();
+		final boolean variableIsUpperBounded = getRhs().isConstant();
 		final boolean constantIsMin = constant.equals(min);
 		final boolean constantIsMax = constant.equals(max);
 
@@ -372,7 +363,7 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 			return null;
 		}
 		// If the variable is on the right ("5 <=u x"), the solved form "x >=u 5" needs the mirrored symbol.
-		final RelationSymbol symbol = isVariableOnLhs() ? mRelationSymbol : mRelationSymbol.swapParameters();
+		final RelationSymbol symbol = getRhs().isConstant() ? mRelationSymbol : mRelationSymbol.swapParameters();
 		return new SolvedBinaryRelation(subject, getBareConstantTerm(script), symbol);
 	}
 
