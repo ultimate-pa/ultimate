@@ -370,6 +370,15 @@ public class BitvectorInequalityRelationTest {
 				BitvectorInequalityRelation.of(mScript, parse("(bvult x (_ bv0 8))"));
 		assertToTermEquals(relation, "false");
 	}
+	
+	@Test
+	public void strictlyBelowUnsignedMinimumCollapsesToFalseForNonVariables() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
+		declare(funDecls);
+		final BitvectorInequalityRelation relation =
+				BitvectorInequalityRelation.of(mScript, parse("(bvult (bvadd x x) (_ bv0 8))"));
+		assertToTermEquals(relation, "false");
+	}
 
 	@Test
 	public void atMostUnsignedMinimumCollapsesToEquality() {
