@@ -28,13 +28,24 @@
  */
 package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
 import de.uni_freiburg.informatik.ultimate.automata.IRun;
+import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
+import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.core.model.translation.IProgramExecution;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.CfgSmtToolkit;
@@ -44,16 +55,35 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.debugidentifiers.DebugIdentifier;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.PredicateFactory;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.taskidentifier.SubtaskIterationIdentifier;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.IRefinementStrategy;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.Counterexample;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.afa.AfaConditionalCommutativityChecker;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.BasicCegarLoop;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.PredicateFactoryRefinement;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TraceAbstractionPreferenceInitializer.RefinementStrategy;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IIpAbStrategyModule;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IpAbStrategyModuleStraightlineAll;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.StrategyFactory;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.TaCheckAndRefinementPreferences;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
-public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
+public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		extends BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IPredicate>> {
+
+	private final IIndependenceRelation<IPredicate, L> mUnconditionalIndependenceRelation;
+	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, S> mConCounterexampleChecker;
+	private final IPreferenceOrderAutomaton<L, S> mOrderAutomaton;
+	private final List<INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate>> mIndependenceAutomata =
+			new ArrayList<>();
+	private boolean mCounterexampleWasRedundant;
+	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, NaiveUnionNwa.UnionState<IPredicate>> mIndependenceAutomaton;
+	private VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
+
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final IAlternatingFiniteAutomaton<L, IPredicate> initialAbstraction, final IIcfg<IcfgLocation> rootNode,
 			final CfgSmtToolkit csToolkit, final PredicateFactory predicateFactory, final TAPreferences taPrefs,
@@ -64,6 +94,53 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 
 		// TODO setup unconditional / prefix-only commutativity relation
 		// TODO any setup needed for commutativity synthesis
+		// TODO: construct mIndependenceAlphabet
+		mIndependenceAutomaton = null;
+		mCounterexampleWasRedundant = false;
+		mOrderAutomaton = createOrderAutomaton();
+		mUnconditionalIndependenceRelation = createUnconditionalIndependenceRelation();
+		mConCounterexampleChecker = setupCommutativityConditionSynthesis(copyFactory, transitionClazz);
+	}
+
+	private IIndependenceRelation<IPredicate, L> createUnconditionalIndependenceRelation() {
+		// TODO implement
+		return null;
+	}
+
+	private IPreferenceOrderAutomaton<L, S> createOrderAutomaton() {
+		// TODO implement
+		return null;
+	}
+
+	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, S>
+			setupCommutativityConditionSynthesis(final ICopyActionFactory<L> copyFactory,
+					final Class<L> transitionClazz) {
+
+		Function<Counterexample<L>, IRefinementStrategy<L>> createStrategy;
+		{
+			final boolean computeCounterexampleExecution = false;
+			// TODO: Which RefinementStrategy do we use? I defaulted to SMTINTERPOL for now
+			final TaCheckAndRefinementPreferences<L> taCheckAndRefinementPrefs = new TaCheckAndRefinementPreferences<>(
+					getServices(), mPref, mPref.interpolation(), mSimplificationTechnique, mCsToolkit,
+					mPredicateFactory, mIcfg, RefinementStrategy.SMTINTERPOL, computeCounterexampleExecution);
+			final var commutativityStrategyFactory = new StrategyFactory<>(mLogger, mPref, taCheckAndRefinementPrefs,
+					mIcfg, mPredicateFactory, mPredicateFactoryInterpolantAutomata, transitionClazz);
+
+			// TODO: can we use mStateFactoryForRefinement here?
+			createStrategy = counterexample -> commutativityStrategyFactory.constructStrategy(mServices, counterexample,
+					mAbstraction, new SubtaskIterationIdentifier(mTaskIdentifier, getIteration()),
+					mStateFactoryForRefinement, getPreconditionProvider(), getPostconditionProvider());
+		}
+
+		final var conComChecker = new AfaConditionalCommutativityChecker<>(mServices, mCsToolkit.getManagedScript(),
+				copyFactory, createStrategy, mUnconditionalIndependenceRelation);
+
+		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
+				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction, word,
+						mStateFactoryForRefinement);
+
+		return new AfaConditionalCommutativityCounterexampleChecker<>(mServices, conComChecker, mOrderAutomaton,
+				createAutomatonBuilder, mUnconditionalIndependenceRelation);
 	}
 
 	@Override
@@ -86,6 +163,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		// TODO update the union of (complemented) feasibility interpolant automata
 		// TODO update the union of independence automata
 		// TODO (re-) create the intersection of program automaton and union of complemented interpolant automata
+		// TODO: we need to be careful: infeasibility refinement now differs from independence refinement, we can use
+		// mCounterexampleWasRedundant to identify the case
 		throw new UnsupportedOperationException("not yet implemented");
 	}
 
@@ -93,7 +172,28 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 	protected Pair<LBool, IProgramExecution<L, Term>> isCounterexampleFeasible()
 			throws AutomataOperationCanceledException {
 		// TODO try commutativity synthesis first (analogous to PartialOrderCegarLoop)
+		final var controlConfigurations = getControlConfigurationsFromCounterexample(mCounterexample);
+		// TODO: we need to pass a template letter to represent the symmetric difference.
+		// I don't think that we can simply copy one of the letters as we did in the prefix case.
+		// TODO: Is casting mCounterexample still sound here?
+		final var proof = mConCounterexampleChecker.getCommutativityProof((NestedRun<L, IPredicate>) mCounterexample,
+				mIndependenceAutomaton, controlConfigurations, null);
+		if (proof != null) {
+			final IndependenceAutomaton<L, IPredicate> independenceAutomaton =
+					new IndependenceAutomaton<>(proof.independentPair(), proof.differenceLetter(),
+							mIndependenceAlphabet, proof.refinementResult().getInfeasibilityProof());
+			addIndependenceAutomaton(independenceAutomaton);
+			mCounterexampleWasRedundant = true;
+			return new Pair<>(LBool.UNSAT, null);
+		}
 		return super.isCounterexampleFeasible();
+	}
+
+	private void addIndependenceAutomaton(
+			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate> automaton) {
+
+		mIndependenceAutomata.add(automaton);
+		mIndependenceAutomaton = new NaiveUnionNwa<>(mIndependenceAutomata);
 	}
 
 	@Override

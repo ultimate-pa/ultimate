@@ -91,10 +91,9 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	// TODO: what exactly do we have as an input here? A run? What kind of run? Do we need to implement a BddRun?
 	// For now: just take the independence automaton and a word (or nestedrun if needed) and do a naive popr check, i.e.
 	// consider all decompositions and check for each whether it actually is a popr using the independence automaton
-	public IRefinementEngineResult<L, NestedWordAutomaton<L, IPredicate>> getCommutativityProof(
-			final NestedRun<L, IPredicate> run,
+	public CommutativityProof<L> getCommutativityProof(final NestedRun<L, IPredicate> run,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
-			final List<?> controlConfigurations, final L templateLetter) throws AutomataLibraryException {
+			final List<?> controlConfigurations, final L templateLetter) {
 
 		final NestedWord<L> trace = run.getWord();
 		final List<L> traceLetters = trace.asList();
@@ -135,7 +134,12 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 					switch (checkResult.getType()) {
 					case SUCCESS:
 						mLogger.info("Successfully proved commutativity.Constructing proof automaton...");
-						return buildAutomaton(checkResult.getTrace(), checkResult.getRefinementResult());
+						// TODO: Maybe it's actually better to return an independence automaton
+						final var refinementResult =
+								buildAutomaton(checkResult.getTrace(), checkResult.getRefinementResult());
+
+						return new CommutativityProof<>(refinementResult, new IndependentPair<>(a, b),
+								checkResult.getDifferenceLetter());
 					case ALREADY_INDEPENDENT:
 						mLogger.warn("Statements were already independent.");
 						break;
@@ -156,13 +160,16 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	}
 
 	private boolean isIndependent(final List<L> word,
-			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> automaton, final int index)
-			throws AutomataLibraryException {
+			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> automaton, final int index) {
 
 		final Dependence dependence = mIndependenceRelation.isIndependent(null, word.get(index), word.get(index + 1));
 
 		if (dependence == Dependence.INDEPENDENT) {
 			return true;
+		}
+
+		if (automaton == null) {
+			return false;
 		}
 
 		final List<IndependenceLetter<L>> encodedWord = new ArrayList<>();
@@ -178,7 +185,12 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 		final NestedWord<IndependenceLetter<L>> nestedWord =
 				NestedWord.nestedWord(new Word<>(encodedWord.toArray(IndependenceLetter[]::new)));
 
-		return new Accepts<>(mAutomataServices, automaton, nestedWord).getResult();
+		// Exception handling s.t. we don't have to pass them further down
+		try {
+			return new Accepts<>(mAutomataServices, automaton, nestedWord).getResult();
+		} catch (final AutomataLibraryException e) {
+			throw new IllegalStateException("Could not check independence automaton acceptance", e);
+		}
 	}
 
 	private List<S2> computeOrderStates(final NestedWord<L> trace) {
@@ -236,5 +248,10 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 			throw new ToolchainCanceledException(e,
 					new RunningTaskInfo(automatonBuilder.getClass(), "computing interpolant automaton"));
 		}
+	}
+
+	public record CommutativityProof<L extends IAction>(
+			IRefinementEngineResult<L, NestedWordAutomaton<L, IPredicate>> refinementResult,
+			IndependentPair<L> independentPair, L differenceLetter) {
 	}
 }
