@@ -64,6 +64,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.BasicCegarLoop;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.PredicateFactoryRefinement;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.AfaConditionalCommutativityCounterexampleChecker.CommutativityProof;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TraceAbstractionPreferenceInitializer.RefinementStrategy;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IIpAbStrategyModule;
@@ -83,6 +84,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 	private boolean mCounterexampleWasRedundant;
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, NaiveUnionNwa.UnionState<IPredicate>> mIndependenceAutomaton;
 	private VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
+	private CommutativityProof<L> mIndependenceProof;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final IAlternatingFiniteAutomaton<L, IPredicate> initialAbstraction, final IIcfg<IcfgLocation> rootNode,
@@ -165,6 +167,16 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		// TODO (re-) create the intersection of program automaton and union of complemented interpolant automata
 		// TODO: we need to be careful: infeasibility refinement now differs from independence refinement, we can use
 		// mCounterexampleWasRedundant to identify the case
+		if (mCounterexampleWasRedundant) {
+			final IndependenceAutomaton<L, IPredicate> independenceAutomaton = new IndependenceAutomaton<>(
+					mIndependenceProof.independentPair(), mIndependenceProof.differenceLetter(), mIndependenceAlphabet,
+					mIndependenceProof.refinementResult().getInfeasibilityProof());
+			addIndependenceAutomaton(independenceAutomaton);
+
+			mIndependenceProof = null;
+			mCounterexampleWasRedundant = false;
+		}
+
 		throw new UnsupportedOperationException("not yet implemented");
 	}
 
@@ -179,14 +191,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		final var proof = mConCounterexampleChecker.getCommutativityProof((NestedRun<L, IPredicate>) mCounterexample,
 				mIndependenceAutomaton, controlConfigurations, null);
 		if (proof != null) {
-			final IndependenceAutomaton<L, IPredicate> independenceAutomaton =
-					new IndependenceAutomaton<>(proof.independentPair(), proof.differenceLetter(),
-							mIndependenceAlphabet, proof.refinementResult().getInfeasibilityProof());
-			addIndependenceAutomaton(independenceAutomaton);
+			mIndependenceProof = proof;
 			mCounterexampleWasRedundant = true;
 			return new Pair<>(LBool.UNSAT, null);
 		}
-		mCounterexampleWasRedundant = false;
 		return super.isCounterexampleFeasible();
 	}
 
