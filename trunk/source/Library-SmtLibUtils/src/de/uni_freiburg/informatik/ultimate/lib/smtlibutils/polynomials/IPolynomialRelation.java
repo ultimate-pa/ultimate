@@ -47,7 +47,7 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
  * <li>{@link PolynomialRelation} - the original representation. Reduces the relation to a single
  * polynomial term compared against zero (&psi; &#9657; 0, where &psi; = lhs - rhs). Sound for Int/Real inequalities
  * and for equalities of any sort, including bitvectors.
- * <li>{@link BitvectorInequalityRelation} - keeps the left-hand side and right-hand side as two separate polynomial
+ * <li>{@link IBitvectorInequalityRelation} - keeps the left-hand side and right-hand side as two separate polynomial
  * terms, never combined via subtraction. Needed for bitvector inequalities, where reducing to a single term compared
  * against zero is unsound under two's-complement wraparound.
  * </ul>
@@ -100,7 +100,7 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 
 	/**
 	 * @return the single polynomial term &psi; such that &psi; &#9657; 0 is equivalent to this relation.
-	 *         Only {@link PolynomialRelation} has such a term, {@link BitvectorInequalityRelation} throws an
+	 *         Only {@link PolynomialRelation} has such a term, {@link IBitvectorInequalityRelation} throws an
 	 *         {@link UnsupportedOperationException}. Kept on this interface because
 	 *         {@link ExplicitLhsPolynomialRelation} and {@link PolyPoNeWithContext} call it on values typed as
 	 *         {@link IPolynomialRelation}.
@@ -114,7 +114,7 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	SolvedBinaryRelation solveForSubject(Script script, Term subject);
 
 	/**
-	 * Not supported by {@link BitvectorInequalityRelation}: solving for a subject means moving terms across the
+	 * Not supported by {@link IBitvectorInequalityRelation}: solving for a subject means moving terms across the
 	 * relation, which is unsound for bitvectors under wraparound.
 	 */
 	MultiCaseSolvedBinaryRelation solveForSubject(ManagedScript mgdScript, Term subject,
@@ -128,8 +128,8 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	IPolynomialRelation negate();
 
 	/**
-	 * Not supported by {@link BitvectorInequalityRelation}: multiplying both sides of a bitvector inequality is not
-	 * equivalent under wraparound, see {@link BitvectorInequalityRelation#constructAlternativeRepresentation()}.
+	 * Not supported by {@link IBitvectorInequalityRelation}: multiplying both sides of a bitvector inequality is not
+	 * equivalent under wraparound, see {@link IBitvectorInequalityRelation#constructAlternativeRepresentation()}.
 	 */
 	IPolynomialRelation mul(Script script, Rational r);
 

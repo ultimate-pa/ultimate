@@ -67,9 +67,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRela
  * negate all {@link IPolynomialRelation} before computing the result.
  * <p>
  * <b>Bitvector inequalities.</b> Bitvector inequalities ({@code bvult}, {@code bvule}, {@code bvslt}, {@code bvsle}
- * and their "greater" counterparts) cannot be a {@link PolynomialRelation}, see {@link BitvectorInequalityRelation}.
+ * and their "greater" counterparts) cannot be a {@link PolynomialRelation}, see {@link IBitvectorInequalityRelation}.
  * {@link #add} therefore first asks the shared factory {@code IPolynomialRelation.of} and, if that returns
- * {@code null}, builds a {@link BitvectorInequalityRelation} itself. Relations with a constant on exactly one side
+ * {@code null}, builds a {@link IBitvectorInequalityRelation} itself. Relations with a constant on exactly one side
  * are kept in {@code mBvInequalityRels}, next to {@code mPolyRels}, keyed by the other side. The key is the bare
  * variable or, for example for {@code x + y <=u 5}, the whole expression including its offset. Only relations with
  * the same key are compared. All other relations, for example {@code x <=u y}, are never compared. They are handled
@@ -100,7 +100,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRela
  * {@link PolynomialTermTransformer} reads {@code bvneg x} as {@code -x} and {@code bvnot x} as {@code -x-1}, so such
  * relations get the expression as key. To let a new relation meet a stored fact that is written the other way round,
  * the new relation is also compared in its alternative spelling (see
- * {@link BitvectorInequalityRelation#constructAlternativeRepresentation}), which has a different key. This is
+ * {@link IBitvectorInequalityRelation#constructAlternativeRepresentation}), which has a different key. This is
  * analogous to {@link #checkPolyRel}, which compares a new relation and its multiple with {@code -1}. Example:
  * {@code (bvnot x) <=u 100} means {@code x >=u 155}, which contradicts a stored {@code x <=u 5}.
  * <p>
@@ -125,9 +125,9 @@ public class PolyPoNe {
 	 * Bitvector-inequality analogue of {@link #mPolyRels}, for relations with a constant on one side (for example
 	 * {@code x <=u 5} or {@code x + y <=u 5}). Keyed by the other side: the bare variable, or the whole expression
 	 * including its offset, since there is no single combined polynomial to key on the way {@link #mPolyRels} does.
-	 * Relations with the same key are compared by their constants. See {@link BitvectorInequalityRelation}.
+	 * Relations with the same key are compared by their constants. See {@link IBitvectorInequalityRelation}.
 	 */
-	private final HashRelation<Term, BitvectorInequalityRelation> mBvInequalityRels = new HashRelation<>();
+	private final HashRelation<Term, BitvectorInequalityWithConstant> mBvInequalityRels = new HashRelation<>();
 	private boolean mInconsistent = false;
 
 	public PolyPoNe(final Script script, final Junction junction) {
@@ -154,7 +154,7 @@ public class PolyPoNe {
 				// The shared factory never builds a BitvectorInequalityRelation (subtracting both sides is unsound for
 				// bitvector inequalities), so PolyPoNe builds it itself. Moving this into the shared factory would
 				// change the behavior for every other caller of IPolynomialRelation.of.
-				polyPolyRel = BitvectorInequalityRelation.of(mScript, param);
+				polyPolyRel = IBitvectorInequalityRelation.of(mScript, param);
 			}
 			if (polyPolyRel != null) {
 				final IPolynomialRelation addedRel = negate ? polyPolyRel.negate() : polyPolyRel;
@@ -203,19 +203,19 @@ public class PolyPoNe {
 	/**
 	 * Read-only counterpart of {@link #addBvInequalityRel} for {@link PolyPoNeWithContext}: compares {@code polyRel}
 	 * with what is stored here, but stores nothing. Needed because {@link #checkPolyRel} calls
-	 * {@code getPolynomialTerm()}, which a {@link BitvectorInequalityRelation} does not have.
+	 * {@code getPolynomialTerm()}, which a {@link IBitvectorInequalityRelation} does not have.
 	 */
-	protected final Check checkBvInequalityRel(final BitvectorInequalityRelation polyRel) {
-		final BitvectorInequalityRelation.PolynomialAndConstant shape =
-				polyRel.asPolynomialVsConstant(mScript);
-		if (shape == null) {
+	protected final Check checkBvInequalityRel(final IBitvectorInequalityRelation polyRel) {
+		if (!(polyRel instanceof BitvectorInequalityWithConstant)) {
 			// There is no constant on exactly one side (e.g. x <=u y), so there is no key to look this relation up
 			// by. We do not compare such relations.
 			return Check.MAYBE_USEFUL;
 		}
+		final BitvectorInequalityWithConstant withConstant = (BitvectorInequalityWithConstant) polyRel;
 		// Compare with the stored facts that have the same key, i.e. that are about the same expression, and with
 		// those under the key of the alternative spelling.
-		return compareWithStoredAndAlternative(polyRel, shape.getKey(), null);
+		return compareWithStoredAndAlternative(withConstant, withConstant.asPolynomialVsConstant(mScript).getKey(),
+				null);
 	}
 
 	private Check compareToExistingRepresentations(final IPolynomialRelation newPolyRel,
@@ -288,11 +288,20 @@ public class PolyPoNe {
 		if (mInconsistent) {
 			throw new AssertionError("must not add if already inconsistent");
 		}
-		if (polyRel instanceof BitvectorInequalityRelation) {
+		if (polyRel instanceof BitvectorInequalityWithConstant) {
 			// Never call getPolynomialTerm() on a BitvectorInequalityRelation - it has no single polynomial term
 			// (see BitvectorInequalityRelation.getPolynomialTerm()'s javadoc). Handled entirely separately below,
 			// see addBvInequalityRel.
-			return addBvInequalityRel((BitvectorInequalityRelation) polyRel);
+			return addBvInequalityRel((BitvectorInequalityWithConstant) polyRel);
+		}
+		if (polyRel instanceof BitvectorInequalityWithoutConstant) {
+			// No constant on exactly one side (e.g. x <=u y), so there is no key to look the relation up by.
+			// Comparing it would mean scanning all stored relations, so we treat it as an opaque parameter. A strict
+			// relation is stored as the negation of its non-strict dual (y <u x as not (x <=u y)), so that a relation
+			// and its negation end up as the same atom in the positive and the negative parameters.
+			return isStrict(polyRel.getRelationSymbol())
+					? addNonPolynomial(SmtUtils.not(mScript, polyRel.negate().toTerm(mScript)))
+					: addNonPolynomial(polyRel.toTerm(mScript));
 		}
 
 		final Check check = checkPolyRel(script, polyRel, removeExpliedPolyRels);
@@ -332,8 +341,8 @@ public class PolyPoNe {
 				|| !SmtSortUtils.isBitvecSort(polyRel.getPolynomialTerm().getSort())) {
 			return false;
 		}
-		for (final Entry<BitvectorInequalityRelation, BitvectorConstant> boundAndValue : boundsAbout(polyRel)) {
-			final BitvectorInequalityRelation bound = boundAndValue.getKey();
+		for (final Entry<BitvectorInequalityWithConstant, BitvectorConstant> boundAndValue : boundsAbout(polyRel)) {
+			final BitvectorInequalityWithConstant bound = boundAndValue.getKey();
 			if (!satisfiesBound(boundAndValue.getValue(), bound)) {
 				// The expression has to have this value, but a stored bound forbids it: contradiction.
 				return true;
@@ -346,7 +355,7 @@ public class PolyPoNe {
 
 	/**
 	 * Bitvector-inequality analogue of {@link #addPolyRel} for relations with a constant on one side (see
-	 * {@link BitvectorInequalityRelation#isPolynomialVsConstant()}). The new relation is compared with the stored
+	 * {@link BitvectorInequalityWithConstant}). The new relation is compared with the stored
 	 * relations under the same key, with the stored relations under the key of its alternative spelling, and with known
 	 * equalities and disequalities, and is then stored. Relations without a constant on
 	 * exactly one side are not compared, they become positive parameters.
@@ -358,22 +367,12 @@ public class PolyPoNe {
 	 *
 	 * @return {@code true} iff adding the relation made the whole conjunction inconsistent
 	 */
-	private boolean addBvInequalityRel(final BitvectorInequalityRelation polyRel) {
-		final BitvectorInequalityRelation.PolynomialAndConstant shape =
-				polyRel.asPolynomialVsConstant(mScript);
-		if (shape == null) {
-			// No constant on exactly one side (e.g. x <=u y), so there is no key to look the relation up by.
-			// Comparing it would mean scanning all stored relations, so we treat it as an opaque parameter. A strict
-			// relation is stored as the negation of its non-strict dual (y <u x as not (x <=u y)), so that a relation
-			// and its negation end up as the same atom in the positive and the negative parameters.
-			return isStrict(polyRel.getRelationSymbol())
-					? addNonPolynomial(SmtUtils.not(mScript, polyRel.negate().toTerm(mScript)))
-					: addNonPolynomial(polyRel.toTerm(mScript));
-		}
+	private boolean addBvInequalityRel(final BitvectorInequalityWithConstant polyRel) {
+		final BitvectorInequalityWithConstant.PolynomialAndConstant shape = polyRel.asPolynomialVsConstant(mScript);
 		final Term variable = shape.getKey();
 		// Compare with all stored facts about the same key (bounds and known equalities). Stored relations that become
 		// redundant are only collected here and removed after the loop, because we iterate over the stored relations.
-		final List<BitvectorInequalityRelation> explied = new ArrayList<>();
+		final List<BitvectorInequalityWithConstant> explied = new ArrayList<>();
 		final Check check = compareWithStoredAndAlternative(polyRel, variable, explied);
 		if (check == Check.REDUNDANT) {
 			return false;
@@ -382,11 +381,11 @@ public class PolyPoNe {
 			return true;
 		}
 		// Now we know the new relation is kept, so the stored relations that it makes redundant can be removed.
-		for (final BitvectorInequalityRelation existing : explied) {
+		for (final BitvectorInequalityWithConstant existing : explied) {
 			mBvInequalityRels.removePair(existing.asPolynomialVsConstant(mScript).getKey(), existing);
 		}
 		// An upper and a lower bound with the same constant (x <=u 5 and x >=u 5) are the equality x = 5.
-		final BitvectorInequalityRelation fusionPartner = findFusibleBvInequality(variable, polyRel);
+		final BitvectorInequalityWithConstant fusionPartner = findFusibleBvInequality(variable, polyRel);
 		if (fusionPartner != null) {
 			// Insert the equality via the existing path for single-term relations.
 			mBvInequalityRels.removePair(variable, fusionPartner);
@@ -400,7 +399,7 @@ public class PolyPoNe {
 		final IPolynomialRelation distinct = boundary == null ? null : findDistinctWithValue(polyRel, boundary);
 		if (distinct != null) {
 			mPolyRels.removePair(distinct.getPolynomialTerm().getAbstractVariable2Coefficient(), distinct);
-			final BitvectorInequalityRelation strict = strictBoundAt(polyRel, boundary);
+			final BitvectorInequalityWithConstant strict = strictBoundAt(polyRel, boundary);
 			// No strict bound means that no value is left: contradiction.
 			return strict == null || addBvInequalityRel(strict);
 		}
@@ -410,7 +409,7 @@ public class PolyPoNe {
 	}
 
 	/**
-	 * Compares two {@link BitvectorInequalityRelation}s that have a constant on one side and share the same key (the
+	 * Compares two {@link IBitvectorInequalityRelation}s that have a constant on one side and share the same key (the
 	 * same {@link HashRelation} bucket in {@link #mBvInequalityRels}). Handles mixed strictness (e.g.
 	 * {@code x <=u 7} vs. {@code x <u 9}) by normalizing both to an "effective inclusive boundary" first - see
 	 * {@link #effectiveInclusiveBoundary}. For an upper and a lower bound the result is
@@ -418,8 +417,8 @@ public class PolyPoNe {
 	 * {@code null}. Also returns {@code null} if the signedness differs or normalizing either side would
 	 * underflow/overflow (no verdict attempted).
 	 */
-	private static ComparisonResult compareBvInequalities(final BitvectorInequalityRelation existing,
-			final BitvectorInequalityRelation newRel) {
+	private static ComparisonResult compareBvInequalities(final BitvectorInequalityWithConstant existing,
+			final BitvectorInequalityWithConstant newRel) {
 		final boolean existingUnsigned = isUnsigned(existing.getRelationSymbol());
 		if (existingUnsigned != isUnsigned(newRel.getRelationSymbol())) {
 			// Unsigned and signed comparisons read the same bits as different numbers (11111111 is 255 unsigned but
@@ -432,10 +431,10 @@ public class PolyPoNe {
 			// Normalizing would underflow/overflow, we give no verdict rather than guess.
 			return null;
 		}
-		if (existing.getRhs().isConstant() != newRel.getRhs().isConstant()) {
+		if (existing.constantIsUpperBound() != newRel.constantIsUpperBound()) {
 			// One upper and one lower bound: empty range if the lower one lies above the upper one.
-			final BitvectorConstant upper = existing.getRhs().isConstant() ? existingBoundary : newBoundary;
-			final BitvectorConstant lower = existing.getRhs().isConstant() ? newBoundary : existingBoundary;
+			final BitvectorConstant upper = existing.constantIsUpperBound() ? existingBoundary : newBoundary;
+			final BitvectorConstant lower = existing.constantIsUpperBound() ? newBoundary : existingBoundary;
 			final boolean empty = existingUnsigned ? BitvectorConstant.bvult(upper, lower)
 					: BitvectorConstant.bvslt(upper, lower);
 			return empty ? ComparisonResult.INCONSISTENT : null;
@@ -445,21 +444,21 @@ public class PolyPoNe {
 		}
 		final boolean existingIsSmaller = existingUnsigned ? BitvectorConstant.bvult(existingBoundary, newBoundary)
 				: BitvectorConstant.bvslt(existingBoundary, newBoundary);
-		if (existing.getRhs().isConstant()) {
-			// relation shape "var <>= const" (upper bound) - the smaller boundary is the tighter constraint.
+		if (existing.constantIsUpperBound()) {
+			// upper bound - the smaller boundary is the tighter constraint.
 			return existingIsSmaller ? ComparisonResult.IMPLIES : ComparisonResult.EXPLIES;
 		} else {
-			// relation shape "const <>= var" (lower bound) - the larger boundary is the tighter constraint.
+			// lower bound - the larger boundary is the tighter constraint.
 			return existingIsSmaller ? ComparisonResult.EXPLIES : ComparisonResult.IMPLIES;
 		}
 	}
 
 	private static boolean isUnsigned(final RelationSymbol symbol) {
-		return symbol == RelationSymbol.BVULE || symbol == RelationSymbol.BVULT;
+		return symbol.getSignedness() == BvSignedness.UNSIGNED;
 	}
 
 	private static boolean isStrict(final RelationSymbol symbol) {
-		return symbol == RelationSymbol.BVULT || symbol == RelationSymbol.BVSLT;
+		return symbol.isStrictRelation();
 	}
 
 	/**
@@ -467,26 +466,27 @@ public class PolyPoNe {
 	 * {@code x <=u 8}), so relations with different strictness can be compared directly by just comparing this
 	 * boundary value. Returns {@code null} if that conversion would underflow/overflow (the constant is already at
 	 * the sort's min/max) - declined rather than risking a wrapped, wrong value. That case only arises for
-	 * relations {@link BitvectorInequalityRelation#tryCollapseAtSortBoundary} would already reduce to true/false
+	 * relations {@link BitvectorInequalityWithConstant#tryCollapseAtSortBoundary} would already reduce to true/false
 	 * anyway.
 	 */
-	private static BitvectorConstant effectiveInclusiveBoundary(final BitvectorInequalityRelation rel) {
-		final BitvectorConstant constant = rel.getBareConstant();
+	private static BitvectorConstant effectiveInclusiveBoundary(final BitvectorInequalityWithConstant rel) {
+		final BitvectorConstant constant = rel.getRhsAsConstant();
 		if (!isStrict(rel.getRelationSymbol())) {
 			return constant;
 		}
 		final BvSignedness signedness = rel.getRelationSymbol().getSignedness();
 		final Sort sort = rel.getLhs().getSort();
+		final int width = SmtSortUtils.getBitvectorLength(sort);
 		final BitvectorConstant one = BitvectorUtils.constructBitvectorConstant(BigInteger.ONE, sort);
-		if (rel.getRhs().isConstant()) {
+		if (rel.constantIsUpperBound()) {
 			// "x < c" -> "x <= c-1"; underflow if c is already the minimum
-			if (constant.equals(BitvectorInequalityRelation.sortMin(sort, signedness))) {
+			if (constant.equals(BitvectorConstant.minValue(width, signedness))) {
 				return null;
 			}
 			return BitvectorConstant.bvsub(constant, one);
 		} else {
 			// "c < x" -> "c+1 <= x"; overflow if c is already the maximum
-			if (constant.equals(BitvectorInequalityRelation.sortMax(sort, signedness))) {
+			if (constant.equals(BitvectorConstant.maxValue(width, signedness))) {
 				return null;
 			}
 			return BitvectorConstant.bvadd(constant, one);
@@ -500,11 +500,11 @@ public class PolyPoNe {
 	 * gives {@code P = c(P) - c(Q)}, one with the negated coefficients gives {@code P = c(P) + c(Q)}, where {@code c}
 	 * is the constant part. Equalities pin the value exactly, so this is also correct if the numbers wrap around.
 	 */
-	private BitvectorConstant findKnownValueOfExpression(final BitvectorInequalityRelation polyRel) {
-		final AbstractGeneralizedAffineTerm<?> expression = nonConstantSide(polyRel);
-		for (final IPolynomialRelation existing : polyRelsAbout(expression)) {
+	private BitvectorConstant findKnownValueOfExpression(final BitvectorInequalityWithConstant bvInequality) {
+		final AbstractGeneralizedAffineTerm<?> lhsPolynomial = bvInequality.getLhs();
+		for (final IPolynomialRelation existing : polyRelsAbout(lhsPolynomial)) {
 			if (existing.getRelationSymbol() == RelationSymbol.EQ) {
-				return valueFixedBy(expression, existing);
+				return valueFixedBy(lhsPolynomial, existing);
 			}
 		}
 		return null;
@@ -514,20 +514,16 @@ public class PolyPoNe {
 	 * Finds a stored disequality in {@link #mPolyRels} that excludes exactly the value {@code value} of the
 	 * non-constant side of {@code polyRel}, or {@code null} if there is none.
 	 */
-	private IPolynomialRelation findDistinctWithValue(final BitvectorInequalityRelation polyRel,
+	private IPolynomialRelation findDistinctWithValue(final BitvectorInequalityWithConstant bvInequality,
 			final BitvectorConstant value) {
-		final AbstractGeneralizedAffineTerm<?> expression = nonConstantSide(polyRel);
-		for (final IPolynomialRelation existing : polyRelsAbout(expression)) {
+		final AbstractGeneralizedAffineTerm<?> LhsPolynomial = bvInequality.getLhs();
+		for (final IPolynomialRelation existing : polyRelsAbout(LhsPolynomial)) {
 			if (existing.getRelationSymbol() == RelationSymbol.DISTINCT
-					&& value.equals(valueFixedBy(expression, existing))) {
+					&& value.equals(valueFixedBy(LhsPolynomial, existing))) {
 				return existing;
 			}
 		}
 		return null;
-	}
-
-	private static AbstractGeneralizedAffineTerm<?> nonConstantSide(final BitvectorInequalityRelation polyRel) {
-		return polyRel.getRhs().isConstant() ? polyRel.getLhs() : polyRel.getRhs();
 	}
 
 	/**
@@ -549,19 +545,19 @@ public class PolyPoNe {
 	 * the variables differ. With the same coefficients {@code P = c(P) - c(Q)}, with negated coefficients
 	 * {@code P = c(P) + c(Q)}, where {@code c} is the constant part. This is also correct if the numbers wrap around.
 	 */
-	private static BitvectorConstant valueFixedBy(final AbstractGeneralizedAffineTerm<?> expression,
+	private static BitvectorConstant valueFixedBy(final AbstractGeneralizedAffineTerm<?> lhsPolynomial,
 			final IPolynomialRelation zeroRelation) {
-		final Sort sort = expression.getSort();
+		final Sort sort = lhsPolynomial.getSort();
 		final AbstractGeneralizedAffineTerm<?> relationTerm = zeroRelation.getPolynomialTerm();
 		final BitvectorConstant expressionConstant =
-				BitvectorUtils.constructBitvectorConstant(expression.getConstant().numerator(), sort);
+				BitvectorUtils.constructBitvectorConstant(lhsPolynomial.getConstant().numerator(), sort);
 		final BitvectorConstant relationConstant =
 				BitvectorUtils.constructBitvectorConstant(relationTerm.getConstant().numerator(), sort);
-		if (expression.getAbstractVariable2Coefficient().equals(relationTerm.getAbstractVariable2Coefficient())) {
+		if (lhsPolynomial.getAbstractVariable2Coefficient().equals(relationTerm.getAbstractVariable2Coefficient())) {
 			return BitvectorConstant.bvsub(expressionConstant, relationConstant);
 		}
 		final AbstractGeneralizedAffineTerm<?> negated =
-				(AbstractGeneralizedAffineTerm<?>) PolynomialTermOperations.mul(expression, Rational.MONE);
+				(AbstractGeneralizedAffineTerm<?>) PolynomialTermOperations.mul(lhsPolynomial, Rational.MONE);
 		if (negated.getAbstractVariable2Coefficient().equals(relationTerm.getAbstractVariable2Coefficient())) {
 			return BitvectorConstant.bvadd(expressionConstant, relationConstant);
 		}
@@ -574,12 +570,12 @@ public class PolyPoNe {
 	 * {@code zeroRelation} fixes or excludes. The bounds are filed under their whole expression including the offset,
 	 * so we cannot look them up by the variables and have to go through all of them.
 	 */
-	private List<Entry<BitvectorInequalityRelation, BitvectorConstant>> boundsAbout(
+	private List<Entry<BitvectorInequalityWithConstant, BitvectorConstant>> boundsAbout(
 			final IPolynomialRelation zeroRelation) {
-		final List<Entry<BitvectorInequalityRelation, BitvectorConstant>> result = new ArrayList<>();
-		for (final Entry<Term, BitvectorInequalityRelation> pair : mBvInequalityRels.getSetOfPairs()) {
-			final BitvectorInequalityRelation bound = pair.getValue();
-			final BitvectorConstant value = valueFixedBy(nonConstantSide(bound), zeroRelation);
+		final List<Entry<BitvectorInequalityWithConstant, BitvectorConstant>> result = new ArrayList<>();
+		for (final Entry<Term, BitvectorInequalityWithConstant> pair : mBvInequalityRels.getSetOfPairs()) {
+			final BitvectorInequalityWithConstant bound = pair.getValue();
+			final BitvectorConstant value = valueFixedBy(bound.getLhs(), zeroRelation);
 			if (value != null) {
 				result.add(new SimpleEntry<>(bound, value));
 			}
@@ -591,13 +587,14 @@ public class PolyPoNe {
 	 * "x != c" together with a bound whose effective boundary is exactly c gives the strict bound at c ("x != 3 and
 	 * x <= 3" is "x < 3"). Returns {@code null} if no value is left, e.g. for "x != 0 and x <=u 0".
 	 */
-	private BitvectorInequalityRelation strictBoundAt(final BitvectorInequalityRelation bound,
+	private BitvectorInequalityWithConstant strictBoundAt(final BitvectorInequalityWithConstant bound,
 			final BitvectorConstant value) {
 		final BvSignedness signedness = bound.getRelationSymbol().getSignedness();
-		final boolean upper = bound.getRhs().isConstant();
+		final boolean upper = bound.constantIsUpperBound();
 		final Sort sort = bound.getLhs().getSort();
-		final BitvectorConstant extreme = upper ? BitvectorInequalityRelation.sortMin(sort, signedness)
-				: BitvectorInequalityRelation.sortMax(sort, signedness);
+		final int width = SmtSortUtils.getBitvectorLength(sort);
+		final BitvectorConstant extreme = upper ? BitvectorConstant.minValue(width, signedness)
+				: BitvectorConstant.maxValue(width, signedness);
 		if (value.equals(extreme)) {
 			// The only value the bound allowed was the excluded one, so no value is left.
 			return null;
@@ -605,7 +602,7 @@ public class PolyPoNe {
 		final RelationSymbol strict = (signedness == BvSignedness.UNSIGNED) ? RelationSymbol.BVULT : RelationSymbol.BVSLT;
 		final Term key = bound.asPolynomialVsConstant(mScript).getKey();
 		final Term constant = BitvectorUtils.constructTerm(mScript, value);
-		return BitvectorInequalityRelation.of(mScript,
+		return (BitvectorInequalityWithConstant) IBitvectorInequalityRelation.of(mScript,
 				upper ? strict.constructTerm(mScript, key, constant) : strict.constructTerm(mScript, constant, key));
 	}
 
@@ -619,12 +616,12 @@ public class PolyPoNe {
 			// Not a bitvector, so it has nothing to do with the stored bitvector bounds.
 			return false;
 		}
-		for (final Entry<BitvectorInequalityRelation, BitvectorConstant> boundAndValue : boundsAbout(distinct)) {
-			final BitvectorInequalityRelation bound = boundAndValue.getKey();
+		for (final Entry<BitvectorInequalityWithConstant, BitvectorConstant> boundAndValue : boundsAbout(distinct)) {
+			final BitvectorInequalityWithConstant bound = boundAndValue.getKey();
 			if (boundAndValue.getValue().equals(effectiveInclusiveBoundary(bound))) {
 				mBvInequalityRels.removePair(bound.asPolynomialVsConstant(mScript).getKey(), bound);
 				mPolyRels.removePair(distinct.getPolynomialTerm().getAbstractVariable2Coefficient(), distinct);
-				final BitvectorInequalityRelation strict = strictBoundAt(bound, boundAndValue.getValue());
+				final BitvectorInequalityWithConstant strict = strictBoundAt(bound, boundAndValue.getValue());
 				// No strict bound means that no value is left: contradiction.
 				return strict == null || addBvInequalityRel(strict);
 			}
@@ -637,14 +634,14 @@ public class PolyPoNe {
 	 * non-constant side, and the stored bounds. If the new relation is stronger, the stored bounds it makes redundant
 	 * are added to {@code explied} (may be {@code null} for a read-only check).
 	 */
-	private Check compareWithStored(final BitvectorInequalityRelation polyRel, final Term key,
-			final List<BitvectorInequalityRelation> explied) {
+	private Check compareWithStored(final BitvectorInequalityWithConstant polyRel, final Term key,
+			final List<BitvectorInequalityWithConstant> explied) {
 		final BitvectorConstant knownValue = findKnownValueOfExpression(polyRel);
 		if (knownValue != null) {
 			// The known value satisfies the bound: redundant. It violates the bound: contradiction.
 			return satisfiesBound(knownValue, polyRel) ? Check.REDUNDANT : Check.INCONSISTENT;
 		}
-		for (final BitvectorInequalityRelation existing : mBvInequalityRels.getImage(key)) {
+		for (final BitvectorInequalityWithConstant existing : mBvInequalityRels.getImage(key)) {
 			final ComparisonResult comp = compareBvInequalities(existing, polyRel);
 			if (comp == null) {
 				// No verdict (e.g. unsigned vs. signed), the two relations do not affect each other.
@@ -672,31 +669,26 @@ public class PolyPoNe {
 
 	/**
 	 * Compares {@code polyRel} with the stored relations, first as it is and then in its alternative spelling (see
-	 * {@link BitvectorInequalityRelation#constructAlternativeRepresentation}), which has a different key. Analogous to
+	 * {@link BitvectorInequalityWithConstant#constructAlternativeRepresentation}), which has a different key. Analogous to
 	 * {@link #checkPolyRel}.
 	 */
-	private Check compareWithStoredAndAlternative(final BitvectorInequalityRelation polyRel, final Term key,
-			final List<BitvectorInequalityRelation> explied) {
+	private Check compareWithStoredAndAlternative(final BitvectorInequalityWithConstant polyRel, final Term key,
+			final List<BitvectorInequalityWithConstant> explied) {
 		final Check check = compareWithStored(polyRel, key, explied);
 		if (check != Check.MAYBE_USEFUL) {
 			return check;
 		}
-		final BitvectorInequalityRelation alternative = polyRel.constructAlternativeRepresentation();
-		final BitvectorInequalityRelation.PolynomialAndConstant alternativeShape =
-				alternative.asPolynomialVsConstant(mScript);
-		if (alternativeShape == null) {
-			// No constant on exactly one side, so there is no key to look the alternative spelling up by.
-			return Check.MAYBE_USEFUL;
-		}
-		return compareWithStored(alternative, alternativeShape.getKey(), explied);
+		// The complement of a constant is a constant, so the alternative spelling has the same shape.
+		final BitvectorInequalityWithConstant alternative = polyRel.constructAlternativeRepresentation();
+		return compareWithStored(alternative, alternative.asPolynomialVsConstant(mScript).getKey(), explied);
 	}
 
 	/** Does the concrete value {@code value} satisfy {@code rel}'s bound? */
-	private static boolean satisfiesBound(final BitvectorConstant value, final BitvectorInequalityRelation rel) {
-		final BitvectorConstant constant = rel.getBareConstant();
+	private static boolean satisfiesBound(final BitvectorConstant value, final BitvectorInequalityWithConstant rel) {
+		final BitvectorConstant constant = rel.getRhsAsConstant();
 		final boolean unsigned = isUnsigned(rel.getRelationSymbol());
 		final boolean strict = isStrict(rel.getRelationSymbol());
-		if (rel.getRhs().isConstant()) {
+		if (rel.constantIsUpperBound()) {
 			// Upper bound, the shape is "variable op constant", so we check "value op constant".
 			if (strict) {
 				return unsigned ? BitvectorConstant.bvult(value, constant) : BitvectorConstant.bvslt(value, constant);
@@ -712,26 +704,27 @@ public class PolyPoNe {
 
 	/**
 	 * Mirrors {@link AbstractGeneralizedAffineTerm#areRepresentationsFusible} for the two-sided bitvector case:
-	 * fusion only applies to non-strict relations (BVULE/BVSLE - BVULT/BVSLT can't fuse into an equality the same
+	 * fusion only applies to non-strict relations (strict ones can't fuse into an equality the same
 	 * way, see {@code areRepresentationsFusibleHelper}'s AND case), with opposite orientation (one upper bound, one
 	 * lower bound on the same variable) and an equal constant, e.g. {@code x <=u 5 /\ x >=u 5 -> x = 5}.
 	 */
-	private BitvectorInequalityRelation findFusibleBvInequality(final Term variable,
-			final BitvectorInequalityRelation polyRel) {
-		if (polyRel.getRelationSymbol() != RelationSymbol.BVULE && polyRel.getRelationSymbol() != RelationSymbol.BVSLE) {
+	private BitvectorInequalityWithConstant findFusibleBvInequality(final Term variable,
+			final BitvectorInequalityWithConstant polyRel) {
+		if (polyRel.getRelationSymbol().isStrictRelation()) {
 			// Strict relations don't fuse into an equality.
 			return null;
 		}
-		for (final BitvectorInequalityRelation existing : mBvInequalityRels.getImage(variable)) {
-			if (existing.getRelationSymbol() != polyRel.getRelationSymbol()) {
-				// Different symbol, e.g. unsigned vs. signed.
+		for (final BitvectorInequalityWithConstant existing : mBvInequalityRels.getImage(variable)) {
+			if (existing.getRelationSymbol().isStrictRelation() || existing.getRelationSymbol()
+					.getSignedness() != polyRel.getRelationSymbol().getSignedness()) {
+				// Strict, or unsigned vs. signed.
 				continue;
 			}
-			if (existing.getRhs().isConstant() == polyRel.getRhs().isConstant()) {
+			if (existing.constantIsUpperBound() == polyRel.constantIsUpperBound()) {
 				// We need opposite orientation: one upper bound and one lower bound.
 				continue;
 			}
-			if (existing.getBareConstant().equals(polyRel.getBareConstant())) {
+			if (existing.getRhsAsConstant().equals(polyRel.getRhsAsConstant())) {
 				return existing;
 			}
 		}
@@ -826,7 +819,7 @@ public class PolyPoNe {
 		for (final Entry<Map<?, Rational>, IPolynomialRelation> pair : mPolyRels.getSetOfPairs()) {
 			params.add(pair.getValue().toTerm(mScript));
 		}
-		for (final Entry<Term, BitvectorInequalityRelation> pair : mBvInequalityRels.getSetOfPairs()) {
+		for (final Entry<Term, BitvectorInequalityWithConstant> pair : mBvInequalityRels.getSetOfPairs()) {
 			params.add(pair.getValue().toTerm(mScript));
 		}
 		params.addAll(mPositive);
@@ -844,7 +837,7 @@ public class PolyPoNe {
 		for (final Entry<Map<?, Rational>, IPolynomialRelation> pair : mPolyRels.getSetOfPairs()) {
 			params.add(pair.getValue().negate().toTerm(mScript));
 		}
-		for (final Entry<Term, BitvectorInequalityRelation> pair : mBvInequalityRels.getSetOfPairs()) {
+		for (final Entry<Term, BitvectorInequalityWithConstant> pair : mBvInequalityRels.getSetOfPairs()) {
 			params.add(pair.getValue().negate().toTerm(mScript));
 		}
 		for (final Term term : mPositive) {
@@ -854,4 +847,4 @@ public class PolyPoNe {
 		return SmtUtils.orWithExtendedLocalSimplification(mScript, true, params);
 	}
 
-}
+}
