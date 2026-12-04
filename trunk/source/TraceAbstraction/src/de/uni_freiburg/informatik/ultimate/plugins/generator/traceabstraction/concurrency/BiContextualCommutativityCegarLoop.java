@@ -186,6 +186,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 			mCounterexampleWasRedundant = true;
 			return new Pair<>(LBool.UNSAT, null);
 		}
+		mCounterexampleWasRedundant = false;
 		return super.isCounterexampleFeasible();
 	}
 
