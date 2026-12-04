@@ -448,5 +448,10 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 		// and a strict bound at the sort minimum or maximum has no non-strict form.
 		throw new UnsupportedOperationException("not supported for bitvector inequalities");
 	}
+	
+	@Override
+	public String toString() {
+		return String.format("(%s, %s, %s)", mRelationSymbol.toString(), mLhs, mRhs);
+	}
 
 }
