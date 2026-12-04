@@ -315,6 +315,20 @@ public enum RelationSymbol {
 		}
 		return false;
 	}
+	
+	/**
+	 * @return true iff this is a "greater" relation symbol, i.e., one of GEQ, GREATER, BVUGE, BVUGT, BVSGE, BVSGT.
+	 */
+	public boolean isSomeGreaterRelationSymbol() {
+		return isRelationSymbolGE() || isRelationSymbolGT();
+	}
+	
+	/**
+	 * @return true iff this is a "less" relation symbol, i.e., one of LEQ, LESS, BVULE, BVULT, BVSLE, BVSLT.
+	 */
+	public boolean isSomeLessRelationSymbol() {
+		return isRelationSymbolLE() || isRelationSymbolLT();
+	}
 
 	public boolean isStrictRelation() {
 		switch (this) {

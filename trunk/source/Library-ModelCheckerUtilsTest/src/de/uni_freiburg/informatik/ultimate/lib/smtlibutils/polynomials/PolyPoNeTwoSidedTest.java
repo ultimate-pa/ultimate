@@ -54,13 +54,13 @@ import de.uni_freiburg.informatik.ultimate.smtsolver.external.TermParseUtils;
 import de.uni_freiburg.informatik.ultimate.test.mocks.UltimateMocks;
 
 /**
- * Unit tests for {@link PolyPoNe}'s handling of {@link BitvectorInequalityRelation}: dropping looser bounds, empty
+ * Unit tests for {@link PolyPoNe}'s handling of {@link IBitvectorInequalityRelation}: dropping looser bounds, empty
  * ranges, fusion, cross-checks with equalities and "x != c", comparison with the alternative representation, the
  * context path, and end-to-end tests that check with the solver that the meaning of the input never changes. Lives
  * in the same package as {@link PolyPoNe} deliberately - {@link PolyPoNe#addPolyRel} is protected and its
  * constructor is package-visible, neither reachable from a test in a different package.
  * <p>
- * Many tests call {@link PolyPoNe#addPolyRel} directly with a relation built by {@link BitvectorInequalityRelation};
+ * Many tests call {@link PolyPoNe#addPolyRel} directly with a relation built by {@link IBitvectorInequalityRelation};
  * the tests that use {@link PolyPoNeUtils} go through the same path as the simplifier ({@link PolyPoNe#add}).
  *
  * @author Roman Vintonyak
@@ -97,8 +97,8 @@ public class PolyPoNeTwoSidedTest {
 		return TermParseUtils.parseTerm(mScript, formulaAsString);
 	}
 
-	private BitvectorInequalityRelation twoSided(final String formulaAsString) {
-		return BitvectorInequalityRelation.of(mScript, parse(formulaAsString));
+	private IBitvectorInequalityRelation twoSided(final String formulaAsString) {
+		return IBitvectorInequalityRelation.of(mScript, parse(formulaAsString));
 	}
 
 	private static void assertNoGreaterSymbol(final Term term) {
@@ -243,7 +243,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript, Junction.AND);
 		final Term compound = parse("(bvult (bvadd x y) (_ bv5 8))");
-		polyPoNe.addPolyRel(mScript, BitvectorInequalityRelation.of(mScript, compound), true);
+		polyPoNe.addPolyRel(mScript, IBitvectorInequalityRelation.of(mScript, compound), true);
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(compound));
 	}
 
@@ -709,11 +709,11 @@ public class PolyPoNeTwoSidedTest {
 	@Test
 	public void polynomialVsConstantShapeIsRecognized() {
 		declareXyz();
-		Assert.assertTrue(twoSided("(bvule (bvadd x y) (_ bv5 8))").isPolynomialVsConstant());
-		Assert.assertTrue(twoSided("(bvuge (bvadd x y) (_ bv5 8))").isPolynomialVsConstant());
-		Assert.assertTrue(twoSided("(bvule x (_ bv5 8))").isPolynomialVsConstant());
-		Assert.assertFalse(twoSided("(bvule x y)").isPolynomialVsConstant());
-		Assert.assertFalse(twoSided("(bvule (_ bv3 8) (_ bv5 8))").isPolynomialVsConstant());
+		Assert.assertTrue(twoSided("(bvule (bvadd x y) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertTrue(twoSided("(bvuge (bvadd x y) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertTrue(twoSided("(bvule x (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertFalse(twoSided("(bvule x y)") instanceof BitvectorInequalityWithConstant);
+		Assert.assertFalse(twoSided("(bvule (_ bv3 8) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
 	}
 
 	@Test
@@ -872,9 +872,9 @@ public class PolyPoNeTwoSidedTest {
 	@Test
 	public void boundOnBvnotIsAnExpressionBoundNotABareVariable() {
 		declareXyz();
-		final BitvectorInequalityRelation relation = twoSided("(bvule (bvnot x) (_ bv100 8))");
-		Assert.assertTrue(relation.isPolynomialVsConstant());
-		Assert.assertFalse(relation.isBareVariableVsBareConstant());
+		final IBitvectorInequalityRelation relation = twoSided("(bvule (bvnot x) (_ bv100 8))");
+		Assert.assertTrue(relation instanceof BitvectorInequalityWithConstant);
+		Assert.assertFalse(((BitvectorInequalityWithConstant) relation).isBareVariableVsBareConstant());
 	}
 
 	@Test
