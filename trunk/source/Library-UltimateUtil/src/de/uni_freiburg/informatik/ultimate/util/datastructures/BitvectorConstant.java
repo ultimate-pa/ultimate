@@ -290,7 +290,7 @@ public class BitvectorConstant {
 		}
 	}
 
-	public enum Signedness {
+	public enum BvSignedness {
 		SIGNED, UNSIGNED
 	}
 
@@ -384,11 +384,11 @@ public class BitvectorConstant {
 		return "(_ bv" + mValue + " " + mIndex + ")";
 	}
 	
-	public static BitvectorConstant minValue(final BigInteger index, Signedness signedness) {
+	public static BitvectorConstant minValue(final BigInteger index, BvSignedness signedness) {
 		return minValue(index.intValueExact(), signedness);
 	}
 	
-	public static BitvectorConstant minValue(final int index, Signedness signedness) {
+	public static BitvectorConstant minValue(final int index, BvSignedness signedness) {
 		switch (signedness) {
 		case SIGNED:
 			return new BitvectorConstant(BigInteger.valueOf(2).pow(index - 1).negate(), BigInteger.valueOf(index));
@@ -399,11 +399,11 @@ public class BitvectorConstant {
 		}
 	}
 	
-	public static BitvectorConstant maxValue(final BigInteger index, Signedness signedness) {
+	public static BitvectorConstant maxValue(final BigInteger index, BvSignedness signedness) {
 		return maxValue(index.intValueExact(), signedness);
 	}
 
-	public static BitvectorConstant maxValue(final int index, Signedness signedness) {
+	public static BitvectorConstant maxValue(final int index, BvSignedness signedness) {
 		switch (signedness) {
 		case SIGNED:
 			return new BitvectorConstant(BigInteger.valueOf(2).pow(index - 1).subtract(BigInteger.ONE),
@@ -431,7 +431,7 @@ public class BitvectorConstant {
 
 	public static BitvectorConstant bvudiv(final BitvectorConstant bv1, final BitvectorConstant bv2) {
 		if (bv2.getValue().signum() == 0) {
-			return maxValue(bv1.getIndex(), Signedness.UNSIGNED);
+			return maxValue(bv1.getIndex(), BvSignedness.UNSIGNED);
 		}
 		return similarIndexBvOp_BitvectorResult(bv1, bv2, x -> y -> x.divide(y));
 	}
