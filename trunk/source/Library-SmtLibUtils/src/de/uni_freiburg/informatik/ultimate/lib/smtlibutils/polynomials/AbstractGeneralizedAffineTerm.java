@@ -731,6 +731,26 @@ public abstract class AbstractGeneralizedAffineTerm<AVAR> extends Term implement
 	@Override
 	public abstract AbstractGeneralizedAffineTerm<AVAR> add(final Rational offset);
 
+	/**
+	 * Returns the bitwise complement of this term, i.e. the term {@code -t-1} for this term {@code t}. For bitvectors
+	 * this is {@code bvnot(t)}: in two's complement {@code bvnot(t) = -t-1}. Example for 8 bit: the complement of
+	 * {@code 5} is {@code 250} and the complement of {@code x + 2} is {@code -x - 3}.
+	 * <p>
+	 * Applying the complement twice yields the original term.
+	 *
+	 * @throws UnsupportedOperationException
+	 *             if the sort of this term is not a bitvector sort
+	 */
+	public AbstractGeneralizedAffineTerm<?> complement() {
+		if (!SmtSortUtils.isBitvecSort(getSort())) {
+			throw new UnsupportedOperationException(
+					"complement is only supported for bitvector sorts, not for " + getSort());
+		}
+		final AbstractGeneralizedAffineTerm<?> negated =
+				(AbstractGeneralizedAffineTerm<?>) PolynomialTermOperations.mul(this, Rational.MONE);
+		return negated.add(Rational.MONE);
+	}
+
 	@Override
 	public Equivalence compare(final IPolynomialTerm otherTerm) {
 		final Equivalence result;
