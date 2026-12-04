@@ -43,7 +43,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  * The context is collected in a separate {@link PolyPoNe}. Every new relation is first checked against it: a relation
  * the context already implies is not added, a relation that contradicts the context makes the result inconsistent.
  * <p>
- * Bitvector inequalities ({@link BitvectorInequalityRelation}) are checked against the context read-only, see
+ * Bitvector inequalities ({@link IBitvectorInequalityRelation}) are checked against the context read-only, see
  * {@link PolyPoNe#checkBvInequalityRel}, because they have no single polynomial term. For the same reason they are
  * never fused with relations of the context. See the class documentation of {@link PolyPoNe} for how bitvector
  * inequalities are compared.
@@ -87,13 +87,13 @@ public class PolyPoNeWithContext extends PolyPoNe {
 	}
 
 	/**
-	 * Same two attempts as in {@link PolyPoNe#add}: the shared factory first, then {@link BitvectorInequalityRelation}
+	 * Same two attempts as in {@link PolyPoNe#add}: the shared factory first, then {@link IBitvectorInequalityRelation}
 	 * (which the shared factory does not build). Returns {@code null} if {@code param} is no polynomial relation.
 	 */
 	private IPolynomialRelation relationOf(final Term param) {
 		final IPolynomialRelation numericRel =
 				IPolynomialRelation.of(mScript, param, TransformInequality.STRICT2NONSTRICT);
-		return numericRel != null ? numericRel : BitvectorInequalityRelation.of(mScript, param);
+		return numericRel != null ? numericRel : IBitvectorInequalityRelation.of(mScript, param);
 	}
 
 	private boolean addContext(final Collection<Term> contextParams) {
@@ -121,8 +121,8 @@ public class PolyPoNeWithContext extends PolyPoNe {
 			throw new AssertionError("must not add if already inconsistent");
 		}
 
-		final boolean isBv = polyRel instanceof BitvectorInequalityRelation;
-		final Check check = isBv ? mContext.checkBvInequalityRel((BitvectorInequalityRelation) polyRel)
+		final boolean isBv = polyRel instanceof IBitvectorInequalityRelation;
+		final Check check = isBv ? mContext.checkBvInequalityRel((IBitvectorInequalityRelation) polyRel)
 				: mContext.checkPolyRel(script, polyRel, false);
 		if (check == Check.MAYBE_USEFUL) {
 			// fusion with context needs getPolynomialTerm()
