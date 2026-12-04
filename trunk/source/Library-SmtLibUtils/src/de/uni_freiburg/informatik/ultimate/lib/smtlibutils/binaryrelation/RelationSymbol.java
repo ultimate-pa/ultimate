@@ -33,6 +33,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
  * Values of this enum represent the relation symbol of some binary relations.
@@ -49,10 +50,6 @@ public enum RelationSymbol {
 
 	RelationSymbol(final String stringRepresentation) {
 		mStringRepresentation = stringRepresentation;
-	}
-
-	public enum BvSignedness {
-		SIGNED, UNSIGNED
 	}
 
 	@Override
