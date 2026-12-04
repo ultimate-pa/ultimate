@@ -48,6 +48,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRelation;
 
 /**
@@ -474,18 +475,18 @@ public class PolyPoNe {
 		if (!isStrict(rel.getRelationSymbol())) {
 			return constant;
 		}
-		final boolean unsigned = isUnsigned(rel.getRelationSymbol());
+		final BvSignedness signedness = rel.getRelationSymbol().getSignedness();
 		final Sort sort = rel.getLhs().getSort();
 		final BitvectorConstant one = BitvectorUtils.constructBitvectorConstant(BigInteger.ONE, sort);
 		if (rel.getRhs().isConstant()) {
 			// "x < c" -> "x <= c-1"; underflow if c is already the minimum
-			if (constant.equals(BitvectorInequalityRelation.sortMin(sort, unsigned))) {
+			if (constant.equals(BitvectorInequalityRelation.sortMin(sort, signedness))) {
 				return null;
 			}
 			return BitvectorConstant.bvsub(constant, one);
 		} else {
 			// "c < x" -> "c+1 <= x"; overflow if c is already the maximum
-			if (constant.equals(BitvectorInequalityRelation.sortMax(sort, unsigned))) {
+			if (constant.equals(BitvectorInequalityRelation.sortMax(sort, signedness))) {
 				return null;
 			}
 			return BitvectorConstant.bvadd(constant, one);
@@ -592,16 +593,16 @@ public class PolyPoNe {
 	 */
 	private BitvectorInequalityRelation strictBoundAt(final BitvectorInequalityRelation bound,
 			final BitvectorConstant value) {
-		final boolean unsigned = isUnsigned(bound.getRelationSymbol());
+		final BvSignedness signedness = bound.getRelationSymbol().getSignedness();
 		final boolean upper = bound.getRhs().isConstant();
 		final Sort sort = bound.getLhs().getSort();
-		final BitvectorConstant extreme = upper ? BitvectorInequalityRelation.sortMin(sort, unsigned)
-				: BitvectorInequalityRelation.sortMax(sort, unsigned);
+		final BitvectorConstant extreme = upper ? BitvectorInequalityRelation.sortMin(sort, signedness)
+				: BitvectorInequalityRelation.sortMax(sort, signedness);
 		if (value.equals(extreme)) {
 			// The only value the bound allowed was the excluded one, so no value is left.
 			return null;
 		}
-		final RelationSymbol strict = unsigned ? RelationSymbol.BVULT : RelationSymbol.BVSLT;
+		final RelationSymbol strict = (signedness == BvSignedness.UNSIGNED) ? RelationSymbol.BVULT : RelationSymbol.BVSLT;
 		final Term key = bound.asPolynomialVsConstant(mScript).getKey();
 		final Term constant = BitvectorUtils.constructTerm(mScript, value);
 		return BitvectorInequalityRelation.of(mScript,

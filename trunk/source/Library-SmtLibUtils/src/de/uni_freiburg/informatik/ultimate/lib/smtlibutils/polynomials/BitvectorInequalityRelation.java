@@ -297,12 +297,13 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 			// Only a bare variable compared with a bare constant can sit at the sort boundary.
 			return null;
 		}
-		final boolean unsigned = mRelationSymbol == RelationSymbol.BVULT || mRelationSymbol == RelationSymbol.BVULE;
-		final boolean strict = mRelationSymbol == RelationSymbol.BVULT || mRelationSymbol == RelationSymbol.BVSLT;
+		final BvSignedness signedness = mRelationSymbol.getSignedness();
+		final boolean strict = mRelationSymbol.isStrictRelation();
 		final Sort sort = mLhs.getSort();
+		final int width = SmtSortUtils.getBitvectorLength(sort);
 		final BitvectorConstant constant = getBareConstant();
-		final BitvectorConstant min = sortMin(sort, unsigned);
-		final BitvectorConstant max = sortMax(sort, unsigned);
+		final BitvectorConstant min = BitvectorConstant.minValue(width, signedness);
+		final BitvectorConstant max = BitvectorConstant.maxValue(width, signedness);
 		final boolean variableIsUpperBounded = getRhs().isConstant();
 		final boolean constantIsMin = constant.equals(min);
 		final boolean constantIsMax = constant.equals(max);
@@ -333,17 +334,15 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	}
 
 	/** The sort's unsigned minimum (0), or signed minimum, depending on {@code unsigned}. */
-	static BitvectorConstant sortMin(final Sort sort, final boolean unsigned) {
+	static BitvectorConstant sortMin(final Sort sort, final BvSignedness signedness) {
 		final int width = SmtSortUtils.getBitvectorLength(sort);
-		return unsigned ? BitvectorConstant.minValue(width, BvSignedness.UNSIGNED)
-				: BitvectorConstant.minValue(width, BvSignedness.SIGNED);
+		return BitvectorConstant.minValue(width, signedness);
 	}
 
 	/** The sort's unsigned maximum, or signed maximum, depending on {@code unsigned}. */
-	static BitvectorConstant sortMax(final Sort sort, final boolean unsigned) {
+	static BitvectorConstant sortMax(final Sort sort, final BvSignedness signedness) {
 		final int width = SmtSortUtils.getBitvectorLength(sort);
-		return unsigned ? BitvectorConstant.maxValue(width, BvSignedness.UNSIGNED)
-				: BitvectorConstant.maxValue(width, BvSignedness.SIGNED);
+		return BitvectorConstant.maxValue(width, signedness);
 	}
 
 	/**
