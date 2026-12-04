@@ -228,22 +228,15 @@ public class BitvectorInequalityRelation implements IPolynomialRelation {
 	}
 
 	/** Holds the key and the constant side of a {@link #isPolynomialVsConstant()} relation together. */
-	static final class PolynomialAndConstant {
-		private final Term mKey;
-		private final Term mConstantTerm;
-
-		private PolynomialAndConstant(final Term key, final Term constantTerm) {
-			mKey = key;
-			mConstantTerm = constantTerm;
+	static final record PolynomialAndConstant (Term key, Term constantTerm) {
+		public Term getKey() {
+			return key();
 		}
-
-		Term getKey() {
-			return mKey;
+		
+		public Term getConstantTerm() {
+			return constantTerm;
 		}
-
-		Term getConstantTerm() {
-			return mConstantTerm;
-		}
+		
 	}
 
 	private static boolean isBareVariable(final AbstractGeneralizedAffineTerm<?> t) {
