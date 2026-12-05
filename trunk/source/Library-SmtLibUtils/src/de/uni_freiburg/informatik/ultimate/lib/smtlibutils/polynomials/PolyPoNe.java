@@ -465,9 +465,9 @@ public class PolyPoNe {
 	 * Converts a strict relation into its equivalent non-strict form (e.g. {@code x <u 9} behaves like
 	 * {@code x <=u 8}), so relations with different strictness can be compared directly by just comparing this
 	 * boundary value. Returns {@code null} if that conversion would underflow/overflow (the constant is already at
-	 * the sort's min/max) - declined rather than risking a wrapped, wrong value. That case only arises for
-	 * relations {@link BitvectorInequalityWithConstant#tryCollapseAtSortBoundary} would already reduce to true/false
-	 * anyway.
+	 * the sort's min/max) - declined rather than risking a wrapped, wrong value. That case does not arise, because the
+	 * constant of a {@link BitvectorInequalityWithConstant} is never the minimum or maximum of the sort (see
+	 * {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}).
 	 */
 	private static BitvectorConstant effectiveInclusiveBoundary(final BitvectorInequalityWithConstant rel) {
 		final BitvectorConstant constant = rel.getRhsAsConstant();
@@ -599,11 +599,16 @@ public class PolyPoNe {
 			// The only value the bound allowed was the excluded one, so no value is left.
 			return null;
 		}
-		final RelationSymbol strict = (signedness == BvSignedness.UNSIGNED) ? RelationSymbol.BVULT : RelationSymbol.BVSLT;
-		final Term key = bound.asPolynomialVsConstant(mScript).getKey();
-		final Term constant = BitvectorUtils.constructTerm(mScript, value);
-		return (BitvectorInequalityWithConstant) IBitvectorInequalityRelation.of(mScript,
-				upper ? strict.constructTerm(mScript, key, constant) : strict.constructTerm(mScript, constant, key));
+		final boolean unsigned = signedness == BvSignedness.UNSIGNED;
+		final RelationSymbol strict;
+		if (upper) {
+			strict = unsigned ? RelationSymbol.BVULT : RelationSymbol.BVSLT;
+		} else {
+			strict = unsigned ? RelationSymbol.BVUGT : RelationSymbol.BVSGT;
+		}
+		// The value is the effective boundary of a stored bound, so it is not the extreme on the side of the bound
+		// (checked above) and not the extreme on the other side either. Hence the strict bound does not collapse.
+		return new BitvectorInequalityWithConstant(strict, bound.getLhs(), value);
 	}
 
 	/**

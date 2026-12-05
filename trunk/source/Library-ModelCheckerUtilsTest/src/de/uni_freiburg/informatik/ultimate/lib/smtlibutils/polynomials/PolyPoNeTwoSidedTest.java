@@ -97,7 +97,7 @@ public class PolyPoNeTwoSidedTest {
 		return TermParseUtils.parseTerm(mScript, formulaAsString);
 	}
 
-	private IBitvectorInequalityRelation twoSided(final String formulaAsString) {
+	private IPolynomialRelation twoSided(final String formulaAsString) {
 		return IBitvectorInequalityRelation.of(mScript, parse(formulaAsString));
 	}
 
@@ -872,7 +872,7 @@ public class PolyPoNeTwoSidedTest {
 	@Test
 	public void boundOnBvnotIsAnExpressionBoundNotABareVariable() {
 		declareXyz();
-		final IBitvectorInequalityRelation relation = twoSided("(bvule (bvnot x) (_ bv100 8))");
+		final IPolynomialRelation relation = twoSided("(bvule (bvnot x) (_ bv100 8))");
 		Assert.assertTrue(relation instanceof BitvectorInequalityWithConstant);
 		Assert.assertFalse(((BitvectorInequalityWithConstant) relation).isBareVariableVsBareConstant());
 	}
