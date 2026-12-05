@@ -38,9 +38,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
 /**
  * {@link IBitvectorInequalityRelation} in which exactly one side is a constant, e.g. {@code x <=u 5},
  * {@code x >u 5}, {@code x + y <=u 5} or {@code (bvnot x) <=u 100}. The other side is any polynomial. {@link PolyPoNe}
- * treats that polynomial as one unknown value and compares such relations only by their constants. If the constant
- * sits at the minimum or maximum of the sort, the relation collapses to true, false or an equality (see
- * {@link #toTerm(Script)}).
+ * treats that polynomial as one unknown value and compares such relations only by their constants. The constant is
+ * never the minimum or maximum of the sort, such a relation collapses to true, false, an equality or a disequality
+ * and is represented by a {@link PolynomialRelation} (see {@link #checkCollapseAtSortBoundary}).
  * <p>
  * <b>Canonical form.</b> The constant is always the right-hand side and is stored as a {@link BitvectorConstant}, the
  * polynomial is the left-hand side. Hence all eight symbols occur: with one of the four "less" symbols the constant
@@ -68,6 +68,8 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 		assert !lhs.isConstant() : "left-hand side must not be constant";
 		assert SmtSortUtils.getBitvectorLength(lhs.getSort()) == rhs.getIndex().intValueExact()
 				: "polynomial and constant have different bit widths";
+		assert checkCollapseAtSortBoundary(relationSymbol, rhs) == SortBoundaryCollapse.NONE
+				: "constant is the minimum or maximum of the sort, the relation collapses";
 		mRelationSymbol = relationSymbol;
 		mLhs = lhs;
 		mRhs = rhs;
@@ -176,18 +178,12 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	}
 
 	/**
-	 * First tries {@link #tryCollapseAtSortBoundary(Script)} - a relation like {@code x <u 0} is always false, or
-	 * {@code x <=u 0} is really just {@code x = 0}, purely because of where the constant sits relative to the
-	 * sort's min/max, regardless of what the variable actually is. Falls back to the ordinary term construction
-	 * when that doesn't apply (which is most of the time). The result never contains one of the four "greater"
-	 * symbols: a lower bound {@code x >=u 5} is written as {@code 5 <=u x}.
+	 * The result never contains one of the four "greater" symbols: a lower bound {@code x >=u 5} is written as
+	 * {@code 5 <=u x}. There is nothing to collapse here, because the constant is never the minimum or maximum of the
+	 * sort (see {@link #checkCollapseAtSortBoundary}).
 	 */
 	@Override
 	public Term toTerm(final Script script) {
-		final Term collapsed = tryCollapseAtSortBoundary(script);
-		if (collapsed != null) {
-			return collapsed;
-		}
 		final Term polynomial = mLhs.toTerm(script);
 		final Term constant = getConstantTerm(script);
 		if (mRelationSymbol.isSomeLessRelationSymbol()) {
@@ -196,54 +192,53 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 		return mRelationSymbol.swapParameters().constructTerm(script, constant, polynomial);
 	}
 
-	/**
-	 * Detects relations that are always true, always false, or reducible to an equality, purely because the
-	 * constant sits exactly at the sort's unsigned/signed minimum or maximum - independent of the actual value of
-	 * the non-constant side. Returns {@code null} if the constant doesn't sit at a boundary (the common case - most
-	 * relations don't collapse at all).
-	 * <p>
-	 * The 6 boundary patterns (shown unsigned; the signed symbols follow the same shape against the signed
-	 * min/max instead). {@code x} stands for the non-constant side, which may be any polynomial, e.g.
-	 * {@code x + y}:
-	 * <ul>
-	 * <li>{@code x <u MIN} -&gt; {@code false} (nothing is strictly below the minimum)
-	 * <li>{@code x <=u MIN} -&gt; {@code x = MIN} (only the minimum itself satisfies "at most the minimum")
-	 * <li>{@code x <=u MAX} -&gt; {@code true} (every value satisfies "at most the maximum")
-	 * <li>{@code x >=u MIN} -&gt; {@code true} (every value satisfies "at least the minimum")
-	 * <li>{@code x >u MAX} -&gt; {@code false} (nothing is strictly above the maximum)
-	 * <li>{@code x >=u MAX} -&gt; {@code x = MAX} (only the maximum itself satisfies "at least the maximum")
-	 * </ul>
-	 * ({@code x >u MIN} and {@code x <u MAX} are deliberately not in this list - each only excludes exactly one
-	 * value, so they're genuine constraints, not a collapse.)
-	 */
-	Term tryCollapseAtSortBoundary(final Script script) {
-		final BvSignedness signedness = mRelationSymbol.getSignedness();
-		final boolean strict = mRelationSymbol.isStrictRelation();
-		final int width = SmtSortUtils.getBitvectorLength(mLhs.getSort());
-		final boolean constantIsMin = mRhs.equals(BitvectorConstant.minValue(width, signedness));
-		final boolean constantIsMax = mRhs.equals(BitvectorConstant.maxValue(width, signedness));
-
-		if (constantIsUpperBound()) {
-			if (constantIsMin) {
-				return strict ? script.term("false") : buildBoundaryEquality(script);
-			}
-			if (constantIsMax && !strict) {
-				return script.term("true");
-			}
-		} else {
-			if (constantIsMax) {
-				return strict ? script.term("false") : buildBoundaryEquality(script);
-			}
-			if (constantIsMin && !strict) {
-				return script.term("true");
-			}
-		}
-		// The constant is not at the boundary, the common case. Nothing to collapse.
-		return null;
+	/** Result of {@link #checkCollapseAtSortBoundary}. */
+	enum SortBoundaryCollapse {
+		/** The relation does not collapse. */
+		NONE,
+		/** The relation is equivalent to true. */
+		TRUE,
+		/** The relation is equivalent to false. */
+		FALSE,
+		/** The relation is equivalent to {@code lhs = rhs}. */
+		EQUALITY,
+		/** The relation is equivalent to {@code lhs != rhs}. */
+		DISTINCT
 	}
 
-	private Term buildBoundaryEquality(final Script script) {
-		return RelationSymbol.EQ.constructTerm(script, mLhs.toTerm(script), getConstantTerm(script));
+	/**
+	 * Checks whether the relation {@code lhs relationSymbol rhs} collapses because the constant {@code rhs} is the
+	 * minimum or maximum of the sort (unsigned or signed, depending on the symbol), independent of the value of
+	 * {@code lhs}. Every relation whose constant is the minimum or maximum collapses:
+	 * <ul>
+	 * <li>{@code x <u MIN} and {@code x >u MAX} -&gt; {@code false} (no value is left)
+	 * <li>{@code x <=u MIN} and {@code x >=u MAX} -&gt; {@code x = c} (exactly one value is left)
+	 * <li>{@code x <=u MAX} and {@code x >=u MIN} -&gt; {@code true} (no value is excluded)
+	 * <li>{@code x <u MAX} and {@code x >u MIN} -&gt; {@code x != c} (exactly one value is excluded)
+	 * </ul>
+	 * The signed symbols behave the same way against the signed minimum and maximum. Hence an instance of this class
+	 * never has its constant at the minimum or maximum: the factory {@link IBitvectorInequalityRelation#of} returns a
+	 * {@link PolynomialRelation} instead. {@link #negate()} and {@link #constructAlternativeRepresentation()} preserve
+	 * this, because negation keeps the constant and the signedness, and the complement swaps minimum and maximum.
+	 */
+	static SortBoundaryCollapse checkCollapseAtSortBoundary(final RelationSymbol relationSymbol,
+			final BitvectorConstant rhs) {
+		final BvSignedness signedness = relationSymbol.getSignedness();
+		final boolean constantIsMin = rhs.equals(BitvectorConstant.minValue(rhs.getIndex(), signedness));
+		final boolean constantIsMax = rhs.equals(BitvectorConstant.maxValue(rhs.getIndex(), signedness));
+		if (!constantIsMin && !constantIsMax) {
+			// The constant is not at the boundary, the common case. Nothing to collapse.
+			return SortBoundaryCollapse.NONE;
+		}
+		final boolean strict = relationSymbol.isStrictRelation();
+		final boolean constantIsUpperBound = !relationSymbol.isSomeGreaterRelationSymbol();
+		// Upper bound at the minimum or lower bound at the maximum: at most one value is left.
+		final boolean atMostOneValueLeft = constantIsUpperBound ? constantIsMin : constantIsMax;
+		if (atMostOneValueLeft) {
+			return strict ? SortBoundaryCollapse.FALSE : SortBoundaryCollapse.EQUALITY;
+		}
+		// Upper bound at the maximum or lower bound at the minimum: at most one value is excluded.
+		return strict ? SortBoundaryCollapse.DISTINCT : SortBoundaryCollapse.TRUE;
 	}
 
 	/**

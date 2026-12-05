@@ -276,6 +276,17 @@ public class PolynomialRelation implements IPolynomialRelation {
 		}
 		return new PolynomialRelation(polyTerm, relationSymbolAfterTransformation);
 	}
+	
+	/**
+	 * @param value
+	 *            Boolean value to which the result is logically equivalent.
+	 * @return the trivial {@link PolynomialRelation} {@code 0 = 0} if {@code value} is true and {@code 1 = 0}
+	 *         otherwise.
+	 */
+	public static IPolynomialRelation constructTrivialRelation(final Sort sort, final boolean value) {
+		final BigInteger constant = value ? BigInteger.ZERO : BigInteger.ONE;
+		return PolynomialRelation.of(AffineTerm.constructConstant(sort, constant), RelationSymbol.EQ);
+	}
 
 	private static AffineTerm constructConstant(final Sort s, final Rational r) {
 		return AffineTerm.constructConstant(s, r);
