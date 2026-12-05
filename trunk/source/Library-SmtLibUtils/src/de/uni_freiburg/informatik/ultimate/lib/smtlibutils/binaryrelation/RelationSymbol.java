@@ -445,27 +445,27 @@ public enum RelationSymbol {
 	/**
 	 * Let `ψ ▷ 0` be a polynomial relation whose sort is `Int`. Which offset δ do we have to add such that the relation
 	 * `ψ + δ ▶ 0` in which ▶is the non-strict version of ▷(if available) is equivalent to the original relation.
+	 * Warning: Such a transformation is not sound for bitvectors.
 	 */
 	public Rational getOffsetForStrictToNonstrictTransformation() {
 		switch (this) {
 		case LESS:
+		case BVULT:
+		case BVSLT:
 			return Rational.ONE;
 		case GREATER:
+		case BVUGT:
+		case BVSGT:
 			return Rational.MONE;
 		case EQ:
 		case DISTINCT:
 		case LEQ:
 		case GEQ:
-			return Rational.ZERO;
 		case BVULE:
 		case BVUGE:
 		case BVSGE:
 		case BVSLE:
-		case BVULT:
-		case BVUGT:
-		case BVSLT:
-		case BVSGT:
-			throw new AssertionError("Strict to non-strict transformation not available for bitvectors");
+			return Rational.ZERO;
 		default:
 			throw new AssertionError("unknown RelationSymbol " + this);
 		}

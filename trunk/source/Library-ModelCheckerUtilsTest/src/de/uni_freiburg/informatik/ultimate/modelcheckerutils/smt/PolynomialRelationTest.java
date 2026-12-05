@@ -46,6 +46,8 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AbstractG
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation.Xnf;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.ComparisonResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.solverbuilder.LoggingScriptForMainTrackBenchmarks;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
@@ -83,6 +85,12 @@ public class PolynomialRelationTest {
 	private static final String DEFAULT_SOLVER_COMMAND = null;
 
 	private static final boolean USE_QUANTIFIER_ELIMINATION_TO_SIMPLIFY_INPUT_OF_EQUIVALENCE_CHECK = false;
+
+	/**
+	 * If true, the results of {@link PolynomialRelationUtils#compare} are additionally checked by an SMT solver.
+	 * Useful during development, set to false to make the comparison tests faster.
+	 */
+	private static final boolean CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER = true;
 
 	private final IUltimateServiceProvider mServices = UltimateMocks.createUltimateServiceProviderMock(LogLevel.INFO);
 	private final ILogger mLogger = mServices.getLoggingService().getLogger("myLogger");
@@ -1091,6 +1099,108 @@ public class PolynomialRelationTest {
 		final String inputSTR = "(> (+ (* 6 x) (* 8 y)) 9)";
 		final String expectedResultAsString = "(< 4 (+ (* 3 x) (* y 4)))";
 		testNormalForm(SOLVER_COMMAND_Z3, inputSTR, expectedResultAsString, funDecls);
+	}
+
+	@Test
+	public void compareRepresentationIntImplies() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
+		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(<= x 5)", "(< x 7)", ComparisonResult.IMPLIES,
+				funDecls);
+	}
+
+	@Test
+	public void compareRepresentationIntInconsistent() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
+		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(<= x 5)", "(>= x 6)", ComparisonResult.INCONSISTENT,
+				funDecls);
+	}
+
+	@Test
+	public void compareRepresentationIntStrictAndNonStrictEquivalent() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
+		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(< x 6)", "(<= x 5)", ComparisonResult.EQUIVALENT,
+				funDecls);
+	}
+
+	@Test
+	public void compareRepresentationRealStrictImpliesNonStrict() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getRealSort, "x") };
+		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(< x 6.0)", "(<= x 6.0)", ComparisonResult.IMPLIES,
+				funDecls);
+	}
+
+	@Test
+	public void compareRepresentationIntEqualityImpliesDisequality() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
+		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(= x 3)", "(distinct x 4)", ComparisonResult.IMPLIES,
+				funDecls);
+	}
+
+	@Test
+	public void compareRepresentationIntPolynomialNoRelation() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y") };
+		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(<= (+ x y) 2)", "(>= (+ x y) 2)", null, funDecls);
+	}
+
+	/**
+	 * Converts both terms to {@link IPolynomialRelation}s, calls
+	 * {@link PolynomialRelationUtils#compare(IPolynomialRelation, IPolynomialRelation)} and checks that
+	 * the result is the expected one (and that the comparison in the other direction gives the switched result).
+	 * Additionally, if the result is not {@code null}, an SMT solver checks that the claimed relationship between the
+	 * two terms really holds.
+	 */
+	private void testCompareRepresentation(final String solverCommand, final String lhsAsString,
+			final String rhsAsString, final ComparisonResult expected, final FunDecl... funDecls) {
+		final Script script = createSolver(solverCommand);
+		script.setLogic(Logics.ALL);
+		for (final FunDecl funDecl : funDecls) {
+			funDecl.declareFuns(script);
+		}
+		mScript = script;
+		final Term lhsTerm = TermParseUtils.parseTerm(mScript, lhsAsString);
+		final Term rhsTerm = TermParseUtils.parseTerm(mScript, rhsAsString);
+		final IPolynomialRelation lhs = IPolynomialRelation.of(mScript, lhsTerm);
+		final IPolynomialRelation rhs = IPolynomialRelation.of(mScript, rhsTerm);
+		Assert.assertNotNull("not a polynomial relation: " + lhsAsString, lhs);
+		Assert.assertNotNull("not a polynomial relation: " + rhsAsString, rhs);
+		final ComparisonResult result = PolynomialRelationUtils.compare(lhs, rhs);
+		Assert.assertEquals("unexpected comparison result", expected, result);
+		final ComparisonResult otherDirection = PolynomialRelationUtils.compare(rhs, lhs);
+		Assert.assertEquals("comparison in other direction does not match",
+				result == null ? null : result.switchDirection(), otherDirection);
+		if (!CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER || result == null) {
+			return;
+		}
+		final boolean implies = isUnsat(SmtUtils.and(mScript, lhsTerm, SmtUtils.not(mScript, rhsTerm)));
+		final boolean explies = isUnsat(SmtUtils.and(mScript, rhsTerm, SmtUtils.not(mScript, lhsTerm)));
+		switch (result) {
+		case INCONSISTENT:
+			Assert.assertTrue("terms are not inconsistent", isUnsat(SmtUtils.and(mScript, lhsTerm, rhsTerm)));
+			break;
+		case IMPLIES:
+			Assert.assertTrue("lhs does not imply rhs", implies);
+			break;
+		case EXPLIES:
+			Assert.assertTrue("rhs does not imply lhs", explies);
+			break;
+		case EQUIVALENT:
+			Assert.assertTrue("terms are not equivalent", implies && explies);
+			break;
+		default:
+			throw new AssertionError("unknown value " + result);
+		}
+	}
+
+	private boolean isUnsat(final Term term) {
+		mScript.push(1);
+		try {
+			mScript.assertTerm(term);
+			final LBool lbool = mScript.checkSat();
+			Assert.assertNotEquals("Insufficient resources to check soundness", LBool.UNKNOWN, lbool);
+			return lbool == LBool.UNSAT;
+		} finally {
+			mScript.pop(1);
+		}
 	}
 
 }

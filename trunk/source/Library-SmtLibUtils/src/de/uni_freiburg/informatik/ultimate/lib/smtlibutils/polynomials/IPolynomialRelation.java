@@ -35,6 +35,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Relati
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
+import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
@@ -99,6 +100,11 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	RelationSymbol getRelationSymbol();
 
 	/**
+	 * @return the sort of the terms that are related, e.g., Int, Real, or a bitvector sort (not Bool).
+	 */
+	Sort getSort();
+
+	/**
 	 * @return the single polynomial term &psi; such that &psi; &#9657; 0 is equivalent to this relation.
 	 *         Only {@link PolynomialRelation} has such a term, {@link IBitvectorInequalityRelation} throws an
 	 *         {@link UnsupportedOperationException}. Kept on this interface because
@@ -132,6 +138,13 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	 * equivalent under wraparound, see {@link IBitvectorInequalityRelation#constructAlternativeRepresentation()}.
 	 */
 	IPolynomialRelation mul(Script script, Rational r);
+
+	/**
+	 * Returns an equivalent relation that is written differently, e.g., {@code -x + 5 >= 0} for {@code x - 5 <= 0}.
+	 * Every implementation narrows the return type to its own class. Used to compare relations that are written
+	 * differently, see {@link PolynomialRelationUtils#compare}.
+	 */
+	IPolynomialRelation constructAlternativeRepresentation();
 
 	SolvedBinaryRelation isSimpleEquality(Script script);
 
