@@ -25,6 +25,7 @@
  */
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
+import java.math.BigInteger;
 import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
@@ -35,9 +36,11 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Relati
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
+import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvOp;
 
 /**
  * {@link IPolynomialRelation} for bitvector inequalities, i.e. {@code bvult}, {@code bvule}, {@code bvslt},
@@ -68,8 +71,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * <ul>
  * <li>{@link BitvectorInequalityWithConstant}: exactly one side is a constant ({@code x <=u 5},
  * {@code x + y <=u 5}, {@code (bvnot x) <=u 100}). {@link PolyPoNe} treats the other side as one unknown value and
- * compares such relations only by their constants. If the other side is a bare variable, the relation can also
- * collapse at the sort boundary and be solved for its variable.
+ * compares such relations only by their constants. If the other side is a bare variable, the relation can also be
+ * solved for its variable. If the constant is the minimum or maximum of the sort, the factory returns a
+ * {@link PolynomialRelation} instead (true, false, an equality or a disequality).
  * <li>{@link BitvectorInequalityWithoutConstant}: no side is a constant ({@code x <=u y}). There is no useful way
  * to compare these, {@link PolyPoNe} keeps them as they are.
  * </ul>
@@ -101,11 +105,13 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	 * guarantee.
 	 *
 	 * @return a {@link BitvectorInequalityWithConstant} if exactly one side is a constant, otherwise a
-	 *         {@link BitvectorInequalityWithoutConstant}
-	 * @throws UnsupportedOperationException
-	 *             if both sides are constants
+	 *         {@link BitvectorInequalityWithoutConstant}. If one side is a constant and it is the minimum or maximum
+	 *         of the sort, the relation is equivalent to true, false, an equality or a disequality and the result is
+	 *         a {@link PolynomialRelation} (see {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}).
+	 *         If both sides are constants, the relation is evaluated and the result is the trivial
+	 *         {@link PolynomialRelation} {@code 0 = 0} (true) or {@code 1 = 0} (false).
 	 */
-	static IBitvectorInequalityRelation of(final Script script, final Term term) {
+	static IPolynomialRelation of(final Script script, final Term term) {
 		final BinaryNumericRelation bnr = BinaryNumericRelation.convert(term);
 		if (bnr == null || !bnr.getRelationSymbol().isConvexInequality()
 				|| !SmtSortUtils.isBitvecSort(bnr.getLhs().getSort())) {
@@ -121,21 +127,51 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 		final boolean lhsIsConstant = polyLhs.isConstant();
 		final boolean rhsIsConstant = polyRhs.isConstant();
 		if (lhsIsConstant && rhsIsConstant) {
-			throw new UnsupportedOperationException(
-					"bitvector inequality with constants on both sides is not supported: " + relationSymbol + " " + polyLhs
-							+ " " + polyRhs);
+			// Evaluate the relation on the two constants. Subtracting the sides (as PolynomialRelation does) would be
+			// unsound under wraparound, hence we use the bitvector semantics of BitvectorConstant.
+			final boolean value = BitvectorConstant.apply(BvOp.valueOf(relationSymbol.toString()),
+					toBitvectorConstant(polyLhs), toBitvectorConstant(polyRhs)).getBooleanResult();
+			return PolynomialRelation.constructTrivialRelation(polyLhs.getSort(), value);
 		}
 		if (rhsIsConstant) {
-			return new BitvectorInequalityWithConstant(relationSymbol, polyLhs, toBitvectorConstant(polyRhs));
+			return constructWithConstant(relationSymbol, polyLhs, toBitvectorConstant(polyRhs));
 		}
 		if (lhsIsConstant) {
-			return new BitvectorInequalityWithConstant(relationSymbol.swapParameters(), polyRhs, toBitvectorConstant(polyLhs));
+			return constructWithConstant(relationSymbol.swapParameters(), polyRhs, toBitvectorConstant(polyLhs));
 		}
 		if (relationSymbol.isSomeGreaterRelationSymbol()) {
 			return new BitvectorInequalityWithoutConstant(relationSymbol.swapParameters(), polyRhs, polyLhs);
 		}
 		return new BitvectorInequalityWithoutConstant(relationSymbol, polyLhs, polyRhs);
 	}
+
+	/**
+	 * Constructs {@code lhs relationSymbol rhs}. If the constant is the minimum or maximum of the sort, the relation
+	 * collapses (see {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}) and the result is a
+	 * {@link PolynomialRelation}: {@code 0 = 0} for true, {@code 1 = 0} for false, {@code lhs = rhs} for an equality
+	 * and {@code lhs != rhs} for a disequality. Otherwise the result is a {@link BitvectorInequalityWithConstant}.
+	 */
+	private static IPolynomialRelation constructWithConstant(final RelationSymbol relationSymbol,
+			final AbstractGeneralizedAffineTerm<?> lhs, final BitvectorConstant rhs) {
+		final Sort sort = lhs.getSort();
+		switch (BitvectorInequalityWithConstant.checkCollapseAtSortBoundary(relationSymbol, rhs)) {
+		case NONE:
+			return new BitvectorInequalityWithConstant(relationSymbol, lhs, rhs);
+		case TRUE:
+			return PolynomialRelation.constructTrivialRelation(sort, true);
+		case FALSE:
+			return PolynomialRelation.constructTrivialRelation(sort, false);
+		case EQUALITY:
+			return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.EQ, lhs,
+					AffineTerm.constructConstant(sort, rhs.getValue()));
+		case DISTINCT:
+			return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.DISTINCT, lhs,
+					AffineTerm.constructConstant(sort, rhs.getValue()));
+		default:
+			throw new AssertionError("unknown value");
+		}
+	}
+
 
 	private static AbstractGeneralizedAffineTerm<?> transformToPolynomialTerm(final Script script, final Term term) {
 		return (AbstractGeneralizedAffineTerm<?>) PolynomialTermTransformer.convert(script, term);
