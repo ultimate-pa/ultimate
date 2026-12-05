@@ -37,6 +37,7 @@ import org.junit.Test;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger.LogLevel;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.scripttransfer.HistoryRecordingScript;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
@@ -464,5 +465,144 @@ public class BitvectorInequalityRelationTest {
 		final IPolynomialRelation relation =
 				IBitvectorInequalityRelation.of(mScript, parse("(bvslt x (_ bv128 8))"));
 		assertToTermEquals(relation, "false");
+	}
+
+	private void assertEquivalent(final String message, final Term expected, final Term actual) {
+		Assert.assertEquals(message, LBool.UNSAT, SmtUtils.checkEquivalence(actual, expected, mScript));
+	}
+
+	private void assertCollapsesTo(final String formula, final RelationSymbol expectedSymbol) {
+		final IPolynomialRelation relation = IBitvectorInequalityRelation.of(mScript, parse(formula));
+		Assert.assertTrue(formula, relation instanceof PolynomialRelation);
+		Assert.assertEquals(formula, expectedSymbol, relation.getRelationSymbol());
+		assertEquivalent(formula, parse(formula), relation.toTerm(mScript));
+	}
+
+	@Test
+	public void atMostSignedMaximumCollapsesToTrue() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertToTermEquals(IBitvectorInequalityRelation.of(mScript, parse("(bvsle x (_ bv127 8))")), "true");
+	}
+
+	@Test
+	public void atMostSignedMinimumCollapsesToEquality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvsle x (_ bv128 8))", RelationSymbol.EQ);
+	}
+
+	@Test
+	public void strictlyBelowSignedMaximumCollapsesToDisequality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvslt x (_ bv127 8))", RelationSymbol.DISTINCT);
+	}
+
+	@Test
+	public void strictlyAboveMinimumCollapsesToDisequality() {
+		// constant on the left (goes through swapParameters) and the "greater" symbols, unsigned and signed
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		for (final String formula : new String[] { "(bvult (_ bv0 8) x)", "(bvugt x (_ bv0 8))",
+				"(bvslt (_ bv128 8) x)", "(bvsgt x (_ bv128 8))" }) {
+			assertCollapsesTo(formula, RelationSymbol.DISTINCT);
+		}
+	}
+
+	@Test
+	public void collapseOfCompoundSideIsEquivalent() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") });
+		assertCollapsesTo("(bvult (bvadd x y) (_ bv255 8))", RelationSymbol.DISTINCT);
+		assertCollapsesTo("(bvuge (bvadd x y) (_ bv255 8))", RelationSymbol.EQ);
+	}
+
+	@Test
+	public void constantsAreFoldedWithBitvectorSemantics() {
+		// signed: 255 is -1, so -1 <s 0 is true, although 255 - 0 is positive; unsigned: 255 <u 0 is false
+		final String[] trueFormulas = { "(bvslt (_ bv255 8) (_ bv0 8))", "(bvule (_ bv3 8) (_ bv3 8))",
+				"(bvugt (_ bv255 8) (_ bv1 8))", "(bvsge (_ bv1 8) (_ bv128 8))" };
+		final String[] falseFormulas = { "(bvult (_ bv255 8) (_ bv0 8))", "(bvslt (_ bv3 8) (_ bv3 8))",
+				"(bvsgt (_ bv255 8) (_ bv1 8))" };
+		for (final String formula : trueFormulas) {
+			final IPolynomialRelation relation = IBitvectorInequalityRelation.of(mScript, parse(formula));
+			Assert.assertTrue(formula, relation instanceof PolynomialRelation);
+			assertEquivalent(formula, mScript.term("true"), relation.toTerm(mScript));
+		}
+		for (final String formula : falseFormulas) {
+			final IPolynomialRelation relation = IBitvectorInequalityRelation.of(mScript, parse(formula));
+			Assert.assertTrue(formula, relation instanceof PolynomialRelation);
+			assertEquivalent(formula, mScript.term("false"), relation.toTerm(mScript));
+		}
+	}
+
+	@Test
+	public void ofReturnsNullForNonBitvectorInequalities() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y"),
+				new FunDecl(SmtSortUtils::getIntSort, "i"), new FunDecl(SmtSortUtils::getBoolSort, "p") });
+		for (final String formula : new String[] { "(= x y)", "(distinct x (_ bv5 8))", "(<= i 5)", "(< i 5)",
+				"p" }) {
+			Assert.assertNull(formula, IBitvectorInequalityRelation.of(mScript, parse(formula)));
+		}
+	}
+
+	@Test
+	public void toTermIsEquivalentForAllEightSymbolsWithConstantOnEitherSide() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		final String[] symbols = { "bvult", "bvule", "bvugt", "bvuge", "bvslt", "bvsle", "bvsgt", "bvsge" };
+		for (final String symbol : symbols) {
+			for (final String formula : new String[] { "(" + symbol + " x (_ bv5 8))",
+					"(" + symbol + " (_ bv5 8) x)" }) {
+				final IBitvectorInequalityRelation relation = bvRelationOf(parse(formula));
+				final Term result = relation.toTerm(mScript);
+				assertEquivalent(formula, parse(formula), result);
+				for (final String greater : new String[] { "bvugt", "bvuge", "bvsgt", "bvsge" }) {
+					Assert.assertFalse(formula + " -> " + result, result.toString().contains(greater));
+				}
+			}
+		}
+	}
+
+	@Test
+	public void negateAndAlternativeRepresentationKeepClassAndMeaningWithConstant() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") });
+		final String[] formulas = { "(bvule x (_ bv5 8))", "(bvugt x (_ bv5 8))", "(bvslt (_ bv1 8) x)",
+				"(bvsge (bvadd x y) (_ bv3 8))", "(bvule (bvnot x) (_ bv100 8))", "(bvult x (_ bv254 8))",
+				"(bvsgt x (_ bv129 8))" };
+		for (final String formula : formulas) {
+			final IBitvectorInequalityRelation relation = bvRelationOf(parse(formula));
+			final IBitvectorInequalityRelation negated = relation.negate();
+			final IBitvectorInequalityRelation twin = relation.constructAlternativeRepresentation();
+			Assert.assertEquals(formula, relation.getClass(), negated.getClass());
+			Assert.assertEquals(formula, relation.getClass(), twin.getClass());
+			assertEquivalent(formula, mScript.term("not", parse(formula)), negated.toTerm(mScript));
+			assertEquivalent(formula, parse(formula), twin.toTerm(mScript));
+			assertEquivalent(formula, parse(formula), twin.constructAlternativeRepresentation().toTerm(mScript));
+		}
+	}
+
+	@Test
+	public void withoutConstantKeepsItsClassUnderNegateAndAlternativeRepresentation() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") });
+		final IBitvectorInequalityRelation relation = bvRelationOf(parse("(bvsgt (bvadd x y) x)"));
+		Assert.assertEquals(relation.getClass(), relation.negate().getClass());
+		Assert.assertEquals(relation.getClass(), relation.constructAlternativeRepresentation().getClass());
+	}
+
+	@Test
+	public void unsupportedOperationsThrow() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") });
+		for (final String formula : new String[] { "(bvult x y)", "(bvult x (_ bv5 8))" }) {
+			final IBitvectorInequalityRelation relation = bvRelationOf(parse(formula));
+			assertThrowsUnsupported(formula + " getPolynomialTerm", relation::getPolynomialTerm);
+			assertThrowsUnsupported(formula + " tryToConvertToEquivalentNonStrictRelation",
+					relation::tryToConvertToEquivalentNonStrictRelation);
+			assertThrowsUnsupported(formula + " mul", () -> relation.mul(mScript, Rational.MONE));
+		}
+	}
+
+	private static void assertThrowsUnsupported(final String message, final Runnable runnable) {
+		try {
+			runnable.run();
+			Assert.fail(message + " did not throw");
+		} catch (final UnsupportedOperationException e) {
+			// expected
+		}
 	}
 }
