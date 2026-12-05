@@ -640,7 +640,7 @@ public class PolyPoNeTwoSidedTest {
 			"(bvult x (_ bv4 8))", "(bvuge x (_ bv4 8))", "(bvuge x (_ bv10 8))", "(bvugt x (_ bv3 8))",
 			"(= x (_ bv3 8))", "(distinct x (_ bv3 8))", "(bvsle x (_ bv253 8))", "(bvsge x (_ bv5 8))",
 			"(bvslt x (_ bv128 8))", "(bvule x (_ bv0 8))", "(= (_ bv5 8) x)", "(distinct (_ bv0 8) x)",
-			"(bvuge x (_ bv255 8))" };
+			"(bvuge x (_ bv255 8))", "(bvult x (_ bv255 8))", "(bvsgt x (_ bv128 8))" };
 
 	private void assertSameMeaning(final String message, final Term expected, final Term actual) {
 		Assert.assertEquals(message, LBool.UNSAT, SmtUtils.checkEquivalence(actual, expected, mScript));
