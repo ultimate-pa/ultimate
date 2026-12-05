@@ -33,6 +33,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
  * Values of this enum represent the relation symbol of some binary relations.
@@ -49,10 +50,6 @@ public enum RelationSymbol {
 
 	RelationSymbol(final String stringRepresentation) {
 		mStringRepresentation = stringRepresentation;
-	}
-
-	public enum BvSignedness {
-		SIGNED, UNSIGNED
 	}
 
 	@Override
@@ -317,6 +314,20 @@ public enum RelationSymbol {
 			return true;
 		}
 		return false;
+	}
+	
+	/**
+	 * @return true iff this is a "greater" relation symbol, i.e., one of GEQ, GREATER, BVUGE, BVUGT, BVSGE, BVSGT.
+	 */
+	public boolean isSomeGreaterRelationSymbol() {
+		return isRelationSymbolGE() || isRelationSymbolGT();
+	}
+	
+	/**
+	 * @return true iff this is a "less" relation symbol, i.e., one of LEQ, LESS, BVULE, BVULT, BVSLE, BVSLT.
+	 */
+	public boolean isSomeLessRelationSymbol() {
+		return isRelationSymbolLE() || isRelationSymbolLT();
 	}
 
 	public boolean isStrictRelation() {

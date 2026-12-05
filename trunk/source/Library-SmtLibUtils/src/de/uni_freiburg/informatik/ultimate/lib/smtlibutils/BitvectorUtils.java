@@ -43,6 +43,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvOp;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
  * Provides auxiliary methods for SMT bitvectors.
@@ -669,7 +670,7 @@ public final class BitvectorUtils {
 	 *         formula inline.
 	 */
 	private static boolean isAllOnes(final BitvectorConstant bv) {
-		return bv.getValue().equals(BitvectorConstant.maxValue(bv.getIndex()).getValue());
+		return bv.getValue().equals(BitvectorConstant.maxValue(bv.getIndex(), BvSignedness.UNSIGNED).getValue());
 	}
 
 	/**
