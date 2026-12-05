@@ -403,6 +403,11 @@ public class PolynomialRelation implements IPolynomialRelation {
 		return mPolynomialTerm;
 	}
 
+	@Override
+	public Sort getSort() {
+		return mPolynomialTerm.getSort();
+	}
+
 	/**
 	 * Returns a term representation of this PolynomialRelation where each summand occurs only positive and the
 	 * greater-than relation symbols are replaced by less-than relation symbols. If the term is equivalent to
@@ -553,6 +558,15 @@ public class PolynomialRelation implements IPolynomialRelation {
 		return new PolynomialRelation(
 				(AbstractGeneralizedAffineTerm<?>) PolynomialTermOperations.mul(mPolynomialTerm, r),
 				resultRelationSymbol);
+	}
+
+	/**
+	 * The alternative representation is the multiple with {@code -1}.
+	 */
+	@Override
+	public PolynomialRelation constructAlternativeRepresentation() {
+		// mul does not use the script
+		return mul(null, Rational.MONE);
 	}
 
 	@Override

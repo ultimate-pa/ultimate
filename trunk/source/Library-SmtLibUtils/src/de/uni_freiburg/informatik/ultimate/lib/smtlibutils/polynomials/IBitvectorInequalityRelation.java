@@ -188,6 +188,11 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	AbstractGeneralizedAffineTerm<?> getRhs();
 
 	@Override
+	default Sort getSort() {
+		return getLhs().getSort();
+	}
+
+	@Override
 	default AbstractGeneralizedAffineTerm<?> getPolynomialTerm() {
 		// There is no single polynomial term for a two-sided relation - see getLhs()/getRhs() instead. Callers of
 		// IPolynomialRelation.of never receive this type, because the shared factories return null for bitvector
