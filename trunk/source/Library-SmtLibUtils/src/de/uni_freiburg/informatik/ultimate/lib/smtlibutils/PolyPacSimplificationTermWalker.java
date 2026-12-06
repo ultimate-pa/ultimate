@@ -38,6 +38,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransforma
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.Repetition;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.TermWalker;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraph;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.NaiveEGraphStack;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
@@ -102,24 +103,32 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 
 	private static final boolean DEBUG_CHECK_RESULT = false;
 
+	private final NaiveEGraphStack mEGraph;
+
 	private PolyPacSimplificationTermWalker(final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mServices = services;
 		mMgdScript = mgdScript;
+		mEGraph = new NaiveEGraphStack(mMgdScript, mServices);
 	}
 
 	@Override
 	protected Term constructContextForApplicationTerm(final Term context, final FunctionSymbol symb,
 			final List<Term> allParams, final int selectedParam) {
-
-		return Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb, allParams, selectedParam,
-				CcTransformation.NONE);
+		final Term newContext = Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb,
+				allParams, selectedParam, CcTransformation.NONE);
+		mEGraph.pushStackFrame();
+		mEGraph.addFormula(newContext);
+		return newContext;
 	}
 
 	@Override
 	protected Term constructContextForQuantifiedFormula(final Term context, final int quant,
 			final List<TermVariable> vars) {
-		return Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context, vars,
-				CcTransformation.NONE);
+		final Term newContext = Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context,
+				vars, CcTransformation.NONE);
+		mEGraph.pushStackFrame();
+		mEGraph.addFormula(newContext);
+		return newContext;
 	}
 
 	@Override
@@ -184,6 +193,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForApplicationTerm(final Term context, final ApplicationTerm originalApplicationTerm,
 			final Term[] resultParams) {
+		mEGraph.popStackFrame();
 		if (!mServices.getProgressMonitorService().continueProcessing()) {
 			final CondisDepthCode contextCdc = CondisDepthCode.of(context);
 			throw new ToolchainCanceledException(this.getClass(),
@@ -238,6 +248,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForQuantifiedFormula(final Term context,
 			final QuantifiedFormula originalQuantifiedFormula, final Term resultSubformula) {
+		mEGraph.popStackFrame();
 		return SmtUtils.quantifier(mMgdScript.getScript(), originalQuantifiedFormula.getQuantifier(),
 				Arrays.asList(originalQuantifiedFormula.getVariables()), resultSubformula);
 	}
