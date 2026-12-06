@@ -47,7 +47,7 @@ public class PolynomialRelationUtils {
 	public enum ComparisonResult {
 		INCONSISTENT, IMPLIES, EXPLIES, EQUIVALENT;
 
-		public ComparisonResult switchDirection() {
+		public ComparisonResult reverseDirection() {
 			final ComparisonResult result;
 			switch (this) {
 			case EQUIVALENT:
@@ -114,7 +114,7 @@ public class PolynomialRelationUtils {
 		if (lhs instanceof BitvectorInequalityWithConstant && rhs instanceof PolynomialRelation) {
 			final ComparisonResult result = compareRepresentations((PolynomialRelation) rhs,
 					(BitvectorInequalityWithConstant) lhs);
-			return result == null ? null : result.switchDirection();
+			return result == null ? null : result.reverseDirection();
 		}
 		if (lhs instanceof BitvectorInequalityWithoutConstant && rhs instanceof BitvectorInequalityWithoutConstant) {
 			return compareRepresentations((BitvectorInequalityWithoutConstant) lhs,
@@ -360,7 +360,7 @@ public class PolynomialRelationUtils {
 		if (result == null) {
 			return (otherDirection == null);
 		} else {
-			return result.switchDirection().equals(otherDirection);
+			return result.reverseDirection().equals(otherDirection);
 		}
 	}
 
