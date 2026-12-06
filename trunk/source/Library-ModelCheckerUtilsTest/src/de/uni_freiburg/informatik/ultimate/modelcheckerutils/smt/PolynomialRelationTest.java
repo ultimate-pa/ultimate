@@ -1167,7 +1167,7 @@ public class PolynomialRelationTest {
 		Assert.assertEquals("unexpected comparison result", expected, result);
 		final ComparisonResult otherDirection = PolynomialRelationUtils.compare(rhs, lhs);
 		Assert.assertEquals("comparison in other direction does not match",
-				result == null ? null : result.switchDirection(), otherDirection);
+				result == null ? null : result.reverseDirection(), otherDirection);
 		if (!CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER || result == null) {
 			return;
 		}
