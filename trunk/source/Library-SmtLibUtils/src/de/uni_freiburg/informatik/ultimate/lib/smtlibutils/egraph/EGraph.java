@@ -96,6 +96,31 @@ public class EGraph {
 	}
 
 	/**
+	 * Copy constructor.
+	 *
+	 * @param eGraph the EGraph instance to be copied
+	 */
+	protected EGraph(final EGraph eGraph) {
+		mMgdScript = eGraph.mMgdScript;
+		mServices = eGraph.mServices;
+
+		mUnionFind = eGraph.mUnionFind.clone();
+		mDistinctSets = new HashMap<>(eGraph.mDistinctSets);
+		mSelectArrayPartition = new HashMap<>(eGraph.mSelectArrayPartition);
+		mSelectIndexPartition = new HashMap<>(eGraph.mSelectIndexPartition);
+	}
+
+	/*
+	 * (non-Javadoc)
+	 *
+	 * @see java.lang.Object#clone()
+	 */
+	@Override
+	public EGraph clone() {
+		return new EGraph(this);
+	}
+
+	/**
 	 * Comparator which orders {@link Term}s by increasing size. If two Terms of
 	 * size one are ordered using the order literal < constant symbol < variable.
 	 * Otherwise, in all other cases we order the Terms using
@@ -168,7 +193,6 @@ public class EGraph {
 	 * Adds select terms to the datastructure, creating new partitions for their
 	 * arguments if necessary.
 	 **/
-	// assumes select term arguments have already been added
 	private void addSelectTerm(final ApplicationTerm selectTerm) {
 		assert selectTerm.getFunction().getName().equals("select");
 		assert selectTerm.getParameters().length == 2;
