@@ -481,7 +481,7 @@ public class PolynomialRelationUtilsTest {
 	}
 
 	private static ComparisonResult switchDirection(final ComparisonResult result) {
-		return result == null ? null : result.switchDirection();
+		return result == null ? null : result.reverseDirection();
 	}
 
 	/**
