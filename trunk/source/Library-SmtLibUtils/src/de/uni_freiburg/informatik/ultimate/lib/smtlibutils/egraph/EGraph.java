@@ -27,7 +27,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.ImmutableSet;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
-public class EGraph {
+public class EGraph implements EGraphInterface {
 	/**
 	 * This option allows us to toggle whether we detect congruence relations.
 	 */
@@ -338,6 +338,7 @@ public class EGraph {
 	 * Creates an egraph-like datastructure from a formula which is assumed to be of
 	 * the form of a list of conjuncts.
 	 **/
+	@Override
 	public void addFormula(final Term formula) {
 		final Term[] conjuncts = SmtUtils.getConjuncts(formula);
 		mMgdScript.lock(this);
@@ -486,16 +487,10 @@ public class EGraph {
 	}
 
 	/**
-	 * Whether a term is implied by the egraph or we do not know if it is implied.
-	 **/
-	public enum Implication {
-		IMPLIED, UNKNOWN
-	}
-
-	/**
 	 * Method that given a term, returns IMPLIED or UNKNOWN after checking if the
 	 * given term is implied by the egraph
 	 **/
+	@Override
 	public Implication isImplied(final Term term) {
 		final BinaryEqualityRelation binaryEqRelation = BinaryEqualityRelation.convert(term);
 		if (binaryEqRelation != null) {
@@ -520,6 +515,7 @@ public class EGraph {
 	/**
 	 * Checks if both terms are in the same equivalence class
 	 **/
+	@Override
 	public boolean areEquivalent(final Term a, final Term b) {
 		if (mUnionFind.find(a) == null) {
 			return false;
@@ -530,6 +526,7 @@ public class EGraph {
 	/**
 	 * Checks if two terms are known to be distinct.
 	 **/
+	@Override
 	public boolean areDistinct(final Term a, final Term b) {
 		if (!(mDistinctSets.containsKey(mUnionFind.getContainingSet(a)))
 				|| !(mDistinctSets.containsKey(mUnionFind.getContainingSet(b)))) {
@@ -540,8 +537,7 @@ public class EGraph {
 
 	}
 
-
-
+	@Override
 	public EqualityStatus checkEqalityStatus(final Term a, final Term b) {
 		if (areEquivalent(a, b)) {
 			return EqualityStatus.EQUAL;
@@ -555,6 +551,7 @@ public class EGraph {
 	/**
 	 * Returns a map from each term to its representative.
 	 **/
+	@Override
 	public HashMap<Term, Term> getRepresentativeMap() {
 		final HashMap<Term, Term> representativeMap = new HashMap();
 		for (final Term term : mUnionFind.getAllElements()) {

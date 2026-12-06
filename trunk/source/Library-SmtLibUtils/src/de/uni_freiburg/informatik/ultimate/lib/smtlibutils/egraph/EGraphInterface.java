@@ -1,6 +1,9 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph;
 
+import java.util.HashMap;
+
 import de.uni_freiburg.informatik.ultimate.logic.Term;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.EqualityStatus;
 
 public interface EGraphInterface {
 	/**
@@ -13,4 +16,12 @@ public interface EGraphInterface {
 	void addFormula(final Term formula);
 
 	Implication isImplied(final Term term);
+
+	boolean areEquivalent(final Term a, final Term b);
+
+	boolean areDistinct(final Term a, final Term b);
+
+	EqualityStatus checkEqalityStatus(final Term a, final Term b);
+
+	HashMap<Term, Term> getRepresentativeMap();
 }
