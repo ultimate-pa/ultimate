@@ -25,7 +25,6 @@
  */
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
-import java.math.BigInteger;
 import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
@@ -153,23 +152,9 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	 */
 	private static IPolynomialRelation constructWithConstant(final RelationSymbol relationSymbol,
 			final AbstractGeneralizedAffineTerm<?> lhs, final BitvectorConstant rhs) {
-		final Sort sort = lhs.getSort();
-		switch (BitvectorInequalityWithConstant.checkCollapseAtSortBoundary(relationSymbol, rhs)) {
-		case NONE:
-			return new BitvectorInequalityWithConstant(relationSymbol, lhs, rhs);
-		case TRUE:
-			return PolynomialRelation.constructTrivialRelation(sort, true);
-		case FALSE:
-			return PolynomialRelation.constructTrivialRelation(sort, false);
-		case EQUALITY:
-			return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.EQ, lhs,
-					AffineTerm.constructConstant(sort, rhs.getValue()));
-		case DISTINCT:
-			return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.DISTINCT, lhs,
-					AffineTerm.constructConstant(sort, rhs.getValue()));
-		default:
-			throw new AssertionError("unknown value");
-		}
+		final IPolynomialRelation collapsed =
+				BitvectorInequalityWithConstant.checkCollapseAtSortBoundary(relationSymbol, lhs, rhs);
+		return collapsed == null ? new BitvectorInequalityWithConstant(relationSymbol, lhs, rhs) : collapsed;
 	}
 
 

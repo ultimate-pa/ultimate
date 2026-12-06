@@ -25,12 +25,15 @@
  */
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
+import java.math.BigInteger;
+
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
+import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
@@ -68,7 +71,7 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 		assert !lhs.isConstant() : "left-hand side must not be constant";
 		assert SmtSortUtils.getBitvectorLength(lhs.getSort()) == rhs.getIndex().intValueExact()
 				: "polynomial and constant have different bit widths";
-		assert checkCollapseAtSortBoundary(relationSymbol, rhs) == SortBoundaryCollapse.NONE
+		assert checkCollapseAtSortBoundary(relationSymbol, lhs, rhs) == null
 				: "constant is the minimum or maximum of the sort, the relation collapses";
 		mRelationSymbol = relationSymbol;
 		mLhs = lhs;
@@ -192,53 +195,102 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 		return mRelationSymbol.swapParameters().constructTerm(script, constant, polynomial);
 	}
 
-	/** Result of {@link #checkCollapseAtSortBoundary}. */
-	enum SortBoundaryCollapse {
-		/** The relation does not collapse. */
-		NONE,
-		/** The relation is equivalent to true. */
-		TRUE,
-		/** The relation is equivalent to false. */
-		FALSE,
-		/** The relation is equivalent to {@code lhs = rhs}. */
-		EQUALITY,
-		/** The relation is equivalent to {@code lhs != rhs}. */
-		DISTINCT
-	}
-
 	/**
 	 * Checks whether the relation {@code lhs relationSymbol rhs} collapses because the constant {@code rhs} is the
 	 * minimum or maximum of the sort (unsigned or signed, depending on the symbol), independent of the value of
-	 * {@code lhs}. Every relation whose constant is the minimum or maximum collapses:
+	 * {@code lhs}. In addition, strict/non-strict bounds one step away from the boundary can collapse to equality or
+	 * disequality.
+	 *
+	 * Every relation whose constant is the minimum or maximum collapses:
 	 * <ul>
 	 * <li>{@code x <u MIN} and {@code x >u MAX} -&gt; {@code false} (no value is left)
 	 * <li>{@code x <=u MIN} and {@code x >=u MAX} -&gt; {@code x = c} (exactly one value is left)
 	 * <li>{@code x <=u MAX} and {@code x >=u MIN} -&gt; {@code true} (no value is excluded)
 	 * <li>{@code x <u MAX} and {@code x >u MIN} -&gt; {@code x != c} (exactly one value is excluded)
 	 * </ul>
+	 * Also, adjacent constants collapse as follows:
+	 * <ul>
+	 * <li>strict upper bound at {@code MIN+1} and strict lower bound at {@code MAX-1} -&gt; equality (single value left),
+	 * <li>non-strict upper bound at {@code MAX-1} and non-strict lower bound at {@code MIN+1} -&gt; disequality
+	 *     (single value excluded).
+	 * </ul>
 	 * The signed symbols behave the same way against the signed minimum and maximum. Hence an instance of this class
 	 * never has its constant at the minimum or maximum: the factory {@link IBitvectorInequalityRelation#of} returns a
 	 * {@link PolynomialRelation} instead. {@link #negate()} and {@link #constructAlternativeRepresentation()} preserve
 	 * this, because negation keeps the constant and the signedness, and the complement swaps minimum and maximum.
+	 *
+	 * @return the collapsed relation if the inequality collapses, otherwise {@code null}.
 	 */
-	static SortBoundaryCollapse checkCollapseAtSortBoundary(final RelationSymbol relationSymbol,
-			final BitvectorConstant rhs) {
+	static IPolynomialRelation checkCollapseAtSortBoundary(final RelationSymbol relationSymbol,
+			final AbstractGeneralizedAffineTerm<?> lhs, final BitvectorConstant rhs) {
 		final BvSignedness signedness = relationSymbol.getSignedness();
-		final boolean constantIsMin = rhs.equals(BitvectorConstant.minValue(rhs.getIndex(), signedness));
-		final boolean constantIsMax = rhs.equals(BitvectorConstant.maxValue(rhs.getIndex(), signedness));
-		if (!constantIsMin && !constantIsMax) {
-			// The constant is not at the boundary, the common case. Nothing to collapse.
-			return SortBoundaryCollapse.NONE;
-		}
 		final boolean strict = relationSymbol.isStrictRelation();
 		final boolean constantIsUpperBound = !relationSymbol.isSomeGreaterRelationSymbol();
-		// Upper bound at the minimum or lower bound at the maximum: at most one value is left.
-		final boolean atMostOneValueLeft = constantIsUpperBound ? constantIsMin : constantIsMax;
-		if (atMostOneValueLeft) {
-			return strict ? SortBoundaryCollapse.FALSE : SortBoundaryCollapse.EQUALITY;
+		final Sort sort = lhs.getSort();
+		final BitvectorConstant min = BitvectorConstant.minValue(rhs.getIndex(), signedness);
+		final BitvectorConstant max = BitvectorConstant.maxValue(rhs.getIndex(), signedness);
+		final boolean constantIsMin = rhs.equals(min);
+		final boolean constantIsMax = rhs.equals(max);
+		final BitvectorConstant one = new BitvectorConstant(BigInteger.ONE, rhs.getIndex());
+		final BitvectorConstant minPlusOne = BitvectorConstant.bvadd(min, one);
+		final BitvectorConstant maxMinusOne = BitvectorConstant.bvsub(max, one);
+
+		if (strict) {
+			// Strict bounds at the boundary or directly next to it.
+			if (constantIsUpperBound) {
+				if (constantIsMin) {
+					return PolynomialRelation.constructTrivialRelation(sort, false);
+				}
+				if (rhs.equals(minPlusOne)) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.EQ, lhs,
+							AffineTerm.constructConstant(sort, min.getValue()));
+				}
+				if (constantIsMax) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.DISTINCT, lhs,
+							AffineTerm.constructConstant(sort, max.getValue()));
+				}
+			} else {
+				if (constantIsMax) {
+					return PolynomialRelation.constructTrivialRelation(sort, false);
+				}
+				if (rhs.equals(maxMinusOne)) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.EQ, lhs,
+							AffineTerm.constructConstant(sort, max.getValue()));
+				}
+				if (constantIsMin) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.DISTINCT, lhs,
+							AffineTerm.constructConstant(sort, min.getValue()));
+				}
+			}
+		} else {
+			// Non-strict bounds at the boundary or directly next to it.
+			if (constantIsUpperBound) {
+				if (constantIsMin) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.EQ, lhs,
+							AffineTerm.constructConstant(sort, min.getValue()));
+				}
+				if (rhs.equals(maxMinusOne)) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.DISTINCT, lhs,
+							AffineTerm.constructConstant(sort, max.getValue()));
+				}
+				if (constantIsMax) {
+					return PolynomialRelation.constructTrivialRelation(sort, true);
+				}
+			} else {
+				if (constantIsMax) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.EQ, lhs,
+							AffineTerm.constructConstant(sort, max.getValue()));
+				}
+				if (rhs.equals(minPlusOne)) {
+					return PolynomialRelation.of(TransformInequality.NO_TRANFORMATION, RelationSymbol.DISTINCT, lhs,
+							AffineTerm.constructConstant(sort, min.getValue()));
+				}
+				if (constantIsMin) {
+					return PolynomialRelation.constructTrivialRelation(sort, true);
+				}
+			}
 		}
-		// Upper bound at the maximum or lower bound at the minimum: at most one value is excluded.
-		return strict ? SortBoundaryCollapse.DISTINCT : SortBoundaryCollapse.TRUE;
+		return null;
 	}
 
 	/**
