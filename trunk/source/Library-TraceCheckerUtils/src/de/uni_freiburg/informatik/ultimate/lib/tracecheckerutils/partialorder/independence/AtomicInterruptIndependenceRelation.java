@@ -101,7 +101,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 			return Dependence.DEPENDENT;
 		}
 		if (isNonISRTransition(a) && isNonISRTransition(b)) {
-			if (!succOfSameThread(a) || succOfSameThread(b)) {
+			if (!succOfSameThread(a) || !succOfSameThread(b)) {
 				// Edges corresponding to a join are always dependent
 				return Dependence.DEPENDENT;
 			}
@@ -211,6 +211,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 				}
 			}
 		}
+		assert !isrEntryTransitions.isEmpty();
 		mProcNameToIsrEntries.put(isrThreadProcName, isrEntryTransitions);
 		return isrEntryTransitions;
 	}
