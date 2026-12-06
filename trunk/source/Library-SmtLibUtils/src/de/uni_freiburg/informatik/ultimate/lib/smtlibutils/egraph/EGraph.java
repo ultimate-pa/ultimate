@@ -105,9 +105,18 @@ public class EGraph implements EGraphInterface {
 		mServices = eGraph.mServices;
 
 		mUnionFind = eGraph.mUnionFind.clone();
-		mDistinctSets = new HashMap<>(eGraph.mDistinctSets);
-		mSelectArrayPartition = new HashMap<>(eGraph.mSelectArrayPartition);
-		mSelectIndexPartition = new HashMap<>(eGraph.mSelectIndexPartition);
+		mDistinctSets = new HashMap<>();
+		for (final ImmutableSet<Term> key : eGraph.mDistinctSets.keySet()) {
+			mDistinctSets.put(key, new HashSet<>(eGraph.mDistinctSets.get(key)));
+		}
+		mSelectArrayPartition = new HashMap<>();
+		for (final ImmutableSet<Term> key : eGraph.mSelectArrayPartition.keySet()) {
+			mSelectArrayPartition.put(key, new HashSet<>(eGraph.mSelectArrayPartition.get(key)));
+		}
+		mSelectIndexPartition = new HashMap<>();
+		for (final ImmutableSet<Term> key : eGraph.mSelectIndexPartition.keySet()) {
+			mSelectIndexPartition.put(key, new HashSet<>(eGraph.mSelectIndexPartition.get(key)));
+		}
 	}
 
 	/*
