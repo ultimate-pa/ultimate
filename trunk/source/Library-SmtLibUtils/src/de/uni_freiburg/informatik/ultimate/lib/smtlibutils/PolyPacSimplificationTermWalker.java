@@ -83,14 +83,14 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	 * (E.g., a {@link TermVariable}, a constant symbol (0-ary function symbol), a
 	 * select term `(select a k)`.)
 	 */
-	private static final boolean APPLY_CONSTANT_PROPAGATION = true;
+	private static final boolean APPLY_CONSTANT_PROPAGATION = false;
 
 	/**
 	 * TODO: egraph, equalities, representative, substitution Probably just refer to
 	 * the documentation of the method which implements the propagation. </br />
 	 * If you enable equality propagation you should disable constant propagation.
 	 */
-	private static final boolean APPLY_EQUALITY_PROPAGATION = false;
+	private static final boolean APPLY_EQUALITY_PROPAGATION = true;
 
 	/**
 	 * Try to simplify modulo terms.
@@ -103,12 +103,15 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 
 	private static final boolean DEBUG_CHECK_RESULT = false;
 
+	private static boolean USE_EGRAPH_STACK_EQUALITY_PROPAGATION = true;
+
 	private final NaiveEGraphStack mEGraph;
 
 	private PolyPacSimplificationTermWalker(final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mServices = services;
 		mMgdScript = mgdScript;
 		mEGraph = new NaiveEGraphStack(mMgdScript, mServices);
+		mEGraph.pushStackFrame();
 	}
 
 	@Override
@@ -148,6 +151,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 					} else {
 						throw new AssertionError();
 					}
+					mEGraph.popStackFrame();
 					return new TermContextTransformationEngine.FinalResultForAscend(result);
 				} else {
 					return new TermContextTransformationEngine.IntermediateResultForDescend(term);
@@ -158,9 +162,13 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 		}
 		Term result = term;
 		if (APPLY_EQUALITY_PROPAGATION) {
-			final EGraph egraph = new EGraph(mMgdScript, mServices);
-			egraph.addFormula(context);
-			result = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, result);
+			if (USE_EGRAPH_STACK_EQUALITY_PROPAGATION) {
+				result = SimplificationUtils.applyEqualityPropagation(mMgdScript, mEGraph, result);
+			} else {
+				final EGraph egraph = new EGraph(mMgdScript, mServices);
+				egraph.addFormula(context);
+				result = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, result);
+			}
 		}
 		if (APPLY_CONSTANT_PROPAGATION) {
 			result = SimplificationUtils.applyConstantPropagation(mMgdScript, context, result);
@@ -173,6 +181,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			result = SimplificationUtils.tryArraySimplification(mMgdScript,
 					x -> isValidInContext(mMgdScript.getScript(), context, x), result);
 		}
+		mEGraph.popStackFrame();
 		return new TermContextTransformationEngine.FinalResultForAscend(result);
 	}
 
