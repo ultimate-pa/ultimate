@@ -467,6 +467,59 @@ public class BitvectorInequalityRelationTest {
 		assertToTermEquals(relation, "false");
 	}
 
+	@Test
+	public void strictlyBelowUnsignedMinimumPlusOneCollapsesToEquality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvult x (_ bv1 8))", RelationSymbol.EQ);
+	}
+
+	@Test
+	public void strictlyAboveUnsignedMaximumMinusOneCollapsesToEquality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		for (final String formula : new String[] { "(bvult (_ bv254 8) x)", "(bvugt x (_ bv254 8))" }) {
+			assertCollapsesTo(formula, RelationSymbol.EQ);
+		}
+	}
+
+	@Test
+	public void atMostUnsignedMaximumMinusOneCollapsesToDisequality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvule x (_ bv254 8))", RelationSymbol.DISTINCT);
+	}
+
+	@Test
+	public void atLeastUnsignedMinimumPlusOneCollapsesToDisequality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvule (_ bv1 8) x)", RelationSymbol.DISTINCT);
+	}
+
+	@Test
+	public void strictlyBelowSignedMinimumPlusOneCollapsesToEquality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		// (_ bv129 8) is -127 in signed 8 bit.
+		assertCollapsesTo("(bvslt x (_ bv129 8))", RelationSymbol.EQ);
+	}
+
+	@Test
+	public void strictlyAboveSignedMaximumMinusOneCollapsesToEquality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		for (final String formula : new String[] { "(bvslt (_ bv126 8) x)", "(bvsgt x (_ bv126 8))" }) {
+			assertCollapsesTo(formula, RelationSymbol.EQ);
+		}
+	}
+
+	@Test
+	public void atMostSignedMaximumMinusOneCollapsesToDisequality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvsle x (_ bv126 8))", RelationSymbol.DISTINCT);
+	}
+
+	@Test
+	public void atLeastSignedMinimumPlusOneCollapsesToDisequality() {
+		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") });
+		assertCollapsesTo("(bvsle (_ bv129 8) x)", RelationSymbol.DISTINCT);
+	}
+
 	private void assertEquivalent(final String message, final Term expected, final Term actual) {
 		Assert.assertEquals(message, LBool.UNSAT, SmtUtils.checkEquivalence(actual, expected, mScript));
 	}
