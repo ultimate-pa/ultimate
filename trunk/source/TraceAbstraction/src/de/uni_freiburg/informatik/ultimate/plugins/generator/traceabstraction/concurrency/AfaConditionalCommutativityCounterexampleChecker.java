@@ -41,7 +41,6 @@ import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.IndependentPair;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.WrappedLetter;
-import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
@@ -71,13 +70,13 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	private final AfaConditionalCommutativityChecker<L> mChecker;
 	private final Function<Word<L>, IIpAbStrategyModule<L>> mAutomatonBuilderFactory;
 	private final IPreferenceOrderAutomaton<L, S2> mOrderAutomaton;
-	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
+	private final IIndependenceRelation<S1, L> mIndependenceRelation;
 	private final AutomataLibraryServices mAutomataServices;
 
 	public AfaConditionalCommutativityCounterexampleChecker(final IUltimateServiceProvider services,
 			final AfaConditionalCommutativityChecker<L> checker, final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
 			final Function<Word<L>, IIpAbStrategyModule<L>> automatonBuilderFactory,
-			final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> independenceRelation) {
+			final IIndependenceRelation<S1, L> independenceRelation) {
 		mLogger = services.getLoggingService().getLogger(AfaConditionalCommutativityCounterexampleChecker.class);
 		mChecker = checker;
 		mOrderAutomaton = orderAutomaton;
