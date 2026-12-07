@@ -26,8 +26,10 @@
  */
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collector;
+import java.util.stream.Stream;
 
 /**
  * Used for construction of BDDs representing boolean formulas over a given type of variables.
@@ -67,6 +69,11 @@ public class BddFactory<V> {
 
 	public Collector<Bdd, ?, Bdd> toDisjunction() {
 		return Collector.of(mManager::getFalse, mManager::or, mManager::or);
+	}
+
+	// TODO in general, must return a stream of cubes (literals may be negated)
+	public Stream<Set<V>> primeImplicants(final Bdd bdd) {
+		throw new UnsupportedOperationException("not yet implemented");
 	}
 
 	public <W> BddFactory<W> withRenaming(final Function<W, V> renamer) {
