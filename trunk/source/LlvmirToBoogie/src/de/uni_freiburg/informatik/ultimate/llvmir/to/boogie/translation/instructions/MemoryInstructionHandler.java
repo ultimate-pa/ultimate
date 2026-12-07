@@ -299,7 +299,7 @@ public final class MemoryInstructionHandler {
 	 *            The location in the source code where the instruction is defined.
 	 * @return The expression aux#memory[adress]
 	 */
-	private static Expression constructMemoryRead(final Expression addressExpr, final LlvmirLocation location) {
+	public static Expression constructMemoryRead(final Expression addressExpr, final LlvmirLocation location) {
 		return new ArrayAccessExpression(location, new IdentifierExpression(location, MEMORY_IDENTIFIER),
 				new Expression[] { addressExpr });
 	}

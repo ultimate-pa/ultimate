@@ -32,11 +32,14 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.d
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.TypeDeclarationBuilder.constructBitLengthPairTypeDeclaration;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromTypeContext;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.addAllocationStatements;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.constructMemoryRead;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions.MemoryInstructionHandler.constructMemoryWrite;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructBitLengthLiteral;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromValue;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructSignedExpression;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getBitLengthFromType;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -231,6 +234,8 @@ public final class CallInstructionHandler {
 			result.addFuncBlock(constructAssertFalse(location));
 		} else if (callIdentifier.equals("@abort") || callIdentifier.equals("@exit")) {
 			result.addFuncBlock(constructAssumeFalse(location));
+		} else if (callIdentifier.startsWith("@llvm.memcpy")) {
+			addMemcpyStatements(result, ctx, location);
 		} else if (callIdentifier.equals("@printf")) {
 			// This call can be ignored as it is not relevant for the Boogie translation
 		} else {
@@ -492,5 +497,39 @@ public final class CallInstructionHandler {
 		final Expression sizeExpr =
 				constructExpressionFromValue(sizeArg.value(), sizeArg.concreteType(), location, false);
 		addAllocationStatements(result, sizeExpr, identifier, location);
+	}
+
+	/**
+	 * Adds the statements for a call of llvm.memcpy.
+	 * 
+	 * @param result
+	 *            The result to which the statements are added.
+	 * @param callInst
+	 *            The parse tree context for the call instruction.
+	 * @param location
+	 *            The location in the source code where the instruction is defined.
+	 */
+	private static void addMemcpyStatements(final Result result, final LLVMIRParser.CallInstContext callInst,
+			final LlvmirLocation location) throws AssertionError {
+		final LLVMIRParser.ArgContext destination = callInst.args().arg(0);
+		final LLVMIRParser.ArgContext source = callInst.args().arg(1);
+		final LLVMIRParser.ArgContext length = callInst.args().arg(2);
+		final Expression destinationExpr =
+				constructExpressionFromValue(destination.value(), destination.concreteType(), location, false);
+		final Expression sourceExpr =
+				constructExpressionFromValue(source.value(), source.concreteType(), location, false);
+
+		for (int i = 0; i < Integer.parseInt(length.value().getText()); i++) {
+			final IntegerLiteral offset = new IntegerLiteral(location, String.valueOf(i));
+			final Expression destinationAddress =
+					new BinaryExpression(location, Operator.ARITHPLUS, destinationExpr, offset);
+			final Expression sourceAddress = new BinaryExpression(location, Operator.ARITHPLUS, sourceExpr, offset);
+			result.addFuncBlock(new AssignmentStatement(location,
+					new LeftHandSide[] { constructMemoryWrite(destinationAddress, location) },
+					new Expression[] { constructMemoryRead(sourceAddress, location) }));
+
+		}
+		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(MEMORY_IDENTIFIER, location));
+
 	}
 }
