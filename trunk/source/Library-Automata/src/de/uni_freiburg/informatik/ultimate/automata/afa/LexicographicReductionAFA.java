@@ -34,7 +34,6 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.SequencedSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -52,7 +51,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.UnifyHash;
 // We extend it by allowing clients to pass an order automaton (for a monitor-based preference order).
 // This requires ReductionState.Track(...) states to also track the current state of this order automaton.
 public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteAutomaton<L, ReductionState<L, S1, S2>> {
-	// TODO: implement order automaton
+
 	// The order automaton must be total and deterministic.
 	private final IPreferenceOrderAutomaton<L, S2> mOrderAutomaton;
 
@@ -60,7 +59,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 
 	// The independence automaton accepts words of the form "rho <ab> sigma" s.t. (rho,a,b,sigma) in I
 	private final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> mIndependenceAutomaton;
-	private final IIndependenceRelation<S1, L> mUnconditionalIdependenceReltion;
+	private final IIndependenceRelation<S1, L> mUnconditionalIndependenceRelation;
 
 	private final SequencedSet<ReductionState<L, S1, S2>> mInitialStates;
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
@@ -73,19 +72,27 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		mAlphabet = alphabet;
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
-		mUnconditionalIdependenceReltion = independenceRelation;
-		mInitialStates = constructInitialStates();
+		if (independenceRelation.isConditional()) {
+			throw new IllegalArgumentException("Expected an unconditional independence relation");
 
-		// TODO also allow unconditional (or prefix-state conditional) independence! --> avoid "wait" disjunct
+		}
+		// TODO: also has to be a symmetric relation, right?
+		mUnconditionalIndependenceRelation = independenceRelation;
+		mInitialStates = constructInitialStates();
+		// TODO also allow prefix-state conditional independence! --> avoid "wait" disjunct
 	}
 
 	private SequencedSet<ReductionState<L, S1, S2>> constructInitialStates() {
-		final Iterable<S1> independenceInitialStates = mIndependenceAutomaton.getInitialStates();
 		final S2 orderInitialState =
 				DataStructureUtils.getOneAndOnly(mOrderAutomaton.getInitialStates(), "initial state");
-		final LinkedHashSet<ReductionState<L, S1, S2>> initialStates = stream(independenceInitialStates)
-				.map(independenceState -> unify(new ReductionState.Track<>(independenceState, orderInitialState)))
-				.collect(Collectors.toCollection(LinkedHashSet::new));
+		final LinkedHashSet<ReductionState<L, S1, S2>> initialStates = new LinkedHashSet<>();
+		if (mIndependenceAutomaton == null) {
+			initialStates.add(unify(new ReductionState.Track<>(null, orderInitialState)));
+		} else {
+			stream(mIndependenceAutomaton.getInitialStates())
+					.map(independenceState -> unify(new ReductionState.Track<>(independenceState, orderInitialState)))
+					.forEach(initialStates::add);
+		}
 
 		return Collections.unmodifiableSequencedSet(initialStates);
 	}
@@ -117,75 +124,116 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		case ReductionState.Track(final S1 independenceState, final S2 orderState) -> true;
 		case ReductionState.Sleep(final S1 independenceState, final L sleepLetter) -> true;
 		case ReductionState.Wait(final S1 independenceState, final L waitLetter) -> false;
-		case ReductionState.Check(final S1 independenceState) -> !mIndependenceAutomaton.isFinal(independenceState);
+		case ReductionState.Check(final S1 independenceState) ->
+				mIndependenceAutomaton == null || !mIndependenceAutomaton.isFinal(independenceState);
 		};
 	}
 
 	@Override
 	public Bdd getSuccessors(final ReductionState<L, S1, S2> state, final L letter,
 			final BddFactory<ReductionState<L, S1, S2>> bddFactory) {
-		final Iterable<OutgoingInternalTransition<IndependenceLetter<L>, S1>> independenceTransitions =
-				mIndependenceAutomaton.internalSuccessors(state.independenceState(), new WrappedLetter<>(letter));
 
 		switch (state) {
 		case ReductionState.Track(final S1 independenceState, final S2 orderState):
+
 			// /\ { track(q', q'') | independenceState --(letter)--> q' /\ orderState --(letter)--> q'' }
 			final S2 orderSucc = getUniqueOrderSuccessor(orderState, letter);
-			final var trackConjunction = conjunction(bddFactory,
-					stream(independenceTransitions).map(t -> new ReductionState.Track<>(t.getSucc(), orderSucc)));
+			final Bdd trackConjunction = conjunction(bddFactory,
+					getWrappedSuccessors(independenceState, letter).map(q -> new ReductionState.Track<>(q, orderSucc)));
 
 			Bdd smallerLetterConjunction = bddFactory.getTrue();
-			for (final L letter2 : mAlphabet) {
-				// TODO: use the Order from the orderState instead
-				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(letter2, letter) < 0) {
-					// /\ { sleep(q', letter2) | independenceState --(letter)--> q' }
-					final Bdd putToSleepDisjunct = conjunction(bddFactory,
-							stream(independenceTransitions).map(t -> new ReductionState.Sleep<>(t.getSucc(), letter2)));
 
-					// TODO: Discuss if this change is sufficient
-					final IndependenceLetter<L> specialSymbol = new IndependentPair<>(letter, letter2);
+			for (final L letter2 : mAlphabet) {
+				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(letter2, letter) < 0) {
+
+					// /\ { sleep(q', letter2) | independenceState --(letter)--> q' }
+					final Bdd putTosleepDisjunct =
+							conjunction(bddFactory, getWrappedSuccessors(independenceState, letter)
+									.map(q -> new ReductionState.Sleep<>(q, letter2)));
 
 					// /\ { wait(q', letter2) | independenceState --(letter/letter2)--> q' }
-					final var specialSuccessors =
-							mIndependenceAutomaton.internalSuccessors(independenceState, specialSymbol);
-					final Bdd dependenceDisjunct = conjunction(bddFactory,
-							stream(specialSuccessors).map(t -> new ReductionState.Wait<>(t.getSucc(), letter2)));
+					// unless letter and letter2 are unconditionally independent
+					final Bdd dependenceDisjunct;
+					if (isUnconditionallyIndependent(letter, letter2)) {
+						dependenceDisjunct = bddFactory.getFalse();
+					} else {
+						dependenceDisjunct =
+								conjunction(bddFactory, getIndependentPairSuccessors(independenceState, letter, letter2)
+										.map(q -> new ReductionState.Wait<>(q, letter2)));
+					}
 
-					smallerLetterConjunction = smallerLetterConjunction.and(putToSleepDisjunct.or(dependenceDisjunct));
+					smallerLetterConjunction = smallerLetterConjunction.and(putTosleepDisjunct.or(dependenceDisjunct));
 				}
 			}
+
 			return trackConjunction.and(smallerLetterConjunction);
 
 		case ReductionState.Sleep(final S1 independenceState, final L sleepLetter):
+
 			if (Objects.equals(sleepLetter, letter)) {
 				return bddFactory.getFalse();
 			}
 
 			// /\ { sleep(q', sleepLetter) | independenceState --(letter)--> q' }
-			final Bdd stayAsleepDisjunct = conjunction(bddFactory,
-					stream(independenceTransitions).map(t -> new ReductionState.Sleep<>(t.getSucc(), sleepLetter)));
+			final Bdd stayAsleepDisjunct = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter)
+					.map(q -> new ReductionState.Sleep<>(q, sleepLetter)));
 
 			// /\ { wait(q', sleepLetter) | independenceState --(letter/sleepLetter)--> q' }
-			final IndependenceLetter<L> specialSymbol = new IndependentPair<>(letter, sleepLetter);
-			final var specialSuccessors = mIndependenceAutomaton.internalSuccessors(independenceState, specialSymbol);
-			final Bdd dependenceDisjunct = conjunction(bddFactory,
-					stream(specialSuccessors).map(t -> new ReductionState.Wait<>(t.getSucc(), sleepLetter)));
+			// unless letter and sleepLetter are unconditionally independent
+			final Bdd dependenceDisjunct;
+			if (isUnconditionallyIndependent(letter, sleepLetter)) {
+				dependenceDisjunct = bddFactory.getFalse();
+			} else {
+				dependenceDisjunct =
+						conjunction(bddFactory, getIndependentPairSuccessors(independenceState, letter, sleepLetter)
+								.map(q -> new ReductionState.Wait<>(q, sleepLetter)));
+			}
 
 			return stayAsleepDisjunct.or(dependenceDisjunct);
 
 		case ReductionState.Wait(final S1 independenceState, final L waitLetter):
+
 			if (Objects.equals(waitLetter, letter)) {
 				return bddFactory.variable(unify(new ReductionState.Check<>(independenceState)));
 			}
+
 			// /\ { wait(q', waitLetter) | independenceState --(letter)--> q' }
 			return conjunction(bddFactory,
-					stream(independenceTransitions).map(t -> new ReductionState.Wait<>(t.getSucc(), waitLetter)));
+					getWrappedSuccessors(independenceState, letter).map(q -> new ReductionState.Wait<>(q, waitLetter)));
 
 		case ReductionState.Check(final S1 independenceState):
+
 			// /\ { check(q') | independenceState --(letter)--> q' }
 			return conjunction(bddFactory,
-					stream(independenceTransitions).map(t -> new ReductionState.Check<>(t.getSucc())));
+					getWrappedSuccessors(independenceState, letter).map(q -> new ReductionState.Check<>(q)));
 		}
+	}
+
+	private boolean isUnconditionallyIndependent(final L a, final L b) {
+		return mUnconditionalIndependenceRelation.isIndependent(null, a,
+				b) == IIndependenceRelation.Dependence.INDEPENDENT;
+	}
+
+	private Stream<S1> getWrappedSuccessors(final S1 independenceState, final L letter) {
+
+		// no independence automaton, so just preserve the dummy state "null"
+		if (mIndependenceAutomaton == null) {
+			return Stream.of(independenceState);
+		}
+
+		return stream(mIndependenceAutomaton.internalSuccessors(independenceState, new WrappedLetter<>(letter)))
+				.map(OutgoingInternalTransition::getSucc);
+	}
+
+	private Stream<S1> getIndependentPairSuccessors(final S1 independenceState, final L a, final L b) {
+
+		// no independence automaton, so just preserve the dummy state "null"
+		if (mIndependenceAutomaton == null) {
+			return Stream.empty();
+		}
+
+		return stream(mIndependenceAutomaton.internalSuccessors(independenceState, new IndependentPair<>(a, b)))
+				.map(OutgoingInternalTransition::getSucc);
 	}
 
 	private ReductionState<L, S1, S2> unify(final ReductionState<L, S1, S2> state) {

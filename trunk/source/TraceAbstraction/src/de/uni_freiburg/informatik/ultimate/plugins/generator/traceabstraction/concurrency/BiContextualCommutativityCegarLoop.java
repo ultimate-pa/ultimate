@@ -46,6 +46,8 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLette
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.LockstepPreferenceOrderAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.LockstepPreferenceOrderAutomaton.LockstepState;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.core.model.translation.IProgramExecution;
@@ -74,20 +76,20 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.TaCheckAndRefinementPreferences;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
-public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
+public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		extends BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IPredicate>> {
 
 	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mUnconditionalIndependenceRelation;
-	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, S> mConCounterexampleChecker;
-	private final IPreferenceOrderAutomaton<L, S> mOrderAutomaton;
+	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mConCounterexampleChecker;
+	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
 	private final List<INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate>> mIndependenceAutomata =
 			new ArrayList<>();
 	private boolean mCounterexampleWasRedundant;
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, NaiveUnionNwa.UnionState<IPredicate>> mIndependenceAutomaton;
 	private VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
 	private CommutativityProof<L> mIndependenceProof;
-	private LexicographicReductionAFA<L, NaiveUnionNwa.UnionState<IPredicate>, S> mReduction;
-	private Set<L> mAlphabet;
+	private LexicographicReductionAFA<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mReduction;
+	private final Set<L> mAlphabet;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final IAlternatingFiniteAutomaton<L, IPredicate> initialAbstraction, final IIcfg<IcfgLocation> rootNode,
@@ -100,6 +102,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		// TODO setup unconditional / prefix-only commutativity relation
 		// TODO any setup needed for commutativity synthesis
 		// TODO: construct mIndependenceAlphabet
+		mAlphabet = initialAbstraction.getAlphabet();
 		mIndependenceAutomaton = null;
 		mCounterexampleWasRedundant = false;
 		mOrderAutomaton = createOrderAutomaton();
@@ -112,12 +115,14 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		return null;
 	}
 
-	private IPreferenceOrderAutomaton<L, S> createOrderAutomaton() {
+	private IPreferenceOrderAutomaton<L, LockstepState> createOrderAutomaton() {
 		// TODO implement
-		return null;
+		// Do we fix a specific order here (e.g. LockstepPreferenceOrderAutomaton) or leave it as a parameter?
+		// From where do we get the threads?
+		return new LockstepPreferenceOrderAutomaton<>(null, new VpAlphabet<>(mAlphabet));
 	}
 
-	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, S>
+	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState>
 			setupCommutativityConditionSynthesis(final ICopyActionFactory<L> copyFactory,
 					final Class<L> transitionClazz) {
 
@@ -180,6 +185,9 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 
 			mIndependenceProof = null;
 			mCounterexampleWasRedundant = false;
+
+			// redundant trace is not accepted by the new abstraction
+			return true;
 		}
 
 		throw new UnsupportedOperationException("not yet implemented");
