@@ -358,6 +358,31 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	}
 
 	/**
+	 * Handles the visit event for an external global variable declaration in the LLVM IR parse tree.
+	 *
+	 * The global variable gets an address, but no start value, since it is defined in another file.
+	 *
+	 * @param ctx
+	 *            The parse tree context for the global variable declaration.
+	 * @return null, since the address is collected and added at the end of the translation.
+	 */
+	@Override
+	public Result visitGlobalDecl(final LLVMIRParser.GlobalDeclContext ctx) {
+		final LLVMIRParser.TypeContext type = ctx.type();
+		final String identifier = unifyIdentifier(ctx.GlobalIdent().getText());
+		final LlvmirLocation location = constructLocation(ctx);
+
+		final String addressIdentifier = constructAddressIdentifier(identifier);
+		final AssignmentStatement addressAssignment =
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, addressIdentifier) },
+						new Expression[] { new IntegerLiteral(location, String.valueOf(mNextGlobalAddress)) });
+		mGlobalVars.put(addressIdentifier,
+				new Pair<>(constructVarDecFromString("int", addressIdentifier, location), addressAssignment));
+		mNextGlobalAddress += mDataLayout.getTypeSize(type);
+		return null;
+	}
+
+	/**
 	 * Handles the visit event for a local variable definition in the LLVM IR parse tree.
 	 *
 	 * This method translates the local variable definition into a Boogie variable declaration and initializes it based
