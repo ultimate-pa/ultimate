@@ -33,6 +33,7 @@ import java.util.Objects;
 import java.util.function.Function;
 
 import de.uni_freiburg.informatik.ultimate.automata.Word;
+import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation.Dependence;
@@ -56,13 +57,13 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 	private final ILogger mLogger;
 	private final TransFormulaSymmetricDifference<L> mDifference;
 	private final ICopyActionFactory<L> mCopyFactory;
-	private final IIndependenceRelation<IPredicate, L> mIndependenceRelation;
+	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
 	private final Function<Counterexample<L>, IRefinementStrategy<L>> mBuildStrategy;
 
 	public AfaConditionalCommutativityChecker(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final ICopyActionFactory<L> copyFactory,
 			final Function<Counterexample<L>, IRefinementStrategy<L>> buildStrategy,
-			final IIndependenceRelation<IPredicate, L> independenceRelation) {
+			final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> independenceRelation) {
 		mServices = services;
 		mManagedScript = mgdScript;
 		mLogger = services.getLoggingService().getLogger(getClass());

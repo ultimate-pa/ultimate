@@ -44,6 +44,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAF
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingInternalTransition;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnifyHash;
 
@@ -59,6 +60,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 
 	// The independence automaton accepts words of the form "rho <ab> sigma" s.t. (rho,a,b,sigma) in I
 	private final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> mIndependenceAutomaton;
+	private final IIndependenceRelation<S1, L> mUnconditionalIdependenceReltion;
 
 	private final SequencedSet<ReductionState<L, S1, S2>> mInitialStates;
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
@@ -66,10 +68,12 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	// before the search, do an intersection of the current abstraction (transformed to an AFA) with the reduction AFA
 	public LexicographicReductionAFA(final Set<L> alphabet,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
-			final IPreferenceOrderAutomaton<L, S2> orderAutomaton) {
+			final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
+			final IIndependenceRelation<S1, L> independenceRelation) {
 		mAlphabet = alphabet;
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
+		mUnconditionalIdependenceReltion = independenceRelation;
 		mInitialStates = constructInitialStates();
 
 		// TODO also allow unconditional (or prefix-state conditional) independence! --> avoid "wait" disjunct

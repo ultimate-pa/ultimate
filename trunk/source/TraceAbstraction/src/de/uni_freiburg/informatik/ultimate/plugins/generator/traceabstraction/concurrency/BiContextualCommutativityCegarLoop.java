@@ -40,6 +40,7 @@ import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
+import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAFA;
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
@@ -76,7 +77,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		extends BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IPredicate>> {
 
-	private final IIndependenceRelation<IPredicate, L> mUnconditionalIndependenceRelation;
+	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mUnconditionalIndependenceRelation;
 	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, S> mConCounterexampleChecker;
 	private final IPreferenceOrderAutomaton<L, S> mOrderAutomaton;
 	private final List<INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate>> mIndependenceAutomata =
@@ -85,6 +86,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, NaiveUnionNwa.UnionState<IPredicate>> mIndependenceAutomaton;
 	private VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
 	private CommutativityProof<L> mIndependenceProof;
+	private LexicographicReductionAFA<L, NaiveUnionNwa.UnionState<IPredicate>, S> mReduction;
+	private Set<L> mAlphabet;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final IAlternatingFiniteAutomaton<L, IPredicate> initialAbstraction, final IIcfg<IcfgLocation> rootNode,
@@ -104,7 +107,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		mConCounterexampleChecker = setupCommutativityConditionSynthesis(copyFactory, transitionClazz);
 	}
 
-	private IIndependenceRelation<IPredicate, L> createUnconditionalIndependenceRelation() {
+	private IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> createUnconditionalIndependenceRelation() {
 		// TODO implement
 		return null;
 	}
@@ -155,6 +158,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 	@Override
 	protected boolean isAbstractionEmpty() throws AutomataOperationCanceledException {
 		// TODO construct reduction automaton and intersect with abstraction
+		mReduction = new LexicographicReductionAFA<>(mAlphabet, mIndependenceAutomaton, mOrderAutomaton,
+				mUnconditionalIndependenceRelation);
 		// TODO use naive or optimized emptiness implementation
 		throw new UnsupportedOperationException("not yet implemented");
 	}
