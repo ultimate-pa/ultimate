@@ -202,7 +202,7 @@ public final class CallInstructionHandler {
 			addModifiedGlobalVars(result, callIdentifier, location, declarations);
 			final ArrayList<Expression> args = new ArrayList<>();
 			for (final LLVMIRParser.ArgContext arg : callInst.args().arg()) {
-				args.add(constructExpressionFromValue(arg.value(), typeContext, location, false));
+				args.add(constructExpressionFromValue(arg.value(), arg.concreteType(), location, false));
 			}
 			final VariableLHS varLhs = new VariableLHS(location, identifier);
 			final CallStatement callStmt = new CallStatement(location, false, new VariableLHS[] { varLhs },

@@ -67,7 +67,7 @@ public final class TerminatorInstructionHandler {
 	/**
 	 * Constructs the statements for a return terminator.
 	 *
-	 * Void returns and returns with an integer value are supported.
+	 * Void returns and returns with an integer or pointer value are supported.
 	 *
 	 * @param ctx
 	 *            The parse tree context for the ret terminator.
@@ -87,8 +87,9 @@ public final class TerminatorInstructionHandler {
 			result.addFuncBlock(returnStmt);
 		} else {
 			final LLVMIRParser.ConcreteTypeContext returnType = ctx.concreteType();
-			if (returnType.intType() == null) {
-				throw new AssertionError("The support for return types other than integers is not implemented yet.");
+			if (returnType.intType() == null && returnType.pointerType() == null) {
+				throw new AssertionError(
+						"The support for return types other than integers and pointers is not implemented yet.");
 			}
 			final VariableLHS returnVar = new VariableLHS(location, "ret");
 			final AssignmentStatement assignmentStmt = new AssignmentStatement(location,

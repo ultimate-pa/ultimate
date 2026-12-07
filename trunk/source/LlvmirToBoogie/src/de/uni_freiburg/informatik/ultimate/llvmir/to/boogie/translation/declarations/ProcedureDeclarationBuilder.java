@@ -149,7 +149,7 @@ public final class ProcedureDeclarationBuilder {
 	 *            The location in the source code where the function is defined.
 	 * @return A list with the output parameters, which is empty for void.
 	 * @throws AssertionError
-	 *             if the return type is neither void nor an integer type.
+	 *             if the return type is neither void nor an integer type nor a pointer.
 	 */
 	private static List<VarList> constructOutParams(final LLVMIRParser.TypeContext returnType,
 			final LlvmirLocation location) throws AssertionError {
@@ -166,9 +166,11 @@ public final class ProcedureDeclarationBuilder {
 			}
 			final VarList retVarList = new VarList(location, new String[] { "ret" }, returnTypePrim);
 			outParams.add(retVarList);
+		} else if (returnType.opaquePointerType() != null) {
+			outParams.add(new VarList(location, new String[] { "ret" }, new PrimitiveType(location, "int")));
 		} else {
 			throw new AssertionError(
-					"The support for return types other than void and integers is not implemented yet.");
+					"The support for return types other than void, integers and pointers is not implemented yet.");
 		}
 
 		return outParams;
