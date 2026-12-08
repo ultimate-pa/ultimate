@@ -57,6 +57,7 @@ import de.uni_freiburg.informatik.ultimate.automata.partialorder.DepthFirstTrave
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.LockstepPreferenceOrderAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.LockstepPreferenceOrderAutomaton.LockstepState;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.ConditionTransformingIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.AcceptingRunSearchVisitor;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -83,7 +84,6 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.Pr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.AfaConditionalCommutativityCounterexampleChecker.CommutativityProof;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.interpolantautomata.transitionappender.AbstractInterpolantAutomaton;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
-import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TraceAbstractionPreferenceInitializer.RefinementStrategy;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IIpAbStrategyModule;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IpAbStrategyModuleStraightlineAll;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.StrategyFactory;
@@ -94,7 +94,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		extends BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IPredicate>> {
 	private final Set<L> mAlphabet;
 	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
-	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mUnconditionalIndependenceRelation;
+	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
 
 	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mConCounterexampleChecker;
 
@@ -112,7 +112,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 			final IAlternatingFiniteAutomaton<L, IPredicate> initialAbstraction, final IIcfg<IcfgLocation> rootNode,
 			final CfgSmtToolkit csToolkit, final PredicateFactory predicateFactory, final TAPreferences taPrefs,
 			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services, final Class<L> transitionClazz,
-			final PredicateFactoryRefinement stateFactoryForRefinement, final ICopyActionFactory<L> copyFactory) {
+			final PredicateFactoryRefinement stateFactoryForRefinement, final ICopyActionFactory<L> copyFactory,
+			final IIndependenceRelation<IPredicate, L> independenceRelation) {
 		super(name, initialAbstraction, rootNode, csToolkit, predicateFactory, taPrefs, errorLocs, false, services,
 				transitionClazz, stateFactoryForRefinement);
 
@@ -122,21 +123,16 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		mAlphabet = initialAbstraction.getAlphabet();
 		mIndependenceAutomaton = null;
 		mCounterexampleWasRedundant = false;
-		mOrderAutomaton = createOrderAutomaton();
-		mUnconditionalIndependenceRelation = createUnconditionalIndependenceRelation();
+		mOrderAutomaton = createOrderAutomaton(rootNode);
+		mIndependenceRelation = new ConditionTransformingIndependenceRelation<>(independenceRelation,
+				NaiveUnionNwa.UnionState<IPredicate>::state);
 		mConCounterexampleChecker = setupCommutativityConditionSynthesis(copyFactory, transitionClazz);
 	}
 
-	private IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> createUnconditionalIndependenceRelation() {
-		// TODO implement
-		return null;
-	}
-
-	private IPreferenceOrderAutomaton<L, LockstepState> createOrderAutomaton() {
-		// TODO implement
-		// Do we fix a specific order here (e.g. LockstepPreferenceOrderAutomaton) or leave it as a parameter?
-		// From where do we get the threads?
-		return new LockstepPreferenceOrderAutomaton<>(null, new VpAlphabet<>(mAlphabet));
+	private IPreferenceOrderAutomaton<L, LockstepState> createOrderAutomaton(final IIcfg<IcfgLocation> rootNode) {
+		// TODO: Do we fix a specific order here (e.g. LockstepPreferenceOrderAutomaton) or leave it as a parameter?
+		return new LockstepPreferenceOrderAutomaton<>(List.copyOf(rootNode.getProcedureEntryNodes().keySet()),
+				new VpAlphabet<>(mAlphabet));
 	}
 
 	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState>
@@ -146,28 +142,27 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		Function<Counterexample<L>, IRefinementStrategy<L>> createStrategy;
 		{
 			final boolean computeCounterexampleExecution = false;
-			// TODO: Which RefinementStrategy do we use? I defaulted to SMTINTERPOL for now
-			final TaCheckAndRefinementPreferences<L> taCheckAndRefinementPrefs = new TaCheckAndRefinementPreferences<>(
-					getServices(), mPref, mPref.interpolation(), mSimplificationTechnique, mCsToolkit,
-					mPredicateFactory, mIcfg, RefinementStrategy.SMTINTERPOL, computeCounterexampleExecution);
+			final TaCheckAndRefinementPreferences<L> taCheckAndRefinementPrefs =
+					new TaCheckAndRefinementPreferences<>(getServices(), mPref, mPref.interpolation(),
+							mSimplificationTechnique, mCsToolkit, mPredicateFactory, mIcfg,
+							mPref.getConditionalCommutativityRefinementStrategy(), computeCounterexampleExecution);
 			final var commutativityStrategyFactory = new StrategyFactory<>(mLogger, mPref, taCheckAndRefinementPrefs,
 					mIcfg, mPredicateFactory, mPredicateFactoryInterpolantAutomata, transitionClazz);
 
-			// TODO: can we use mStateFactoryForRefinement here?
 			createStrategy = counterexample -> commutativityStrategyFactory.constructStrategy(mServices, counterexample,
 					mAbstraction, new SubtaskIterationIdentifier(mTaskIdentifier, getIteration()),
 					mStateFactoryForRefinement, getPreconditionProvider(), getPostconditionProvider());
 		}
 
 		final var conComChecker = new AfaConditionalCommutativityChecker<>(mServices, mCsToolkit.getManagedScript(),
-				copyFactory, createStrategy, mUnconditionalIndependenceRelation);
+				copyFactory, createStrategy, mIndependenceRelation);
 
 		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
 				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction, word,
 						mStateFactoryForRefinement);
 
 		return new AfaConditionalCommutativityCounterexampleChecker<>(mServices, conComChecker, mOrderAutomaton,
-				createAutomatonBuilder, mUnconditionalIndependenceRelation);
+				createAutomatonBuilder, mIndependenceRelation);
 	}
 
 	@Override
@@ -186,7 +181,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 			// construct reduction automaton
 			// TODO perhaps this should be moved: only re-construct it when mIndependenceAutomaton changes
 			mReduction = new LexicographicReductionAFA<>(mAlphabet, mIndependenceAutomaton, mOrderAutomaton,
-					mUnconditionalIndependenceRelation);
+					mIndependenceRelation);
 
 			// intersect the current abstraction (initial abstraction minus interpolant automata) and the reduction AFA
 			final var intersection =

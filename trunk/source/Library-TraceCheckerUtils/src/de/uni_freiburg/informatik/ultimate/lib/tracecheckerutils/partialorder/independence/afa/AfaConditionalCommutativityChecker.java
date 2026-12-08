@@ -76,8 +76,8 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		mIndependenceRelation = independenceRelation;
 	}
 
-	public Result<L> checkCommutativity(final NestedWord<L> trace, final int index, final IPredicate state,
-			final List<?> controlConfigurations, final L templateLetter) {
+	public Result<L> checkCommutativity(final NestedWord<L> trace, final int index, final List<?> controlConfigurations,
+			final L templateLetter) {
 
 		if (index < 0 || index + 1 >= trace.length()) {
 			throw new IllegalArgumentException("Index does not identify two consecutive trace letters");

@@ -81,9 +81,6 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 		mChecker = checker;
 		mOrderAutomaton = orderAutomaton;
 		mAutomatonBuilderFactory = automatonBuilderFactory;
-		if (independenceRelation.isConditional()) {
-			throw new IllegalArgumentException("Expected an unconditional independence relation");
-		}
 		mIndependenceRelation = independenceRelation;
 		mAutomataServices = new AutomataLibraryServices(services);
 	}
@@ -97,7 +94,6 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 
 		final NestedWord<L> trace = run.getWord();
 		final List<L> traceLetters = trace.asList();
-		final List<IPredicate> stateSequence = run.getStateSequence();
 		final List<S2> orderStates = computeOrderStates(trace);
 
 		for (int aIndex = 0; aIndex < trace.length() - 1; ++aIndex) {
@@ -127,8 +123,8 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 
 				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(b, c) < 0) {
 					// valid popr decomposition: check commutativity of a and b
-					final var checkResult = mChecker.checkCommutativity(trace, aIndex, stateSequence.get(aIndex),
-							controlConfigurations, templateLetter);
+					final var checkResult =
+							mChecker.checkCommutativity(trace, aIndex, controlConfigurations, templateLetter);
 
 					// process result and build interpolant automaton if successful
 					switch (checkResult.getType()) {
@@ -162,6 +158,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	private boolean isIndependent(final List<L> word,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> automaton, final int index) {
 
+		// TODO: support conditional commutativity
 		final Dependence dependence = mIndependenceRelation.isIndependent(null, word.get(index), word.get(index + 1));
 
 		if (dependence == Dependence.INDEPENDENT) {

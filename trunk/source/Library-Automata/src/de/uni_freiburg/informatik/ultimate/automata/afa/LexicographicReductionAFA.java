@@ -59,7 +59,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 
 	// The independence automaton accepts words of the form "rho <ab> sigma" s.t. (rho,a,b,sigma) in I
 	private final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> mIndependenceAutomaton;
-	private final IIndependenceRelation<S1, L> mUnconditionalIndependenceRelation;
+	private final IIndependenceRelation<S1, L> mIndependenceRelation;
 
 	private final SequencedSet<ReductionState<L, S1, S2>> mInitialStates;
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
@@ -72,12 +72,8 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		mAlphabet = alphabet;
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
-		if (independenceRelation.isConditional()) {
-			throw new IllegalArgumentException("Expected an unconditional independence relation");
-
-		}
 		// TODO: also has to be a symmetric relation, right?
-		mUnconditionalIndependenceRelation = independenceRelation;
+		mIndependenceRelation = independenceRelation;
 		mInitialStates = constructInitialStates();
 		// TODO also allow prefix-state conditional independence! --> avoid "wait" disjunct
 	}
@@ -164,7 +160,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 					// /\ { wait(q', letter2) | independenceState --(letter/letter2)--> q' }
 					// unless letter and letter2 are unconditionally independent
 					final Bdd dependenceDisjunct;
-					if (isUnconditionallyIndependent(letter, letter2)) {
+					if (isIndependent(independenceState, letter, letter2)) {
 						dependenceDisjunct = bddFactory.getFalse();
 					} else {
 						dependenceDisjunct =
@@ -191,7 +187,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			// /\ { wait(q', sleepLetter) | independenceState --(letter/sleepLetter)--> q' }
 			// unless letter and sleepLetter are unconditionally independent
 			final Bdd dependenceDisjunct;
-			if (isUnconditionallyIndependent(letter, sleepLetter)) {
+			if (isIndependent(independenceState, letter, sleepLetter)) {
 				dependenceDisjunct = bddFactory.getFalse();
 			} else {
 				dependenceDisjunct =
@@ -219,9 +215,8 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		}
 	}
 
-	private boolean isUnconditionallyIndependent(final L a, final L b) {
-		return mUnconditionalIndependenceRelation.isIndependent(null, a,
-				b) == IIndependenceRelation.Dependence.INDEPENDENT;
+	private boolean isIndependent(final S1 state, final L a, final L b) {
+		return mIndependenceRelation.isIndependent(state, a, b) == IIndependenceRelation.Dependence.INDEPENDENT;
 	}
 
 	private Stream<S1> getWrappedSuccessors(final S1 independenceState, final L letter) {
