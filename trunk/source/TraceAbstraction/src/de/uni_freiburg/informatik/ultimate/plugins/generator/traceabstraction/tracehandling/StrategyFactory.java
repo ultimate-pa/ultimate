@@ -27,6 +27,7 @@
 package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling;
 
 import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomataUtils;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -470,12 +471,13 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 				final InterpolantAutomaton setting, final IIpTcStrategyModule<?, L> preferenceIpTc) {
 			final InterpolantAutomaton realSetting =
 					mTaPrefs.overrideInterpolantAutomaton() ? mTaPrefs.interpolantAutomaton() : setting;
+			final var alphabet = NestedWordAutomataUtils.getVpAlphabet(mAbstraction);
 			switch (realSetting) {
 			case STRAIGHT_LINE:
-				return new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction,
-						mCounterexample.getWord(), mEmptyStackFactory);
+				return new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, alphabet, mCounterexample.getWord(),
+						mEmptyStackFactory);
 			case CANONICAL:
-				return new IpAbStrategyModuleCanonical<>(mServices, mLogger, mAbstraction, mCounterexample,
+				return new IpAbStrategyModuleCanonical<>(mServices, mLogger, alphabet, mCounterexample,
 						mEmptyStackFactory, mPredicateUnifier);
 			case TOTALINTERPOLATION2:
 				return new IpAbStrategyModuleTotalInterpolation<>(mServices, mAbstraction,
@@ -484,7 +486,7 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 			case ABSTRACT_INTERPRETATION:
 				final IIpTcStrategyModule<?, L> strategy =
 						preferenceIpTc == null ? createIpTcStrategyModulePreferences() : preferenceIpTc;
-				return new IpAbStrategyModuleAbstractInterpretation<>(mAbstraction, mCounterexample, mPredicateUnifier,
+				return new IpAbStrategyModuleAbstractInterpretation<>(alphabet, mCounterexample, mPredicateUnifier,
 						(IpTcStrategyModuleAbstractInterpretation<L>) strategy, mEmptyStackFactory);
 			case MCR:
 				return new IpAbStrategyModuleMcr<>(mCounterexample.getWord().asList(), mPredicateUnifier,
@@ -550,7 +552,5 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 				throw new UnsupportedOperationException("Currently, only postcondition false is supported");
 			}
 		}
-
 	}
-
 }

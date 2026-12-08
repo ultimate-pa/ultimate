@@ -28,10 +28,9 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.t
 
 import java.util.List;
 
-import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomataUtils;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -53,18 +52,18 @@ public class IpAbStrategyModuleStraightlineAll<LETTER> implements IIpAbStrategyM
 
 	private final IUltimateServiceProvider mServices;
 	private final Word<LETTER> mCounterexample;
-	private final IAutomaton<LETTER, IPredicate> mAbstraction;
+	private final VpAlphabet<LETTER> mAlphabet;
 	private final IEmptyStackStateFactory<IPredicate> mEmptyStackFactory;
 
 	private IpAbStrategyModuleResult<LETTER> mResult;
 	private final ILogger mLogger;
 
 	public IpAbStrategyModuleStraightlineAll(final IUltimateServiceProvider services, final ILogger logger,
-			final IAutomaton<LETTER, IPredicate> abstraction, final Word<LETTER> counterexample,
+			final VpAlphabet<LETTER> alphabet, final Word<LETTER> counterexample,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 		mServices = services;
 		mLogger = logger;
-		mAbstraction = abstraction;
+		mAlphabet = alphabet;
 		mCounterexample = counterexample;
 		mEmptyStackFactory = emptyStackFactory;
 	}
@@ -85,8 +84,7 @@ public class IpAbStrategyModuleStraightlineAll<LETTER> implements IIpAbStrategyM
 		mLogger.info(logMsg);
 		if (mResult == null) {
 			final StraightLineInterpolantAutomatonBuilder<LETTER> automatonBuilder =
-					new StraightLineInterpolantAutomatonBuilder<>(mServices, mCounterexample,
-							NestedWordAutomataUtils.getVpAlphabet(mAbstraction),
+					new StraightLineInterpolantAutomatonBuilder<>(mServices, mCounterexample, mAlphabet,
 							QualifiedTracePredicates.toList(usedIpps), mEmptyStackFactory,
 							InitialAndAcceptingStateMode.ONLY_FIRST_INITIAL_ONLY_FALSE_ACCEPTING);
 			final NestedWordAutomaton<LETTER, IPredicate> automaton = automatonBuilder.getResult();
@@ -94,5 +92,4 @@ public class IpAbStrategyModuleStraightlineAll<LETTER> implements IIpAbStrategyM
 		}
 		return mResult;
 	}
-
 }

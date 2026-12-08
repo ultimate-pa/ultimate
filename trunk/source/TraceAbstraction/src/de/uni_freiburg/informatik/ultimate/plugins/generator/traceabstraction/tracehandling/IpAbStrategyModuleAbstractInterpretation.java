@@ -30,9 +30,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
-import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.INestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.interpolant.QualifiedTracePredicates;
@@ -52,16 +51,16 @@ public class IpAbStrategyModuleAbstractInterpretation<LETTER extends IIcfgTransi
 	private final Counterexample<LETTER> mCounterexample;
 	private final IPredicateUnifier mPredicateUnifier;
 	private final IEmptyStackStateFactory<IPredicate> mEmptyStackFactory;
-	private final IAutomaton<LETTER, IPredicate> mAbstraction;
+	private final VpAlphabet<LETTER> mAlphabet;
 
 	private final IpTcStrategyModuleAbstractInterpretation<LETTER> mIpTcSmAbsInt;
 	private IpAbStrategyModuleResult<LETTER> mResult;
 
-	public IpAbStrategyModuleAbstractInterpretation(final IAutomaton<LETTER, IPredicate> abstraction,
+	public IpAbStrategyModuleAbstractInterpretation(final VpAlphabet<LETTER> alphabet,
 			final Counterexample<LETTER> counterexample, final IPredicateUnifier predicateUnifier,
 			final IpTcStrategyModuleAbstractInterpretation<LETTER> ipTcSmAbsInt,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
-		mAbstraction = abstraction;
+		mAlphabet = alphabet;
 		mCounterexample = counterexample;
 		mPredicateUnifier = predicateUnifier;
 		mIpTcSmAbsInt = ipTcSmAbsInt;
@@ -77,8 +76,7 @@ public class IpAbStrategyModuleAbstractInterpretation<LETTER extends IIcfgTransi
 					perfectIpps.stream().filter(a -> a.getOrigin() == runner.getClass()).collect(Collectors.toList());
 			assert !predicates.isEmpty();
 			final NestedWordAutomaton<LETTER, IPredicate> automaton =
-					runner.createInterpolantAutomatonBuilder(mPredicateUnifier,
-							(INestedWordAutomaton<LETTER, IPredicate>) mAbstraction, mCounterexample,
+					runner.createInterpolantAutomatonBuilder(mPredicateUnifier, mAlphabet, mCounterexample,
 							mEmptyStackFactory).getResult();
 			mResult = new IpAbStrategyModuleResult<>(automaton, predicates);
 		}

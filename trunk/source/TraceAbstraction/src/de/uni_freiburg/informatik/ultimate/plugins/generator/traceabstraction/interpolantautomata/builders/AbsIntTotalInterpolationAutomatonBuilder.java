@@ -36,8 +36,8 @@ import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.operations.Analyze;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.operations.Analyze.SymbolType;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
@@ -100,9 +100,9 @@ public class AbsIntTotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransi
 	 * @param symbolTable
 	 */
 	public AbsIntTotalInterpolationAutomatonBuilder(final IUltimateServiceProvider services,
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
-			final IAbstractInterpretationResult<?, LETTER, ?> aiResult, final IPredicateUnifier predicateUnifier,
-			final CfgSmtToolkit csToolkit, final Word<LETTER> currentCounterExample, final IIcfgSymbolTable symbolTable,
+			final VpAlphabet<LETTER> alphabet, final IAbstractInterpretationResult<?, LETTER, ?> aiResult,
+			final IPredicateUnifier predicateUnifier, final CfgSmtToolkit csToolkit,
+			final Word<LETTER> currentCounterExample, final IIcfgSymbolTable symbolTable,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 		mServices = services;
 		mLogger = services.getLoggingService().getLogger(Activator.PLUGIN_ID);
@@ -110,18 +110,17 @@ public class AbsIntTotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransi
 		mSymbolTable = symbolTable;
 		mCurrentCounterExample = currentCounterExample;
 		mStatementExtractor = new RcfgStatementExtractor();
-		mResult = constructAutomaton(oldAbstraction, aiResult, predicateUnifier, emptyStackFactory);
+		mResult = constructAutomaton(alphabet, aiResult, predicateUnifier, emptyStackFactory);
 	}
 
-	private NestedWordAutomaton<LETTER, IPredicate> constructAutomaton(
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
+	private NestedWordAutomaton<LETTER, IPredicate> constructAutomaton(final VpAlphabet<LETTER> alphabet,
 			final IAbstractInterpretationResult<?, LETTER, ?> aiResult, final IPredicateUnifier predicateUnifier,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 
 		mLogger.info("Creating interpolant automaton from AI predicates (total)");
 
-		final NestedWordAutomaton<LETTER, IPredicate> result = new NestedWordAutomaton<>(
-				new AutomataLibraryServices(mServices), oldAbstraction.getVpAlphabet(), emptyStackFactory);
+		final NestedWordAutomaton<LETTER, IPredicate> result =
+				new NestedWordAutomaton<>(new AutomataLibraryServices(mServices), alphabet, emptyStackFactory);
 
 		final int wordLength = mCurrentCounterExample.length();
 		assert wordLength > 1 : "Unexpected: length of word smaller or equal to 1.";
@@ -195,7 +194,7 @@ public class AbsIntTotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransi
 
 		// Add self-loops to final states
 		for (final IPredicate finalState : result.getFinalStates()) {
-			oldAbstraction.getAlphabet().forEach(l -> result.addInternalTransition(finalState, l, finalState));
+			alphabet.getInternalAlphabet().forEach(l -> result.addInternalTransition(finalState, l, finalState));
 		}
 
 		if (PRINT_PREDS_LIMIT < alreadyThereAsState.size()) {
@@ -208,7 +207,7 @@ public class AbsIntTotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransi
 					alreadyThereAsState.stream().map(IPredicate::toString).collect(Collectors.toList())));
 		}
 
-		enhanceResult(oldAbstraction, aiResult, result, predicateToStates, predicateUnifier);
+		enhanceResult(alphabet, aiResult, result, predicateToStates, predicateUnifier);
 
 		return result;
 	}
@@ -223,7 +222,7 @@ public class AbsIntTotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransi
 	 * @param predicateToStates
 	 * @param predicateUnifier
 	 */
-	private void enhanceResult(final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
+	private void enhanceResult(final VpAlphabet<LETTER> alphabet,
 			final IAbstractInterpretationResult<?, LETTER, ?> aiResult,
 			final NestedWordAutomaton<LETTER, IPredicate> result,
 			final Map<IPredicate, Set<IAbstractState<?>>> predicateToStates, final IPredicateUnifier predicateUnifier) {
@@ -244,7 +243,7 @@ public class AbsIntTotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransi
 				HoareTripleCheckerUtils.constructSdHoareTripleChecker(mLogger, mCsToolkit, predicateUnifier);
 
 		// Iterate over all letters in the alphabet to find matching inductive transitions.
-		for (final LETTER currentLetter : oldAbstraction.getAlphabet()) {
+		for (final LETTER currentLetter : alphabet.getInternalAlphabet()) {
 
 			final IInternalAction internalAction = (IInternalAction) currentLetter;
 
