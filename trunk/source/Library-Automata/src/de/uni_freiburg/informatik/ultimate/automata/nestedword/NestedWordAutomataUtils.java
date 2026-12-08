@@ -464,8 +464,8 @@ public final class NestedWordAutomataUtils {
 	}
 
 	public static <LETTER> VpAlphabet<LETTER> getVpAlphabet(final IAutomaton<LETTER, ?> automaton) {
-		if (automaton instanceof INwaBasis) {
-			return ((INwaBasis<LETTER, ?>) automaton).getVpAlphabet();
+		if (automaton instanceof final INwaBasis<LETTER, ?> nwa) {
+			return nwa.getVpAlphabet();
 		}
 		return new VpAlphabet<>(automaton.getAlphabet());
 	}
@@ -488,5 +488,4 @@ public final class NestedWordAutomataUtils {
 		return succ;
 
 	}
-
 }

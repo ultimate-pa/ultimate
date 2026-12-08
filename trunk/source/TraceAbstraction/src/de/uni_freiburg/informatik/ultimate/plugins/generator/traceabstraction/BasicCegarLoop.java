@@ -53,10 +53,10 @@ import de.uni_freiburg.informatik.ultimate.automata.IRun;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.EpsilonNestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INestedWordAutomaton;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaBasis;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomataUtils;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.operations.Accepts;
@@ -258,12 +258,7 @@ public abstract class BasicCegarLoop<L extends IIcfgTransition<?>, A extends IAu
 				new PredicateUnifier(mLogger, mServices, mCsToolkit.getManagedScript(), mPredicateFactory,
 						mCsToolkit.getSymbolTable(), mSimplificationTechnique, predicates.toArray(IPredicate[]::new));
 
-		final VpAlphabet<L> alphabet;
-		if (mAbstraction instanceof INwaBasis<?, ?>) {
-			alphabet = ((INwaBasis<L, ?>) mAbstraction).getVpAlphabet();
-		} else {
-			alphabet = new VpAlphabet<>(mAbstraction.getAlphabet());
-		}
+		final VpAlphabet<L> alphabet = NestedWordAutomataUtils.getVpAlphabet(mAbstraction);
 
 		// Create an automaton from the predicates.
 		// The automaton has no edges, only states; it is only useful in combination with some enhancement.
