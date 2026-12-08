@@ -63,7 +63,7 @@ public final class EcaToBoogieTranslator {
 		start.addStatements(ruleForks);
 		start.addStatement(call(mainId));
 		start.build();
-		final List<Declaration> declarations = new ArrayList<>(mSymbols.declarations());
+		final List<Declaration> declarations = new ArrayList<>(mSymbols.globalDeclarations());
 		declarations.addAll(mSymbols.getProcedures());
 		return new Unit(mLocation, declarations.toArray(Declaration[]::new));
 	}

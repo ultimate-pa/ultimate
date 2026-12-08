@@ -27,8 +27,7 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.TrueExternal
 /**
  * Encodes the fact that an event has occurred using a separate global Boolean flag. Initialization sets all flags
  * false. At each time step external flags are sampled afresh and internal flags are reset; internal occurrences then
- * set their flag true. Status variables are never changed by this encoding. Original ECA condition expressions are not
- * rewritten.
+ * set their flag true. This encoding only updates occurrence flags.
  */
 public final class EcaBoogieEventEncoding {
 	public record EventDescriptor(EventDeclaration declaration, VariableInfo variable) {

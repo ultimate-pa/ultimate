@@ -39,13 +39,15 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.TrueExternal
 
 /**
  * Registers variables and procedures while constructing a Boogie program from an ECA file. Source variables and action
- * statuses retain their identifiers; event-occurrence flags have separate generated names. Procedure scopes are
+ * action-status bits and event-occurrence flags have separate generated names. Procedure scopes are
  * explicit, and rule-to-procedure mappings use AST-node identity.
  */
 public final class EcaBoogieSymbolTable {
 	private final Map<DeclarationInformation, Map<String, VariableInfo>> mVariables = new LinkedHashMap<>();
 	private final Map<String, VariableInfo> mEventVariables = new LinkedHashMap<>();
-	private final Map<String, VariableInfo> mActionStatusVariables = new LinkedHashMap<>();
+	public record ActionStatus(VariableInfo active, VariableInfo done) { }
+
+	private final Map<String, ActionStatus> mActionStatuses = new LinkedHashMap<>();
 	private final Map<String, VariableInfo> mActionTimestamps = new LinkedHashMap<>();
 	private final Map<String, EventDeclaration> mEventDeclarations = new LinkedHashMap<>();
 	private final Set<String> mProcedureIds = new LinkedHashSet<>();
@@ -54,7 +56,7 @@ public final class EcaBoogieSymbolTable {
 	private final Set<String> mUsedNames = new LinkedHashSet<>();
 	private long mAuxiliaryCounter;
 
-	/** Registers a separate occurrence flag and, for internal events, a same-named global action status. */
+	/** Registers an occurrence flag and, for internal events, the two action-status bits. */
 	public VariableInfo registerEvent(final EventDeclaration declaration) {
 		Objects.requireNonNull(declaration);
 		final String name = declaration.getName();
@@ -85,10 +87,13 @@ public final class EcaBoogieSymbolTable {
 		return existing == null ? constructEventFlag(declaration) : existing;
 	}
 
-	public VariableInfo getOrCreateActionStatus(final InternalEventDeclaration declaration) {
+	public ActionStatus getOrCreateActionStatus(final InternalEventDeclaration declaration) {
 		rememberEvent(declaration);
-		return mActionStatusVariables.computeIfAbsent(declaration.getName(), name -> registerVariable(name,
-				EcaStatus.TYPE, DeclarationInformation.DECLARATIONINFO_GLOBAL, declaration.getLocation(), true));
+		return mActionStatuses.computeIfAbsent(declaration.getName(), name -> new ActionStatus(
+				registerGlobal(freshGeneratedId("eca$status$active$" + name), BoogieType.TYPE_BOOL,
+						declaration.getLocation()),
+				registerGlobal(freshGeneratedId("eca$status$done$" + name), BoogieType.TYPE_BOOL,
+						declaration.getLocation())));
 	}
 
 	/** One global last-occurrence timestamp per executed action name, shared across parallel rules. */
@@ -125,8 +130,7 @@ public final class EcaBoogieSymbolTable {
 		if (previous != null && previous.getClass() != declaration.getClass()) {
 			throw new IllegalArgumentException("Conflicting event kind for '" + declaration.getName() + "'");
 		}
-		if (lookupGlobal(declaration.getName()).isPresent()
-				&& !mActionStatusVariables.containsKey(declaration.getName())) {
+		if (lookupGlobal(declaration.getName()).isPresent()) {
 			throw new IllegalArgumentException("Event conflicts with variable '" + declaration.getName() + "'");
 		}
 		mEventDeclarations.putIfAbsent(declaration.getName(), declaration);
@@ -236,11 +240,6 @@ public final class EcaBoogieSymbolTable {
 
 	private VariableInfo registerVariable(final String id, final BoogieType type, final DeclarationInformation scope,
 			final ILocation location) {
-		return registerVariable(id, type, scope, location, false);
-	}
-
-	private VariableInfo registerVariable(final String id, final BoogieType type, final DeclarationInformation scope,
-			final ILocation location, final boolean actionStatus) {
 		checkName(id);
 		checkType(type);
 		checkScope(scope);
@@ -251,7 +250,7 @@ public final class EcaBoogieSymbolTable {
 		if (scope.getStorageClass() == StorageClass.GLOBAL && mProcedureIds.contains(id)) {
 			throw new IllegalArgumentException("Global variable '" + id + "' conflicts with a registered procedure");
 		}
-		if (scope.getStorageClass() == StorageClass.GLOBAL && mEventDeclarations.containsKey(id) && !actionStatus) {
+		if (scope.getStorageClass() == StorageClass.GLOBAL && mEventDeclarations.containsKey(id)) {
 			throw new IllegalArgumentException("Global variable '" + id + "' conflicts with a registered event");
 		}
 		final VariableDeclaration declaration = constructVariableDeclaration(id, type, sourceOrDefault(location));
@@ -333,13 +332,12 @@ public final class EcaBoogieSymbolTable {
 	}
 
 	/** Resolves the global status of an internal action name; external events have no status. */
-	public Optional<VariableInfo> lookupActionStatusVariable(final String actionName) {
-		checkName(actionName);
-		return Optional.ofNullable(mActionStatusVariables.get(actionName));
+	public Optional<ActionStatus> lookupActionStatus(final String actionName) {
+		return Optional.ofNullable(mActionStatuses.get(actionName));
 	}
 
-	public List<VariableInfo> getActionStatusVariables() {
-		return List.copyOf(mActionStatusVariables.values());
+	List<ActionStatus> getActionStatuses() {
+		return List.copyOf(mActionStatuses.values());
 	}
 
 	/** Resolves a named event. Constant true/false events have no corresponding variable. */
@@ -374,22 +372,14 @@ public final class EcaBoogieSymbolTable {
 				variable.getName(), variable.getDeclarationInformation());
 	}
 
-	/** Boogie's nondeterministic assignment, applicable to Boolean, integer, and status variables. */
+	/** Boogie's nondeterministic assignment. */
 	public HavocStatement havoc(final VariableInfo variable, final ILocation useLocation) {
 		return new HavocStatement(sourceOrDefault(useLocation), new VariableLHS[] { lhs(variable, useLocation) });
 	}
 
-	/** Returns variables only. Use declarations() when assembling a Unit, to include the status type and constants. */
+	/** Returns all generated global variable declarations. */
 	public List<VariableDeclaration> globalDeclarations() {
 		return declarations(DeclarationInformation.DECLARATIONINFO_GLOBAL);
-	}
-
-	/** All global declarations, including the exact four-valued status type and constants. Include once per Unit. */
-	public List<de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration> declarations() {
-		final List<de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration> result =
-				new ArrayList<>(EcaBoogieStatusEncoding.declarations());
-		result.addAll(globalDeclarations());
-		return List.copyOf(result);
 	}
 
 	/** Returns an unmodifiable snapshot of this procedure's local declarations. */

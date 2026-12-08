@@ -29,6 +29,7 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.EcaRule;
 public final class EcaBoogieRuleTranslator {
 	private final EcaBoogieSymbolTable mSymbols;
 	private final EcaBoogieEventEncoding mEvents;
+	private final EcaBoogieStatusEncoding mStatuses;
 	private final VariableInfo mTime;
 	private int mNextRule;
 	private int mNextThread = 1;
@@ -37,6 +38,7 @@ public final class EcaBoogieRuleTranslator {
 			final VariableInfo time) {
 		mSymbols = Objects.requireNonNull(symbols);
 		mEvents = Objects.requireNonNull(events);
+		mStatuses = new EcaBoogieStatusEncoding(symbols);
 		mTime = Objects.requireNonNull(time);
 		if (!BoogieType.TYPE_INT.equals(time.getType()) || symbols.lookupGlobal(time.getName()).orElse(null) != time) {
 			throw new IllegalArgumentException("The rule clock must be a registered global integer");
@@ -96,7 +98,7 @@ public final class EcaBoogieRuleTranslator {
 	private void buildAtomicRule(final AtomicRule rule, final EcaBoogieProcedureBuilder target,
 			final boolean inSequence) {
 		final ILocation location = target.getLocation();
-		// Fresh locals cannot shadow a source variable or action referenced by the unchanged condition expression.
+		// Fresh locals cannot shadow globals referenced by the condition.
 		final VariableInfo seen = target.createAuxiliary("eventSeen", BoogieType.TYPE_BOOL, location);
 		final VariableInfo startTime = target.createAuxiliary("startTime", BoogieType.TYPE_INT, location);
 		final VariableInfo conditionHolds = target.createAuxiliary("conditionHolds", BoogieType.TYPE_BOOL, location);
@@ -119,7 +121,7 @@ public final class EcaBoogieRuleTranslator {
 		final Statement observe = StatementFactory.constructIfStatement(location, mEvents.condition(rule.getEvent()),
 				new Statement[] { assign(seen, ExpressionFactory.createBooleanLiteral(location, true), location),
 						assign(startTime, mSymbols.identifier(mTime, location), location),
-						assign(conditionHolds, rule.getCondition(), location) },
+						assign(conditionHolds, mStatuses.processExpression(rule.getCondition()), location) },
 				new Statement[0]);
 		return loop(negate(mSymbols.identifier(seen, location), location),
 				List.of(StatementFactory.constructAtomicStatement(location, List.of(observe))), location);

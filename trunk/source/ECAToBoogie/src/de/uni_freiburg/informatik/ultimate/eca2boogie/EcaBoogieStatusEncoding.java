@@ -1,90 +1,98 @@
 package de.uni_freiburg.informatik.ultimate.eca2boogie;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
-import de.uni_freiburg.informatik.ultimate.boogie.DeclarationInformation;
-import de.uni_freiburg.informatik.ultimate.boogie.DeclarationInformation.StorageClass;
+import de.uni_freiburg.informatik.ultimate.boogie.BoogieTransformer;
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.Attribute;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.Axiom;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.ConstDeclaration;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.TypeDeclaration;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.VarList;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.UnaryExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
+import de.uni_freiburg.informatik.ultimate.boogie.typechecker.VariableInfo;
 import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
 import de.uni_freiburg.informatik.ultimate.eca.parser.EcaStatus;
+import de.uni_freiburg.informatik.ultimate.eca2boogie.EcaBoogieSymbolTable.ActionStatus;
 
-/**
- * Exact four-valued status encoding, independent of event-occurrence flags. Status is global per internal action name.
- * The caller chooses when lifecycle transitions happen; setting a status does not emit an event, or vice versa.
- */
-public final class EcaBoogieStatusEncoding {
+/** Lowers source status comparisons and generates updates to the two Boolean status bits. */
+final class EcaBoogieStatusEncoding extends BoogieTransformer {
 	private final EcaBoogieSymbolTable mSymbols;
 
-	public EcaBoogieStatusEncoding(final EcaBoogieSymbolTable symbols) {
-		mSymbols = Objects.requireNonNull(symbols);
+	EcaBoogieStatusEncoding(final EcaBoogieSymbolTable symbols) {
+		mSymbols = symbols;
 	}
 
-	public static IdentifierExpression literal(final EcaStatus status, final ILocation location) {
-		return ExpressionFactory.constructIdentifierExpression(EcaBoogieSymbolTable.sourceOrDefault(location),
-				EcaStatus.TYPE, Objects.requireNonNull(status).name(), DeclarationInformation.DECLARATIONINFO_GLOBAL);
-	}
-
-	/** Include once per Unit. Unique constants plus exhaustiveness make this an enum, not an unconstrained sort. */
-	public static List<Declaration> declarations() {
-		final ILocation location = EcaBoogieSymbolTable.createDefaultLocation();
-		final String[] names = java.util.Arrays.stream(EcaStatus.values()).map(Enum::name).toArray(String[]::new);
-		final TypeDeclaration type = new TypeDeclaration(location, new Attribute[0], true, "status", new String[0]);
-		final ConstDeclaration constants = new ConstDeclaration(location, new Attribute[0], true,
-				new VarList(location, names, EcaStatus.TYPE.toASTType(location)), null, false);
-		final String boundName = "eca$status$value";
-		final Expression bound = ExpressionFactory.constructIdentifierExpression(location, EcaStatus.TYPE, boundName,
-				new DeclarationInformation(StorageClass.QUANTIFIED, null));
-		Expression alternatives = null;
-		for (final EcaStatus status : EcaStatus.values()) {
-			final Expression equality =
-					ExpressionFactory.newBinaryExpression(location, Operator.COMPEQ, bound, literal(status, location));
-			alternatives = alternatives == null ? equality
-					: ExpressionFactory.newBinaryExpression(location, Operator.LOGICOR, alternatives, equality);
+	void addInitialization(final EcaBoogieProcedureBuilder target) {
+		for (final ActionStatus status : mSymbols.getActionStatuses()) {
+			target.addStatement(assign(status, false, false, target.getLocation()));
 		}
-		final Axiom exhaustive = new Axiom(location, new Attribute[0],
-				ExpressionFactory.quantifier(location, true,
-						List.of(new VarList(location, new String[] { boundName }, EcaStatus.TYPE.toASTType(location))),
-						alternatives));
-		return List.of(type, constants, exhaustive);
 	}
 
-	/** Explicit startup initialization; ordinary variables and occurrence flags are untouched. */
-	public void addInitialization(final EcaBoogieProcedureBuilder target) {
-		checkTarget(target);
-		final List<Statement> statements = new ArrayList<>();
-		for (final var variable : mSymbols.getActionStatusVariables()) {
-			statements.add(StatementFactory.constructSingleAssignmentStatement(target.getLocation(),
-					mSymbols.lhs(variable, target.getLocation()), literal(EcaStatus.PENDING, target.getLocation())));
+	Statement assign(final ActionStatus status, final boolean active, final boolean done, final ILocation location) {
+		return StatementFactory.constructAssignmentStatement(location,
+				new VariableLHS[] { mSymbols.lhs(status.active(), location), mSymbols.lhs(status.done(), location) },
+				new Expression[] { ExpressionFactory.createBooleanLiteral(location, active),
+						ExpressionFactory.createBooleanLiteral(location, done) });
+	}
+
+	@Override
+	protected Expression processExpression(final Expression expression) {
+		if (expression instanceof final BinaryExpression binary
+				&& (binary.getOperator() == Operator.COMPEQ || binary.getOperator() == Operator.COMPNEQ)
+				&& binary.getLeft() instanceof final IdentifierExpression left
+				&& binary.getRight() instanceof final IdentifierExpression right) {
+			final ILocation location = EcaBoogieSymbolTable.sourceOrDefault(binary.getLocation());
+			final Expression match = statusEquality(left.getIdentifier(), right.getIdentifier(), location);
+			if (match != null) {
+				return binary.getOperator() == Operator.COMPEQ ? match : not(match, location);
+			}
 		}
-		target.addStatements(statements);
+		return super.processExpression(expression);
 	}
 
-	/** Explicit lifecycle update shared by all rules executing this action name. */
-	public void addStatusUpdate(final String actionName, final EcaStatus status,
-			final EcaBoogieProcedureBuilder target) {
-		checkTarget(target);
-		final var variable = mSymbols.lookupActionStatusVariable(actionName)
-				.orElseThrow(() -> new IllegalArgumentException("Unknown internal action '" + actionName + "'"));
-		target.addStatement(StatementFactory.constructSingleAssignmentStatement(target.getLocation(),
-				mSymbols.lhs(variable, target.getLocation()), literal(status, target.getLocation())));
-	}
-
-	private void checkTarget(final EcaBoogieProcedureBuilder target) {
-		if (Objects.requireNonNull(target).getSymbolTable() != mSymbols) {
-			throw new IllegalArgumentException("Status encoding and procedure builder must share one symbol table");
+	private Expression statusEquality(final String left, final String right, final ILocation location) {
+		final var leftStatus = mSymbols.lookupActionStatus(left);
+		final var rightStatus = mSymbols.lookupActionStatus(right);
+		if (leftStatus.isPresent() && rightStatus.isPresent()) {
+			// Comparing two action names compares both properties. A literal selects a property below.
+			final ActionStatus lhs = leftStatus.orElseThrow();
+			final ActionStatus rhs = rightStatus.orElseThrow();
+			return and(equal(lhs.active(), rhs.active(), location), equal(lhs.done(), rhs.done(), location), location);
 		}
+		if (leftStatus.isPresent() && EcaStatus.isLiteral(right)) {
+			return matches(leftStatus.orElseThrow(), EcaStatus.valueOf(right), location);
+		}
+		if (rightStatus.isPresent() && EcaStatus.isLiteral(left)) {
+			return matches(rightStatus.orElseThrow(), EcaStatus.valueOf(left), location);
+		}
+		if (EcaStatus.isLiteral(left) && EcaStatus.isLiteral(right)) {
+			return ExpressionFactory.createBooleanLiteral(location, left.equals(right));
+		}
+		return null;
+	}
+
+	private Expression matches(final ActionStatus status, final EcaStatus literal, final ILocation location) {
+		final Expression active = mSymbols.identifier(status.active(), location);
+		final Expression done = mSymbols.identifier(status.done(), location);
+		return switch (literal) {
+		case ACTIVE -> active;
+		case DONE -> done;
+		case ACTIVE_DONE -> and(active, done, location);
+		case PENDING -> and(not(active, location), not(done, location), location);
+		};
+	}
+
+	private Expression equal(final VariableInfo left, final VariableInfo right, final ILocation location) {
+		return ExpressionFactory.newBinaryExpression(location, Operator.COMPEQ,
+				mSymbols.identifier(left, location), mSymbols.identifier(right, location));
+	}
+
+	private static Expression and(final Expression left, final Expression right, final ILocation location) {
+		return ExpressionFactory.newBinaryExpression(location, Operator.LOGICAND, left, right);
+	}
+
+	private static Expression not(final Expression operand, final ILocation location) {
+		return ExpressionFactory.constructUnaryExpression(location, UnaryExpression.Operator.LOGICNEG, operand);
 	}
 }

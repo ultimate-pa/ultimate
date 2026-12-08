@@ -18,6 +18,7 @@ import de.uni_freiburg.informatik.ultimate.boogie.type.BoogieType;
 import de.uni_freiburg.informatik.ultimate.boogie.typechecker.VariableInfo;
 import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
 import de.uni_freiburg.informatik.ultimate.eca.parser.EcaStatus;
+import de.uni_freiburg.informatik.ultimate.eca2boogie.EcaBoogieSymbolTable.ActionStatus;
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.ContinuousForAction;
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.ContinuousUntilAction;
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.DelayedAction;
@@ -35,12 +36,14 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.RepeatAction
 public final class EcaBoogieActionTranslator {
 	private final EcaBoogieSymbolTable mSymbols;
 	private final EcaBoogieEventEncoding mEvents;
+	private final EcaBoogieStatusEncoding mStatuses;
 	private final VariableInfo mTime;
 
 	public EcaBoogieActionTranslator(final EcaBoogieSymbolTable symbols, final EcaBoogieEventEncoding events,
 			final VariableInfo time) {
 		mSymbols = Objects.requireNonNull(symbols);
 		mEvents = Objects.requireNonNull(events);
+		mStatuses = new EcaBoogieStatusEncoding(symbols);
 		mTime = Objects.requireNonNull(time);
 		if (!BoogieType.TYPE_INT.equals(time.getType()) || symbols.lookupGlobal(time.getName()).orElse(null) != time) {
 			throw new IllegalArgumentException("Actions require the registered global integer clock");
@@ -71,7 +74,7 @@ public final class EcaBoogieActionTranslator {
 		private final EcaBoogieProcedureBuilder mTarget;
 		private final ILocation mLocation;
 		private final VariableInfo mStart;
-		private final VariableInfo mStatus;
+		private final ActionStatus mStatus;
 		private final VariableInfo mTimestamp;
 		private final String mName;
 
@@ -90,7 +93,7 @@ public final class EcaBoogieActionTranslator {
 		List<Statement> onetime() {
 			final List<Statement> block = new ArrayList<>();
 			block.add(assume(binary(Operator.COMPEQ, ref(mTime), ref(mStart))));
-			block.add(status(EcaStatus.DONE));
+			block.add(markDone());
 			block.addAll(occurrence());
 			return List.of(atomic(block));
 		}
@@ -140,10 +143,15 @@ public final class EcaBoogieActionTranslator {
 			final VariableInfo done = local("actionDone", BoogieType.TYPE_BOOL);
 			final VariableInfo deadline = local("deadline", BoogieType.TYPE_INT);
 			final VariableInfo counter = count == null ? null : local("repeatCount", BoogieType.TYPE_INT);
+			// An until event can stop this invocation before its first emission sets the shared active flag.
+			final VariableInfo emitted = count == null ? local("hasEmitted", BoogieType.TYPE_BOOL) : null;
 			final List<Statement> initialize =
 					new ArrayList<>(List.of(set(done, bool(false)), set(deadline, ref(mStart))));
 			if (counter != null) {
 				initialize.add(set(counter, integer(BigInteger.ZERO)));
+			}
+			if (emitted != null) {
+				initialize.add(set(emitted, bool(false)));
 			}
 			final Expression stop =
 					count == null ? mEvents.condition(until) : binary(Operator.COMPGEQ, ref(counter), integer(count));
@@ -153,11 +161,16 @@ public final class EcaBoogieActionTranslator {
 			if (counter != null) {
 				emit.add(set(counter, binary(Operator.ARITHPLUS, ref(counter), integer(BigInteger.ONE))));
 			}
+			if (emitted != null) {
+				emit.add(set(emitted, bool(true)));
+			}
 			emit.addAll(occurrence());
+			final Statement finishStatus = emitted == null ? status(EcaStatus.DONE)
+					: when(ref(emitted), List.of(status(EcaStatus.DONE)), List.of(markDone()));
 			final Statement deadlineCheck = assume(binary(Operator.COMPLEQ, ref(mTime), ref(deadline)));
 			return List.of(atomic(initialize),
 					loop(not(ref(done)), atomic(List.of(deadlineCheck, when(stop,
-							List.of(set(done, bool(true)), status(EcaStatus.DONE)),
+							List.of(set(done, bool(true)), finishStatus),
 							List.of(when(binary(Operator.COMPEQ, ref(mTime), ref(deadline)), emit, List.of())))))));
 		}
 
@@ -167,7 +180,7 @@ public final class EcaBoogieActionTranslator {
 			final Expression upper = binary(Operator.ARITHPLUS, ref(mStart), integer(bounds.upperMillis()));
 			final List<Statement> block = new ArrayList<>(
 					List.of(assume(binary(Operator.LOGICAND, binary(Operator.COMPGEQ, ref(mTime), lower),
-							binary(Operator.COMPLEQ, ref(mTime), upper))), status(EcaStatus.DONE)));
+							binary(Operator.COMPLEQ, ref(mTime), upper))), markDone()));
 			block.addAll(occurrence());
 			return List.of(atomic(block));
 		}
@@ -187,14 +200,7 @@ public final class EcaBoogieActionTranslator {
 
 		private Statement activateContinuous() {
 			// Called once per invocation: continued execution must not create completion history.
-			return when(
-					binary(Operator.COMPEQ, ref(mStatus),
-							EcaBoogieStatusEncoding.literal(EcaStatus.PENDING, mLocation)),
-					List.of(status(EcaStatus.ACTIVE)),
-					List.of(when(
-							binary(Operator.COMPEQ, ref(mStatus),
-									EcaBoogieStatusEncoding.literal(EcaStatus.DONE, mLocation)),
-							List.of(status(EcaStatus.ACTIVE_DONE)), List.of())));
+			return set(mStatus.active(), bool(true));
 		}
 
 		private List<Statement> occurrence() {
@@ -202,7 +208,12 @@ public final class EcaBoogieActionTranslator {
 		}
 
 		private Statement status(final EcaStatus status) {
-			return set(mStatus, EcaBoogieStatusEncoding.literal(status, mLocation));
+			return mStatuses.assign(mStatus, status == EcaStatus.ACTIVE || status == EcaStatus.ACTIVE_DONE,
+					status == EcaStatus.DONE || status == EcaStatus.ACTIVE_DONE, mLocation);
+		}
+
+		private Statement markDone() {
+			return set(mStatus.done(), bool(true));
 		}
 
 		private VariableInfo local(final String hint, final BoogieType type) {
