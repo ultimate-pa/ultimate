@@ -138,7 +138,7 @@ import de.uni_freiburg.informatik.ultimate.util.statistics.IStatisticsDataProvid
  * @param <A>
  *            The type of abstraction refined by the CEGAR loop
  */
-public abstract class BasicCegarLoop<L extends IIcfgTransition<?>, A extends IAutomaton<L, IPredicate>>
+public abstract class BasicCegarLoop<L extends IIcfgTransition<?>, A extends IAutomaton<L, ?>>
 		extends AbstractCegarLoop<L, A> {
 
 	private static final boolean NON_EA_INDUCTIVITY_CHECK = false;

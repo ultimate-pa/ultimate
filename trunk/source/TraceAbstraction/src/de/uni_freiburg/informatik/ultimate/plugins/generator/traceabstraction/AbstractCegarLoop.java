@@ -102,7 +102,7 @@ import de.uni_freiburg.informatik.ultimate.util.statistics.IStatisticsDataProvid
  * @param <A>
  *            The type of abstraction refined by the CEGAR loop
  */
-public abstract class AbstractCegarLoop<L extends IIcfgTransition<?>, A extends IAutomaton<L, IPredicate>> {
+public abstract class AbstractCegarLoop<L extends IIcfgTransition<?>, A extends IAutomaton<L, ?>> {
 	private static final boolean DUMP_BIGGEST_AUTOMATON = false;
 
 	/**
@@ -164,7 +164,7 @@ public abstract class AbstractCegarLoop<L extends IIcfgTransition<?>, A extends 
 	protected NestedWordAutomaton<L, IPredicate> mInterpolAutomaton;
 
 	// used for debugging only
-	protected IAutomaton<L, IPredicate> mArtifactAutomaton;
+	protected IAutomaton<L, ?> mArtifactAutomaton;
 
 	protected CegarLoopStatisticsGenerator mCegarLoopBenchmark;
 
@@ -634,7 +634,7 @@ public abstract class AbstractCegarLoop<L extends IIcfgTransition<?>, A extends 
 				mTaskDebugIdentifier, suffix);
 	}
 
-	protected void writeAutomatonToFile(final IAutomaton<L, IPredicate> automaton, final TaskIdentifier tid) {
+	protected void writeAutomatonToFile(final IAutomaton<L, ?> automaton, final TaskIdentifier tid) {
 		mCegarLoopBenchmark.start(CegarLoopStatisticsDefinitions.DumpTime);
 		final String fullAutomataPath = getDumpPath(mPref.dumpAutomataBesideFile(), mPref.dumpAutomataDirectory(),
 				mPref.dumpAutomataFilename(), tid.toString());
@@ -644,24 +644,23 @@ public abstract class AbstractCegarLoop<L extends IIcfgTransition<?>, A extends 
 		mCegarLoopBenchmark.stop(CegarLoopStatisticsDefinitions.DumpTime);
 	}
 
-	protected void writeAutomatonToFile(final IAutomaton<L, IPredicate> automaton, final String suffix) {
+	protected void writeAutomatonToFile(final IAutomaton<L, ?> automaton, final String suffix) {
 		final TaskIdentifier tid = new SubtaskStringIdentifier(null, suffix);
 		writeAutomatonToFile(automaton, tid);
 	}
 
-	protected void writeAutomatonToFile(final IAutomaton<L, IPredicate> automaton, final int iteration) {
+	protected void writeAutomatonToFile(final IAutomaton<L, ?> automaton, final int iteration) {
 		final TaskIdentifier tid = new SubtaskIterationIdentifier(null, iteration);
 		writeAutomatonToFile(automaton, tid);
 	}
 
-	protected void writeAutomatonToFile(final IAutomaton<L, IPredicate> automaton, final int iteration,
-			final String suffix) {
+	protected void writeAutomatonToFile(final IAutomaton<L, ?> automaton, final int iteration, final String suffix) {
 		final TaskIdentifier tid = new SubtaskStringIdentifier(new SubtaskIterationIdentifier(null, iteration), suffix);
 		writeAutomatonToFile(automaton, tid);
 	}
 
 	protected void writeAutomataToFile(final TaskIdentifier tid, final String atsHeaderMessage,
-			final String atsCommands, final NamedAutomaton<L, IPredicate>... automata) {
+			final String atsCommands, final NamedAutomaton<L, ?>... automata) {
 		mCegarLoopBenchmark.start(CegarLoopStatisticsDefinitions.DumpTime);
 		final String fullAutomataPath = getDumpPath(mPref.dumpAutomataBesideFile(), mPref.dumpAutomataDirectory(),
 				mPref.dumpAutomataFilename(), tid.toString());
@@ -671,7 +670,7 @@ public abstract class AbstractCegarLoop<L extends IIcfgTransition<?>, A extends 
 	}
 
 	protected void writeAutomataToFile(final int iteration, final String suffix, final String atsHeaderMessage,
-			final String atsCommands, final NamedAutomaton<L, IPredicate>... automata) {
+			final String atsCommands, final NamedAutomaton<L, ?>... automata) {
 		final TaskIdentifier tid = new SubtaskStringIdentifier(new SubtaskIterationIdentifier(null, iteration), suffix);
 		writeAutomataToFile(tid, atsHeaderMessage, atsCommands, automata);
 	}
