@@ -40,14 +40,14 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
 /**
- * Represents a term of the form &psi; &#9657; &phi;, where &psi; and &phi; are polynomial terms and &#9657; is a
- * binary relation symbol, either one of {@code = != <= < >= >} or one of the eight bitvector inequality symbols.
+ * Represents a term of the form &psi; &#9657; &phi;, where &psi; and &phi; are polynomial terms and &#9657; is a binary
+ * relation symbol, either one of {@code = != <= < >= >} or one of the eight bitvector inequality symbols.
  * <p>
  * There are two implementations of this interface:
  * <ul>
- * <li>{@link PolynomialRelation} - the original representation. Reduces the relation to a single
- * polynomial term compared against zero (&psi; &#9657; 0, where &psi; = lhs - rhs). Sound for Int/Real inequalities
- * and for equalities of any sort, including bitvectors.
+ * <li>{@link PolynomialRelation} - the original representation. Reduces the relation to a single polynomial term
+ * compared against zero (&psi; &#9657; 0, where &psi; = lhs - rhs). Sound for Int/Real inequalities and for equalities
+ * of any sort, including bitvectors.
  * <li>{@link IBitvectorInequalityRelation} - keeps the left-hand side and right-hand side as two separate polynomial
  * terms, never combined via subtraction. Needed for bitvector inequalities, where reducing to a single term compared
  * against zero is unsound under two's-complement wraparound.
@@ -80,8 +80,7 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 		return PolynomialRelation.of(script, term);
 	}
 
-	static IPolynomialRelation of(final Script script, final Term term,
-			final TransformInequality transformInequality) {
+	static IPolynomialRelation of(final Script script, final Term term, final TransformInequality transformInequality) {
 		return PolynomialRelation.of(script, term, transformInequality);
 	}
 
@@ -92,7 +91,26 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 
 	static IPolynomialRelation of(final TransformInequality transformInequality, final RelationSymbol relationSymbol,
 			final AbstractGeneralizedAffineTerm<?> polyLhs, final AbstractGeneralizedAffineTerm<?> polyRhs) {
-		return PolynomialRelation.of(transformInequality, relationSymbol, polyLhs, polyRhs);
+		switch (relationSymbol) {
+		case BVSGE:
+		case BVSGT:
+		case BVSLE:
+		case BVSLT:
+		case BVUGE:
+		case BVUGT:
+		case BVULE:
+		case BVULT:
+			return IBitvectorInequalityRelation.of(relationSymbol, polyLhs, polyRhs);
+		case DISTINCT:
+		case EQ:
+		case GEQ:
+		case GREATER:
+		case LEQ:
+		case LESS:
+			return PolynomialRelation.of(transformInequality, relationSymbol, polyLhs, polyRhs);
+		default:
+			throw new AssertionError("Unsupported relation symbol: " + relationSymbol);
+		}
 	}
 
 	// --- instance methods ---
@@ -105,8 +123,8 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	Sort getSort();
 
 	/**
-	 * @return the single polynomial term &psi; such that &psi; &#9657; 0 is equivalent to this relation.
-	 *         Only {@link PolynomialRelation} has such a term, {@link IBitvectorInequalityRelation} throws an
+	 * @return the single polynomial term &psi; such that &psi; &#9657; 0 is equivalent to this relation. Only
+	 *         {@link PolynomialRelation} has such a term, {@link IBitvectorInequalityRelation} throws an
 	 *         {@link UnsupportedOperationException}. Kept on this interface because
 	 *         {@link ExplicitLhsPolynomialRelation} and {@link PolyPoNeWithContext} call it on values typed as
 	 *         {@link IPolynomialRelation}.

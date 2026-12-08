@@ -41,7 +41,8 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Junction;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.ComparisonResult;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.EntailmentStatus;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.PolyRelComparisonResult;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
@@ -223,23 +224,25 @@ public class PolyPoNe {
 				mPolyRels.getImage(newPolyRel.getPolynomialTerm().getAbstractVariable2Coefficient());
 		final List<IPolynomialRelation> existingThatExplyNew = new ArrayList<>();
 		for (final IPolynomialRelation existingPolyRel : existingPolyRels) {
-			final ComparisonResult comp =
+			final PolyRelComparisonResult comp =
 					PolynomialRelationUtils.compareRepresentations(existingPolyRel, newPolyRel);
-			if (comp != null) {
-				switch (comp) {
-				case IMPLIES:
-				case EQUIVALENT:
-					return Check.REDUNDANT;
-				case EXPLIES:
-					if (removeExpliedPolyRels) {
-						existingThatExplyNew.add(existingPolyRel);
-					}
-					break;
-				case INCONSISTENT:
-					return Check.INCONSISTENT;
-				default:
-					throw new AssertionError("unknown value " + comp);
+			// Fusion is handled separately, see isFusibleWithExistingRelations.
+			switch (comp.entailmentStatus()) {
+			case IMPLIES:
+			case EQUIVALENT:
+				return Check.REDUNDANT;
+			case EXPLIES:
+				if (removeExpliedPolyRels) {
+					existingThatExplyNew.add(existingPolyRel);
 				}
+				break;
+			case INCONSISTENT:
+				return Check.INCONSISTENT;
+			case FUSIBLE:
+			case UNKNOWN:
+				break;
+			default:
+				throw new AssertionError("unknown value " + comp);
 			}
 		}
 		if (removeExpliedPolyRels) {
@@ -342,12 +345,12 @@ public class PolyPoNe {
 		}
 		// Copy, since we remove pairs while iterating.
 		for (final Entry<Term, BitvectorInequalityWithConstant> pair : mBvInequalityRels.getSetOfPairs()) {
-			final ComparisonResult comp = PolynomialRelationUtils.compare(pair.getValue(), polyRel);
-			if (comp == ComparisonResult.INCONSISTENT) {
+			final PolyRelComparisonResult comp = PolynomialRelationUtils.compare(pair.getValue(), polyRel);
+			if (comp.entailmentStatus() == EntailmentStatus.INCONSISTENT) {
 				// The expression has to have this value, but a stored bound forbids it: contradiction.
 				return true;
 			}
-			if (comp == ComparisonResult.EXPLIES) {
+			if (comp.entailmentStatus() == EntailmentStatus.EXPLIES) {
 				// The equality implies the bound, so the bound adds nothing now that the exact value is known.
 				mBvInequalityRels.removePair(pair.getKey(), pair.getValue());
 			}
@@ -542,12 +545,12 @@ public class PolyPoNe {
 			final List<BitvectorInequalityWithConstant> explied) {
 		// Known equalities and disequalities about the same variables (also with negated coefficients).
 		for (final IPolynomialRelation existing : polyRelsAbout(polyRel.getLhs())) {
-			final ComparisonResult comp = PolynomialRelationUtils.compare(existing, polyRel);
-			if (comp == ComparisonResult.IMPLIES || comp == ComparisonResult.EQUIVALENT) {
+			final PolyRelComparisonResult comp = PolynomialRelationUtils.compare(existing, polyRel);
+			if (comp.entailmentStatus() == EntailmentStatus.IMPLIES || comp.entailmentStatus() == EntailmentStatus.EQUIVALENT) {
 				// E.g. a known equality whose value satisfies the bound.
 				return Check.REDUNDANT;
 			}
-			if (comp == ComparisonResult.INCONSISTENT) {
+			if (comp.entailmentStatus() == EntailmentStatus.INCONSISTENT) {
 				// E.g. a known equality whose value violates the bound.
 				return Check.INCONSISTENT;
 			}
@@ -555,17 +558,13 @@ public class PolyPoNe {
 			// be redundant. The boundary case is handled by the fusion in addBvInequalityRel.
 		}
 		for (final BitvectorInequalityWithConstant existing : mBvInequalityRels.getImage(key)) {
-			final ComparisonResult comp = PolynomialRelationUtils.compare(existing, polyRel);
-			if (comp == null) {
-				// No verdict (e.g. unsigned vs. signed), the two relations do not affect each other.
-				continue;
-			}
-			switch (comp) {
-			case IMPLIES:
-			case EQUIVALENT:
+			final PolyRelComparisonResult comp = PolynomialRelationUtils.compare(existing, polyRel);
+			switch (comp.entailmentStatus()) {
+			case EntailmentStatus.IMPLIES:
+			case EntailmentStatus.EQUIVALENT:
 				// The stored relation already says at least as much.
 				return Check.REDUNDANT;
-			case EXPLIES:
+			case EntailmentStatus.EXPLIES:
 				// The new relation says more than the stored one. The stored one can be dropped.
 				if (explied != null) {
 					explied.add(existing);
@@ -573,6 +572,11 @@ public class PolyPoNe {
 				break;
 			case INCONSISTENT:
 				return Check.INCONSISTENT;
+			case FUSIBLE:
+			case UNKNOWN:
+				// No verdict (e.g. unsigned vs. signed), the two relations do not affect each other. Fusion is
+				// handled separately, see addBvInequalityRel.
+				break;
 			default:
 				throw new AssertionError("unknown value " + comp);
 			}

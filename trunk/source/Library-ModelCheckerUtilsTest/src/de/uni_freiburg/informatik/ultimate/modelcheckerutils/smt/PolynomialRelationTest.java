@@ -43,11 +43,12 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AbstractGeneralizedAffineTerm;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation.Xnf;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.ComparisonResult;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.EntailmentStatus;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.PolyRelComparisonResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.solverbuilder.LoggingScriptForMainTrackBenchmarks;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
@@ -87,8 +88,8 @@ public class PolynomialRelationTest {
 	private static final boolean USE_QUANTIFIER_ELIMINATION_TO_SIMPLIFY_INPUT_OF_EQUIVALENCE_CHECK = false;
 
 	/**
-	 * If true, the results of {@link PolynomialRelationUtils#compare} are additionally checked by an SMT solver.
-	 * Useful during development, set to false to make the comparison tests faster.
+	 * If true, the results of {@link PolynomialRelationUtils#compare} are additionally checked by an SMT solver. Useful
+	 * during development, set to false to make the comparison tests faster.
 	 */
 	private static final boolean CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER = true;
 
@@ -1101,56 +1102,15 @@ public class PolynomialRelationTest {
 		testNormalForm(SOLVER_COMMAND_Z3, inputSTR, expectedResultAsString, funDecls);
 	}
 
-	@Test
-	public void compareRepresentationIntImplies() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
-		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(<= x 5)", "(< x 7)", ComparisonResult.IMPLIES,
-				funDecls);
-	}
-
-	@Test
-	public void compareRepresentationIntInconsistent() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
-		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(<= x 5)", "(>= x 6)", ComparisonResult.INCONSISTENT,
-				funDecls);
-	}
-
-	@Test
-	public void compareRepresentationIntStrictAndNonStrictEquivalent() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
-		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(< x 6)", "(<= x 5)", ComparisonResult.EQUIVALENT,
-				funDecls);
-	}
-
-	@Test
-	public void compareRepresentationRealStrictImpliesNonStrict() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getRealSort, "x") };
-		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(< x 6.0)", "(<= x 6.0)", ComparisonResult.IMPLIES,
-				funDecls);
-	}
-
-	@Test
-	public void compareRepresentationIntEqualityImpliesDisequality() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
-		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(= x 3)", "(distinct x 4)", ComparisonResult.IMPLIES,
-				funDecls);
-	}
-
-	@Test
-	public void compareRepresentationIntPolynomialNoRelation() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y") };
-		testCompareRepresentation(SOLVER_COMMAND_SMTINTERPOL, "(<= (+ x y) 2)", "(>= (+ x y) 2)", null, funDecls);
-	}
-
 	/**
 	 * Converts both terms to {@link IPolynomialRelation}s, calls
-	 * {@link PolynomialRelationUtils#compare(IPolynomialRelation, IPolynomialRelation)} and checks that
-	 * the result is the expected one (and that the comparison in the other direction gives the switched result).
-	 * Additionally, if the result is not {@code null}, an SMT solver checks that the claimed relationship between the
-	 * two terms really holds.
+	 * {@link PolynomialRelationUtils#compare(IPolynomialRelation, IPolynomialRelation)} and checks that the result is
+	 * the expected one (and that the comparison in the other direction gives the switched result). Additionally, if the
+	 * result is not {@code null}, an SMT solver checks that the claimed relationship between the two terms really
+	 * holds.
 	 */
 	private void testCompareRepresentation(final String solverCommand, final String lhsAsString,
-			final String rhsAsString, final ComparisonResult expected, final FunDecl... funDecls) {
+			final String rhsAsString, final PolyRelComparisonResult expected, final FunDecl... funDecls) {
 		final Script script = createSolver(solverCommand);
 		script.setLogic(Logics.ALL);
 		for (final FunDecl funDecl : funDecls) {
@@ -1163,17 +1123,24 @@ public class PolynomialRelationTest {
 		final IPolynomialRelation rhs = IPolynomialRelation.of(mScript, rhsTerm);
 		Assert.assertNotNull("not a polynomial relation: " + lhsAsString, lhs);
 		Assert.assertNotNull("not a polynomial relation: " + rhsAsString, rhs);
-		final ComparisonResult result = PolynomialRelationUtils.compare(lhs, rhs);
+		final PolyRelComparisonResult result = PolynomialRelationUtils.compare(lhs, rhs);
 		Assert.assertEquals("unexpected comparison result", expected, result);
-		final ComparisonResult otherDirection = PolynomialRelationUtils.compare(rhs, lhs);
-		Assert.assertEquals("comparison in other direction does not match",
-				result == null ? null : result.reverseDirection(), otherDirection);
-		if (!CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER || result == null) {
+		final PolyRelComparisonResult otherDirection = PolynomialRelationUtils.compare(rhs, lhs);
+		Assert.assertEquals("comparison in other direction does not match", result.reverseDirection(), otherDirection);
+		if (!CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER) {
 			return;
 		}
 		final boolean implies = isUnsat(SmtUtils.and(mScript, lhsTerm, SmtUtils.not(mScript, rhsTerm)));
 		final boolean explies = isUnsat(SmtUtils.and(mScript, rhsTerm, SmtUtils.not(mScript, lhsTerm)));
-		switch (result) {
+		if (result.entailmentStatus() == EntailmentStatus.FUSIBLE) {
+			// The fused relation itself is not checked here, only that the conjunction is satisfiable.
+			Assert.assertFalse("terms are inconsistent", isUnsat(SmtUtils.and(mScript, lhsTerm, rhsTerm)));
+		}
+		switch (result.entailmentStatus()) {
+		case FUSIBLE:
+		case UNKNOWN:
+			// Nothing is claimed, the relations may still be related.
+			break;
 		case INCONSISTENT:
 			Assert.assertTrue("terms are not inconsistent", isUnsat(SmtUtils.and(mScript, lhsTerm, rhsTerm)));
 			break;

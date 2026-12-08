@@ -27,45 +27,135 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
 import java.math.BigInteger;
+import java.util.Objects;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
- * Provides static methods for IPolynomialRelations
- * 
- * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
+ * Static methods for comparing {@link IPolynomialRelation}s. The main entry point is
+ * {@link #compare(IPolynomialRelation, IPolynomialRelation)}, which determines the {@link EntailmentStatus} of two
+ * relations and, if their conjunction is equivalent to a single relation, this fused relation (see
+ * {@link PolyRelComparisonResult}).
  *
+ * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
-public class PolynomialRelationUtils {
+public final class PolynomialRelationUtils {
 
-	public enum ComparisonResult {
-		INCONSISTENT, IMPLIES, EXPLIES, EQUIVALENT;
+	private PolynomialRelationUtils() {
+		// utility class
+	}
 
-		public ComparisonResult reverseDirection() {
-			final ComparisonResult result;
-			switch (this) {
-			case EQUIVALENT:
-				result = this;
-				break;
-			case EXPLIES:
-				result = IMPLIES;
-				break;
-			case IMPLIES:
-				result = EXPLIES;
-				break;
-			case INCONSISTENT:
-				result = this;
-				break;
-			default:
-				throw new AssertionError("unknown value " + this);
+	public enum EntailmentStatus {
+		/**
+		 * {@code lhs} and {@code rhs} together are unsatisfiable.
+		 */
+		INCONSISTENT,
+		/**
+		 * {@code lhs} implies {@code rhs}.
+		 */
+		IMPLIES,
+		/**
+		 * {@code rhs} implies {@code lhs}.
+		 */
+		EXPLIES,
+		/**
+		 * {@code lhs} and {@code rhs} are equivalent.
+		 */
+		EQUIVALENT,
+		/**
+		 * The conjunction of {@code lhs} and {@code rhs} is equivalent to a single relation (the fused relation) that
+		 * is different from both. None of the other relationships holds.
+		 */
+		FUSIBLE,
+		/**
+		 * None of the other relationships was detected. This does not mean that there is no relationship.
+		 */
+		UNKNOWN;
+
+		EntailmentStatus reverseDirection() {
+			return switch (this) {
+			case INCONSISTENT, EQUIVALENT, FUSIBLE, UNKNOWN -> this;
+			case IMPLIES -> EXPLIES;
+			case EXPLIES -> IMPLIES;
+			};
+		}
+	}
+
+	/**
+	 * @param entailmentStatus
+	 *            never {@code null}, {@link EntailmentStatus#UNKNOWN} if no relationship was detected
+	 * @param fusedRelation
+	 *            the relation that is equivalent to the conjunction of both relations. Non-null iff
+	 *            {@code entailmentStatus} is {@link EntailmentStatus#FUSIBLE}.
+	 */
+	public record PolyRelComparisonResult(EntailmentStatus entailmentStatus, IPolynomialRelation fusedRelation) {
+
+		public PolyRelComparisonResult {
+			Objects.requireNonNull(entailmentStatus);
+			if ((entailmentStatus == EntailmentStatus.FUSIBLE) != (fusedRelation != null)) {
+				throw new IllegalArgumentException("fused relation must be non-null iff status is FUSIBLE");
 			}
-			return result;
+		}
+
+		public PolyRelComparisonResult reverseDirection() {
+			return new PolyRelComparisonResult(entailmentStatus.reverseDirection(), fusedRelation);
+		}
+	}
+
+	/**
+	 * Result of a comparison of two relations {@code lhs} and {@code rhs}.
+	 *
+	 * @param entailmentStatus
+	 *            the {@link EntailmentStatus}, {@link EntailmentStatus#FUSIBLE} if the relations can be fused,
+	 *            {@link EntailmentStatus#UNKNOWN} if no relationship was detected
+	 * @param fusedRelationSymbol
+	 *            the relation symbol {@code ▷} of the fused relation, or {@code null} if the relations are not fusible.
+	 *            The conjunction of {@code lhs} and {@code rhs} is equivalent to the fused relation {@code t + c ▷ 0}
+	 *            where {@code c} is the fused constant and {@code t} is the term that is shared by both relations. The
+	 *            fused relation is expressed with respect to {@code lhs}:
+	 *            <ul>
+	 *            <li>If {@code lhs} is a {@link PolynomialRelation} {@code V + d ▷ 0} with variable part {@code V},
+	 *            then {@code t} is {@code V}.
+	 *            <li>If {@code lhs} is a {@link BitvectorInequalityWithConstant} {@code P ▷ k}, then {@code t} is
+	 *            {@code -P}, i.e., the fused relation is {@code c ▷ P}, where {@code c} is an integer in the range of
+	 *            the signedness of the relation. For an equality this is {@code P = c}.
+	 *            </ul>
+	 *            The fused relation symbol is one of {@code =}, {@code <}, {@code >}, also for bitvectors. For
+	 *            bitvectors {@code <} and {@code >} have to be read as comparisons in the signedness of the compared
+	 *            relations. The fused relation does not change if the direction is reversed, since both relations have
+	 *            the same term {@code t}.
+	 * @param fusedConstant
+	 *            the constant of the fused relation, or {@code null} if the relations are not fusible. Non-null iff
+	 *            {@code fusedRelationSymbol} is non-null iff {@code entailmentStatus} is
+	 *            {@link EntailmentStatus#FUSIBLE}.
+	 */
+	private record RationalRelComparisonResult(EntailmentStatus entailmentStatus, RelationSymbol fusedRelationSymbol,
+			Rational fusedConstant) {
+
+		private RationalRelComparisonResult {
+			Objects.requireNonNull(entailmentStatus);
+			if ((fusedRelationSymbol == null) != (fusedConstant == null)) {
+				throw new IllegalArgumentException("fused relation symbol and fused constant must both be (non-)null");
+			}
+			if ((entailmentStatus == EntailmentStatus.FUSIBLE) != (fusedRelationSymbol != null)) {
+				throw new IllegalArgumentException("fused relation must be non-null iff status is FUSIBLE");
+			}
+		}
+
+		/**
+		 * @return the result of the comparison of {@code rhs} and {@code lhs}. Only the {@link EntailmentStatus} is
+		 *         reversed, the fused relation does not change because both relations have the same term {@code t}.
+		 */
+		public RationalRelComparisonResult reverseDirection() {
+			return new RationalRelComparisonResult(entailmentStatus.reverseDirection(), fusedRelationSymbol,
+					fusedConstant);
 		}
 	}
 
@@ -76,15 +166,16 @@ public class PolynomialRelationUtils {
 	 * {@link IPolynomialRelation#constructAlternativeRepresentation()}) is tried as well. Since the alternative
 	 * representation is equivalent to {@code rhs}, its result applies to {@code rhs} unchanged.
 	 *
-	 * @return the relationship of {@code lhs} to {@code rhs}, or {@code null} if no relationship was detected. A
-	 *         {@code null} result does not mean that there is no relationship.
+	 * @return the relationship of {@code lhs} to {@code rhs}, {@link PolyRelComparisonResult#UNKNOWN} if no
+	 *         relationship was detected. An unknown result does not mean that there is no relationship.
 	 */
-	public static ComparisonResult compare(final IPolynomialRelation lhs, final IPolynomialRelation rhs) {
+	public static PolyRelComparisonResult compare(final IPolynomialRelation lhs, final IPolynomialRelation rhs) {
 		if (!lhs.getSort().equals(rhs.getSort())) {
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
-		final ComparisonResult result = compareRepresentations(lhs, rhs);
-		if (result != null) {
+		final PolyRelComparisonResult result = compareRepresentations(lhs, rhs);
+		if (result.entailmentStatus() != EntailmentStatus.UNKNOWN) {
 			return result;
 		}
 		return compareRepresentations(lhs, rhs.constructAlternativeRepresentation());
@@ -94,91 +185,92 @@ public class PolynomialRelationUtils {
 	 * Compares two relations as they are, i.e., without trying alternative representations (use {@link #compare} for
 	 * that).
 	 *
-	 * @return the relationship of {@code lhs} to {@code rhs}, or {@code null} if no relationship was detected.
+	 * @return the relationship of {@code lhs} to {@code rhs}, {@link PolyRelComparisonResult#UNKNOWN} if no
+	 *         relationship was detected.
 	 */
-	public static ComparisonResult compareRepresentations(final IPolynomialRelation lhs, final IPolynomialRelation rhs) {
+	public static PolyRelComparisonResult compareRepresentations(final IPolynomialRelation lhs,
+			final IPolynomialRelation rhs) {
 		if (!lhs.getSort().equals(rhs.getSort())) {
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
-		if (lhs instanceof PolynomialRelation && rhs instanceof PolynomialRelation) {
-			return compareRepresentations((PolynomialRelation) lhs, (PolynomialRelation) rhs);
+		if (lhs instanceof final PolynomialRelation l && rhs instanceof final PolynomialRelation r) {
+			return compareRepresentations(l, r);
 		}
-		if (lhs instanceof BitvectorInequalityWithConstant && rhs instanceof BitvectorInequalityWithConstant) {
-			return compareRepresentations((BitvectorInequalityWithConstant) lhs,
-					(BitvectorInequalityWithConstant) rhs);
+		if (lhs instanceof final BitvectorInequalityWithConstant l
+				&& rhs instanceof final BitvectorInequalityWithConstant r) {
+			return compareRepresentations(l, r);
 		}
-		if (lhs instanceof PolynomialRelation && rhs instanceof BitvectorInequalityWithConstant) {
-			return compareRepresentations((PolynomialRelation) lhs,
-					(BitvectorInequalityWithConstant) rhs);
+		if (lhs instanceof final PolynomialRelation l && rhs instanceof final BitvectorInequalityWithConstant r) {
+			return compareRepresentations(l, r);
 		}
-		if (lhs instanceof BitvectorInequalityWithConstant && rhs instanceof PolynomialRelation) {
-			final ComparisonResult result = compareRepresentations((PolynomialRelation) rhs,
-					(BitvectorInequalityWithConstant) lhs);
-			return result == null ? null : result.reverseDirection();
+		if (lhs instanceof final BitvectorInequalityWithConstant l && rhs instanceof final PolynomialRelation r) {
+			return compareRepresentations(r, l).reverseDirection();
 		}
-		if (lhs instanceof BitvectorInequalityWithoutConstant && rhs instanceof BitvectorInequalityWithoutConstant) {
-			return compareRepresentations((BitvectorInequalityWithoutConstant) lhs,
-					(BitvectorInequalityWithoutConstant) rhs);
+		if (lhs instanceof final BitvectorInequalityWithoutConstant l
+				&& rhs instanceof final BitvectorInequalityWithoutConstant r) {
+			return compareRepresentations(l, r);
 		}
-		return null;
-	}
-
-	private static boolean areEqualPolynomials(final AbstractGeneralizedAffineTerm<?> p1,
-			final AbstractGeneralizedAffineTerm<?> p2) {
-		return p1.getConstant().equals(p2.getConstant())
-				&& p1.getAbstractVariable2Coefficient().equals(p2.getAbstractVariable2Coefficient());
-	}
-
-	private static boolean sameOrientation(final IBitvectorInequalityRelation l, final IBitvectorInequalityRelation r) {
-		return areEqualPolynomials(l.getLhs(), r.getLhs()) && areEqualPolynomials(l.getRhs(), r.getRhs());
-	}
-
-	private static boolean swappedOrientation(final IBitvectorInequalityRelation l,
-			final IBitvectorInequalityRelation r) {
-		return areEqualPolynomials(l.getLhs(), r.getRhs()) && areEqualPolynomials(l.getRhs(), r.getLhs());
+		return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+				null);
 	}
 
 	/**
-	 * Compares two {@link BitvectorInequalityWithConstant}s with the same non-constant side {@code P}. Both
-	 * relations are reduced to relations over the integers: {@code P ▷ k} is {@code P + (-k) ▷ 0}, where {@code k}
-	 * is read as an integer in the signedness of the relation. Since the value of {@code P} (read with the same
+	 * Compares two {@link BitvectorInequalityWithConstant}s with the same non-constant side {@code P}. Both relations
+	 * are reduced to relations over the integers: {@code P ▷ k} is {@code k ▷' P}, where {@code ▷'} is {@code ▷} with
+	 * swapped parameters (see {@link RelationSymbol#swapParameters()}), i.e., {@code (-P) + k ▷' 0}, where {@code k} is
+	 * read as an integer in the signedness of the relation. Since the value of {@code P} (read with the same
 	 * signedness) is an integer in the range of that signedness, every result that holds over the integers also holds
-	 * here. Hence we can use {@link #compare(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}. Returns
-	 * {@code null} if the signedness differs or if the constants of the non-constant sides differ.
+	 * here. Hence we can use {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}.
+	 * Because we swap instead of negating, the constant {@code k} is passed unchanged and a fused constant {@code c}
+	 * directly means {@code P = c}. Returns {@link PolyRelComparisonResult#UNKNOWN} if the signedness differs or if the
+	 * constants of the non-constant sides differ.
 	 */
-	private static ComparisonResult compareRepresentations(final BitvectorInequalityWithConstant lhs,
+	private static PolyRelComparisonResult compareRepresentations(final BitvectorInequalityWithConstant lhs,
 			final BitvectorInequalityWithConstant rhs) {
 		if (!lhs.getLhs().getAbstractVariable2Coefficient().equals(rhs.getLhs().getAbstractVariable2Coefficient())) {
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
 		if (!lhs.getLhs().getConstant().equals(rhs.getLhs().getConstant())) {
 			// E.g. x+1 <=u 5 vs. x <=u 5: because of wraparound the bounds are not related (consider x = 255).
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
 		final BvSignedness signedness = lhs.getRelationSymbol().getSignedness();
 		if (signedness != rhs.getRelationSymbol().getSignedness()) {
 			// Unsigned and signed comparisons read the same bits as different numbers.
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
-		final RelationSymbol lhsRelationSymbol = lhs.getRelationSymbol();
-		final RelationSymbol rhsRelationSymbol = rhs.getRelationSymbol();
-		final Rational lhsConstant = toInteger(lhs.getRhsAsConstant(), signedness).negate();
-		final Rational rhsConstant = toInteger(rhs.getRhsAsConstant(), signedness).negate();
-		final ComparisonResult result = compare(true, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant);
-		assert doubleCheck(true, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant, result)
+		final RelationSymbol lhsRelationSymbol = lhs.getRelationSymbol().swapParameters();
+		final RelationSymbol rhsRelationSymbol = rhs.getRelationSymbol().swapParameters();
+		final Rational lhsConstant = toInteger(lhs.getRhsAsConstant(), signedness);
+		final Rational rhsConstant = toInteger(rhs.getRhsAsConstant(), signedness);
+		final RationalRelComparisonResult result =
+				compareHelper(true, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant);
+		assert compareHelperDoubleCheck(true, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant, result)
 				: "double check failed";
-		return result;
+		if (result.entailmentStatus() != EntailmentStatus.FUSIBLE) {
+			return new PolyRelComparisonResult(result.entailmentStatus(), null);
+		}
+		final IPolynomialRelation fusedRelation = IPolynomialRelation.of(TransformInequality.NO_TRANFORMATION,
+				result.fusedRelationSymbol(), lhs.getLhs(), AffineTerm.constructConstant(lhs.getSort(),
+						PolynomialTermUtils.bringBitvectorValueInRange(result.fusedConstant(), lhs.getSort())));
+		return new PolyRelComparisonResult(result.entailmentStatus(), fusedRelation);
 	}
 
 	/**
 	 * Compares a bitvector equality or disequality with a {@link BitvectorInequalityWithConstant} {@code P ▷ k} about
 	 * the same expression {@code P}. The equality (resp. disequality) is first rewritten to {@code P = r} (resp.
-	 * {@code P != r}), see {@link #computeRhsConstantForLhs}. Now both relations have the form {@code P ▷ constant}.
-	 * They are reduced to relations over the integers ({@code P - r = 0} resp. {@code P - r != 0} and
-	 * {@code P - k ▷ 0}), where {@code r} and {@code k} are read as integers in the signedness of the inequality, and
-	 * compared via {@link #compare(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}.
+	 * {@code P != r}), see {@link #computeRhsConstantForLhs}. Now both relations have the form {@code P ▷ constant}. As
+	 * in {@link #compareRepresentations(BitvectorInequalityWithConstant, BitvectorInequalityWithConstant)} they are
+	 * reduced to relations over the integers by swapping the parameters ({@code (-P) + r = 0} resp.
+	 * {@code (-P) + r != 0} and {@code (-P) + k ▷' 0}), where {@code r} and {@code k} are read as integers in the
+	 * signedness of the inequality, and compared via
+	 * {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}.
 	 */
-	private static ComparisonResult compareRepresentations(final PolynomialRelation polyRel,
+	private static PolyRelComparisonResult compareRepresentations(final PolynomialRelation polyRel,
 			final BitvectorInequalityWithConstant bvInequality) {
 		final RelationSymbol polyRelationSymbol = polyRel.getRelationSymbol();
 		if (polyRelationSymbol != RelationSymbol.EQ && polyRelationSymbol != RelationSymbol.DISTINCT) {
@@ -186,65 +278,76 @@ public class PolynomialRelationUtils {
 		}
 		final BitvectorConstant rhsConstant = computeRhsConstantForLhs(bvInequality.getLhs(), polyRel);
 		if (rhsConstant == null) {
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
-		final RelationSymbol bvRelationSymbol = bvInequality.getRelationSymbol();
-		final BvSignedness signedness = bvRelationSymbol.getSignedness();
-		final Rational polyConstant = toInteger(rhsConstant, signedness).negate();
-		final Rational bvConstant = toInteger(bvInequality.getRhsAsConstant(), signedness).negate();
-		final ComparisonResult result = compare(true, polyRelationSymbol, bvRelationSymbol, polyConstant, bvConstant);
-		assert doubleCheck(true, polyRelationSymbol, bvRelationSymbol, polyConstant, bvConstant, result)
-				: "double check failed";
-		return result;
+		final BvSignedness signedness = bvInequality.getRelationSymbol().getSignedness();
+		// EQ and DISTINCT are symmetric, swapping their parameters does not change them.
+		final RelationSymbol swappedPolyRelationSymbol = polyRelationSymbol.swapParameters();
+		final RelationSymbol bvRelationSymbol = bvInequality.getRelationSymbol().swapParameters();
+		final Rational polyConstant = toInteger(rhsConstant, signedness);
+		final Rational bvConstant = toInteger(bvInequality.getRhsAsConstant(), signedness);
+		final RationalRelComparisonResult result =
+				compareHelper(true, swappedPolyRelationSymbol, bvRelationSymbol, polyConstant, bvConstant);
+		assert compareHelperDoubleCheck(true, swappedPolyRelationSymbol, bvRelationSymbol, polyConstant, bvConstant,
+				result) : "double check failed";
+		if (result.entailmentStatus() != EntailmentStatus.FUSIBLE) {
+			return new PolyRelComparisonResult(result.entailmentStatus(), null);
+		}
+		// Again, we have to reverse the direction of the RelationSymbol.
+		final IPolynomialRelation fusedRelation = IPolynomialRelation.of(TransformInequality.NO_TRANFORMATION,
+				result.fusedRelationSymbol().swapParameters(), bvInequality.getLhs(),
+				AffineTerm.constructConstant(bvInequality.getSort(), PolynomialTermUtils
+						.bringBitvectorValueInRange(result.fusedConstant(), bvInequality.getSort())));
+		return new PolyRelComparisonResult(result.entailmentStatus(), fusedRelation);
 	}
 
 	/**
 	 * @return the integer that the bitvector {@code bv} represents if it is read with the given signedness.
 	 */
 	private static Rational toInteger(final BitvectorConstant bv, final BvSignedness signedness) {
-		final BigInteger value;
-		switch (signedness) {
-		case SIGNED:
-			value = bv.toSignedInt();
-			break;
-		case UNSIGNED:
-			value = bv.getValue();
-			break;
-		default:
-			throw new AssertionError("unknown value " + signedness);
-		}
+		final BigInteger value = switch (signedness) {
+		case SIGNED -> bv.toSignedInt();
+		case UNSIGNED -> bv.getValue();
+		};
 		return Rational.valueOf(value, BigInteger.ONE);
 	}
 
 	/**
 	 * Compares two {@link BitvectorInequalityWithoutConstant}s with the same sides. Both are in canonical form, i.e.,
-	 * they use one of the four "less" symbols.
+	 * they use one of the four "less" symbols. Two non-strict relations with swapped sides ({@code a <= b} and
+	 * {@code b <= a}) are fused to the equality {@code a = b}.
 	 */
-	private static ComparisonResult compareRepresentations(final BitvectorInequalityWithoutConstant lhs,
+	private static PolyRelComparisonResult compareRepresentations(final BitvectorInequalityWithoutConstant lhs,
 			final BitvectorInequalityWithoutConstant rhs) {
 		final RelationSymbol lhsSymbol = lhs.getRelationSymbol();
 		final RelationSymbol rhsSymbol = rhs.getRelationSymbol();
-		if (isUnsigned(lhsSymbol) != isUnsigned(rhsSymbol)) {
-			return null;
+		if (lhsSymbol.getSignedness() != rhsSymbol.getSignedness()) {
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
 		final boolean lhsStrict = lhsSymbol.isStrictRelation();
 		final boolean rhsStrict = rhsSymbol.isStrictRelation();
-		if (sameOrientation(lhs, rhs)) {
+		if (lhs.getLhs().equals(rhs.getLhs()) && lhs.getRhs().equals(rhs.getRhs())) {
 			if (lhsStrict == rhsStrict) {
-				return ComparisonResult.EQUIVALENT;
+				return new PolyRelComparisonResult(EntailmentStatus.EQUIVALENT, null);
 			}
 			// a < b implies a <= b
-			return lhsStrict ? ComparisonResult.IMPLIES : ComparisonResult.EXPLIES;
+			return lhsStrict ? new PolyRelComparisonResult(EntailmentStatus.IMPLIES, null)
+					: new PolyRelComparisonResult(EntailmentStatus.EXPLIES, null);
 		}
-		if (swappedOrientation(lhs, rhs)) {
-			// a < b together with b < a or b <= a is inconsistent, a <= b and b <= a is a = b
-			return lhsStrict || rhsStrict ? ComparisonResult.INCONSISTENT : null;
+		if (lhs.getLhs().equals(rhs.getRhs()) && lhs.getRhs().equals(rhs.getLhs())) {
+			if (lhsStrict || rhsStrict) {
+				// a < b together with b < a or b <= a is inconsistent
+				return new PolyRelComparisonResult(EntailmentStatus.INCONSISTENT, null);
+			}
+			// a <= b and b <= a is a = b. For an equality, subtracting both sides is sound also for bitvectors.
+			final IPolynomialRelation fusedRelation = IPolynomialRelation.of(TransformInequality.NO_TRANFORMATION,
+					RelationSymbol.EQ, lhs.getLhs(), lhs.getRhs());
+			return new PolyRelComparisonResult(EntailmentStatus.FUSIBLE, fusedRelation);
 		}
-		return null;
-	}
-
-	private static boolean isUnsigned(final RelationSymbol symbol) {
-		return symbol.getSignedness() == BvSignedness.UNSIGNED;
+		return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+				null);
 	}
 
 	/**
@@ -257,7 +360,7 @@ public class PolynomialRelationUtils {
 			return constant;
 		}
 		final BvSignedness signedness = rel.getRelationSymbol().getSignedness();
-		final Sort sort = rel.getLhs().getSort();
+		final Sort sort = rel.getSort();
 		final int width = SmtSortUtils.getBitvectorLength(sort);
 		final BitvectorConstant one = BitvectorUtils.constructBitvectorConstant(BigInteger.ONE, sort);
 		if (rel.constantIsUpperBound()) {
@@ -276,14 +379,14 @@ public class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Rewrites the bitvector equality {@code Q = 0} (resp. disequality {@code Q != 0}) such that
-	 * {@code lhsPolynomial} {@code P} is on the left-hand side: returns the constant {@code r} such that
-	 * {@code P = r} (resp. {@code P != r}) is equivalent to the given relation. Returns {@code null} if this is not
-	 * possible, i.e., if the variables of {@code P} and {@code Q} differ (also after negating the coefficients), if
-	 * {@code P} has no variables, or if the sort is not a bitvector sort. Let {@code c} be the constant part of a
-	 * polynomial. With the same coefficients {@code r = c(P) - c(Q)}, with negated coefficients
-	 * {@code r = c(P) + c(Q)}. This is also correct if the numbers wrap around, because adding a constant is
-	 * invertible modulo 2^n. This does not hold for inequalities, which is why {@code P} keeps its own constant.
+	 * Rewrites the bitvector equality {@code Q = 0} (resp. disequality {@code Q != 0}) such that {@code lhsPolynomial}
+	 * {@code P} is on the left-hand side: returns the constant {@code r} such that {@code P = r} (resp. {@code P != r})
+	 * is equivalent to the given relation. Returns {@code null} if this is not possible, i.e., if the variables of
+	 * {@code P} and {@code Q} differ (also after negating the coefficients), if {@code P} has no variables, or if the
+	 * sort is not a bitvector sort. Let {@code c} be the constant part of a polynomial. With the same coefficients
+	 * {@code r = c(P) - c(Q)}, with negated coefficients {@code r = c(P) + c(Q)}. This is also correct if the numbers
+	 * wrap around, because adding a constant is invertible modulo 2^n. This does not hold for inequalities, which is
+	 * why {@code P} keeps its own constant.
 	 */
 	static BitvectorConstant computeRhsConstantForLhs(final AbstractGeneralizedAffineTerm<?> lhsPolynomial,
 			final IPolynomialRelation equalityOrDisequality) {
@@ -313,9 +416,8 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compares the variable parts of two polynomials, the constants are ignored.
 	 *
-	 * @return 1 if {@code p} and {@code q} have the same variables with the same coefficients, -1 if they have the
-	 *         same variables and all coefficients of {@code q} are the negated coefficients of {@code p}, and 0
-	 *         otherwise.
+	 * @return 1 if {@code p} and {@code q} have the same variables with the same coefficients, -1 if they have the same
+	 *         variables and all coefficients of {@code q} are the negated coefficients of {@code p}, and 0 otherwise.
 	 */
 	private static int variablePartSign(final AbstractGeneralizedAffineTerm<?> p,
 			final AbstractGeneralizedAffineTerm<?> q) {
@@ -330,38 +432,44 @@ public class PolynomialRelationUtils {
 		return 0;
 	}
 
-	private static ComparisonResult compareRepresentations(final PolynomialRelation lhs,
+	/**
+	 * Compares two {@link PolynomialRelation}s {@code V + c ▷ 0} with the same variable part {@code V}. The caller
+	 * ensures that both relations have the same sort.
+	 */
+	private static PolyRelComparisonResult compareRepresentations(final PolynomialRelation lhs,
 			final PolynomialRelation rhs) {
-		if (!lhs.getPolynomialTerm().getSort().equals(rhs.getPolynomialTerm().getSort())) {
-			return null;
-		}
 		final AbstractGeneralizedAffineTerm<?> lhsTerm = lhs.getPolynomialTerm();
 		final AbstractGeneralizedAffineTerm<?> rhsTerm = rhs.getPolynomialTerm();
 		if (!lhsTerm.getAbstractVariable2Coefficient().equals(rhsTerm.getAbstractVariable2Coefficient())) {
-			return null;
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
 		final RelationSymbol lhsRelationSymbol = lhs.getRelationSymbol();
 		final RelationSymbol rhsRelationSymbol = rhs.getRelationSymbol();
-		final Rational lhsConstant = lhs.getPolynomialTerm().getConstant();
-		final Rational rhsConstant = rhs.getPolynomialTerm().getConstant();
-		boolean haveIntegralSort = SmtSortUtils.isIntSort(lhs.getSort()) || SmtSortUtils.isBitvecSort(lhs.getSort());
-		final ComparisonResult result =
-				compare(haveIntegralSort, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant);
-		assert doubleCheck(haveIntegralSort, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant, result)
-				: "double check failed";
-		return result;
+		final Rational lhsConstant = lhsTerm.getConstant();
+		final Rational rhsConstant = rhsTerm.getConstant();
+		final boolean haveIntegralSort =
+				SmtSortUtils.isIntSort(lhs.getSort()) || SmtSortUtils.isBitvecSort(lhs.getSort());
+		final RationalRelComparisonResult result =
+				compareHelper(haveIntegralSort, lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant);
+		assert compareHelperDoubleCheck(haveIntegralSort, lhsRelationSymbol, rhsRelationSymbol, lhsConstant,
+				rhsConstant, result) : "double check failed";
+
+		if (result.entailmentStatus() != EntailmentStatus.FUSIBLE) {
+			return new PolyRelComparisonResult(result.entailmentStatus(), null);
+		}
+		// replace the constant of lhs by the fused constant
+		final AbstractGeneralizedAffineTerm<?> fusedPoly = lhsTerm.add(result.fusedConstant().sub(lhsConstant));
+		final IPolynomialRelation fusedRelation = PolynomialRelation.of(fusedPoly, result.fusedRelationSymbol());
+		return new PolyRelComparisonResult(result.entailmentStatus(), fusedRelation);
 	}
 
-	private static boolean doubleCheck(boolean haveIntegralSort, final RelationSymbol lhsRelationSymbol,
-			final RelationSymbol rhsRelationSymbol, final Rational lhsConstant, final Rational rhsConstant,
-			final ComparisonResult result) {
-		final ComparisonResult otherDirection =
-				compare(haveIntegralSort, rhsRelationSymbol, lhsRelationSymbol, rhsConstant, lhsConstant);
-		if (result == null) {
-			return (otherDirection == null);
-		} else {
-			return result.reverseDirection().equals(otherDirection);
-		}
+	private static boolean compareHelperDoubleCheck(final boolean haveIntegralSort,
+			final RelationSymbol lhsRelationSymbol, final RelationSymbol rhsRelationSymbol, final Rational lhsConstant,
+			final Rational rhsConstant, final RationalRelComparisonResult result) {
+		final RationalRelComparisonResult otherDirection =
+				compareHelper(haveIntegralSort, rhsRelationSymbol, lhsRelationSymbol, rhsConstant, lhsConstant);
+		return result.reverseDirection().equals(otherDirection);
 	}
 
 	/**
@@ -372,61 +480,93 @@ public class PolynomialRelationUtils {
 	 *            non-strict relations, since e.g., c >= 1 and c > 0 are equivalent for integral sorts, but not for real
 	 *            sorts.
 	 */
-	private static ComparisonResult compare(boolean haveIntegralSort, final RelationSymbol lhsRelationSymbol,
-			final RelationSymbol rhsRelationSymbol, final Rational lhsConstant, final Rational rhsConstant) {
-		final RelationSymbol newLhsRelationSymbol;
-		final Rational newLhsConstant;
-		final RelationSymbol newRhsRelationSymbol;
-		final Rational newRhsConstant;
-		if (haveIntegralSort) {
-			newLhsRelationSymbol = lhsRelationSymbol.getCorrespondingNonStrictRelationSymbol();
-			newLhsConstant = lhsConstant.add(lhsRelationSymbol.getOffsetForStrictToNonstrictTransformation());
-			newRhsRelationSymbol = rhsRelationSymbol.getCorrespondingNonStrictRelationSymbol();
-			newRhsConstant = rhsConstant.add(rhsRelationSymbol.getOffsetForStrictToNonstrictTransformation());
-		} else {
-			newLhsRelationSymbol = lhsRelationSymbol;
-			newLhsConstant = lhsConstant;
-			newRhsRelationSymbol = rhsRelationSymbol;
-			newRhsConstant = rhsConstant;
+	private static RationalRelComparisonResult compareHelper(final boolean haveIntegralSort,
+			final RelationSymbol lhsRelationSymbol, final RelationSymbol rhsRelationSymbol, final Rational lhsConstant,
+			final Rational rhsConstant) {
+		if (!haveIntegralSort) {
+			return compareHelper(lhsRelationSymbol, rhsRelationSymbol, lhsConstant, rhsConstant);
 		}
-		return compare(newLhsRelationSymbol, newRhsRelationSymbol, newLhsConstant, newRhsConstant);
+
+		final Rational lhsOffset = lhsRelationSymbol.getOffsetForStrictToNonstrictTransformation();
+		final Rational rhsOffset = rhsRelationSymbol.getOffsetForStrictToNonstrictTransformation();
+		final RelationSymbol newLhsRelationSymbol = lhsRelationSymbol.getCorrespondingNonStrictRelationSymbol();
+		final Rational newLhsConstant = lhsConstant.add(lhsOffset);
+		final RelationSymbol newRhsRelationSymbol = rhsRelationSymbol.getCorrespondingNonStrictRelationSymbol();
+		final Rational newRhsConstant = rhsConstant.add(rhsOffset);
+		final RationalRelComparisonResult nonStrictResult =
+				compareHelper(newLhsRelationSymbol, newRhsRelationSymbol, newLhsConstant, newRhsConstant);
+		if (nonStrictResult.entailmentStatus() != EntailmentStatus.FUSIBLE
+				|| nonStrictResult.fusedRelationSymbol() == RelationSymbol.EQ) {
+			return nonStrictResult;
+		}
+		assert nonStrictResult.fusedRelationSymbol() == RelationSymbol.GREATER
+				|| nonStrictResult.fusedRelationSymbol() == RelationSymbol.LESS
+				: "fused relation symbol must be one of =, <, >, but is " + nonStrictResult.fusedRelationSymbol();
+		assert lhsRelationSymbol == RelationSymbol.DISTINCT || rhsRelationSymbol == RelationSymbol.DISTINCT;
+		final RelationSymbol fusionRelationSymbol;
+		if (lhsRelationSymbol == RelationSymbol.DISTINCT) {
+			fusionRelationSymbol = rhsRelationSymbol;
+		} else {
+			assert rhsRelationSymbol == RelationSymbol.DISTINCT;
+			fusionRelationSymbol = lhsRelationSymbol;
+		}
+		Rational fusedConstant = nonStrictResult.fusedConstant();
+		if (!fusionRelationSymbol.isStrictRelation()) {
+			// the fused relation is strict, but we are in the integral case, so we have to adjust the constant
+			final Rational offset = nonStrictResult.fusedRelationSymbol().getOffsetForStrictToNonstrictTransformation();
+			fusedConstant = fusedConstant.add(offset);
+		}
+		return new RationalRelComparisonResult(nonStrictResult.entailmentStatus(), fusionRelationSymbol, fusedConstant);
 	}
 
 	/**
 	 * Compare the relations lc lrel 0 and rc rrel 0.
 	 *
 	 * Consider lc and rc as rationals, so that e.g., c > 0 and c >=1 are not considered equivalent.
-	 * 
+	 * <p>
+	 * Besides the {@link EntailmentStatus} the result also contains the fused relation if the conjunction of both
+	 * relations is equivalent to a single relation that is different from both. This is the case iff both constants are
+	 * the same ({@code c}) and
+	 * <ul>
+	 * <li>one relation is {@code <=} and the other is {@code >=}, the fused relation is {@code t + c = 0},
+	 * <li>one relation is {@code !=} and the other is {@code <=}, the fused relation is {@code t + c < 0},
+	 * <li>one relation is {@code !=} and the other is {@code >=}, the fused relation is {@code t + c > 0}.
+	 * </ul>
+	 * The fused relation symbol is always one of {@code =}, {@code <}, {@code >}, also for bitvectors. For integral
+	 * sorts the strict relations were normalized to non-strict relations before (see
+	 * {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}), hence e.g. {@code x < 6}
+	 * and {@code x >= 5} are fused as well. For reals two strict relations and a strict and a non-strict relation in
+	 * opposite directions with the same constant are inconsistent, hence there is nothing to fuse.
 	 */
-	private static ComparisonResult compare(final RelationSymbol lhsRelationSymbol,
+	private static RationalRelComparisonResult compareHelper(final RelationSymbol lhsRelationSymbol,
 			final RelationSymbol rhsRelationSymbol, final Rational lhsConstant, final Rational rhsConstant) {
-		final ComparisonResult result;
+		final RationalRelComparisonResult result;
 		switch (lhsRelationSymbol) {
 		case DISTINCT:
-			result = compareDistinct(lhsConstant, rhsRelationSymbol, rhsConstant);
+			result = compareHelperDistinct(lhsConstant, rhsRelationSymbol, rhsConstant);
 			break;
 		case EQ:
-			result = compareEq(lhsConstant, rhsRelationSymbol, rhsConstant);
+			result = compareHelperEq(lhsConstant, rhsRelationSymbol, rhsConstant);
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
-			result = compareGeq(lhsConstant, rhsRelationSymbol, rhsConstant);
+			result = compareHelperGeq(lhsConstant, rhsRelationSymbol, rhsConstant);
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
-			result = compareGreater(lhsConstant, rhsRelationSymbol, rhsConstant);
+			result = compareHelperGreater(lhsConstant, rhsRelationSymbol, rhsConstant);
 			break;
 		case LEQ:
 		case BVSLE:
 		case BVULE:
-			result = compareLeq(lhsConstant, rhsRelationSymbol, rhsConstant);
+			result = compareHelperLeq(lhsConstant, rhsRelationSymbol, rhsConstant);
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
-			result = compareLess(lhsConstant, rhsRelationSymbol, rhsConstant);
+			result = compareHelperLess(lhsConstant, rhsRelationSymbol, rhsConstant);
 			break;
 		default:
 			throw new AssertionError("unknown value: " + lhsRelationSymbol);
@@ -437,40 +577,43 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compare the relations lc neq 0 and rc rrel 0
 	 */
-	private static ComparisonResult compareDistinct(final Rational lhsConstant, final RelationSymbol relationSymbol,
-			final Rational rhsConstant) {
-		final ComparisonResult result;
+	private static RationalRelComparisonResult compareHelperDistinct(final Rational lhsConstant,
+			final RelationSymbol relationSymbol, final Rational rhsConstant) {
+		final RationalRelComparisonResult result;
 		switch (relationSymbol) {
 		case DISTINCT:
 			if (lhsConstant.equals(rhsConstant)) {
-				result = ComparisonResult.EQUIVALENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.EQUIVALENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case EQ:
 			if (lhsConstant.equals(rhsConstant)) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			}
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
 			if (lhsConstant.compareTo(rhsConstant) > 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
+			} else if (lhsConstant.equals(rhsConstant)) {
+				// t + c != 0 and t + c >= 0 is t + c > 0
+				result = new RationalRelComparisonResult(EntailmentStatus.FUSIBLE, RelationSymbol.GREATER, lhsConstant);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
 			if (lhsConstant.compareTo(rhsConstant) >= 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 
 			break;
@@ -478,18 +621,21 @@ public class PolynomialRelationUtils {
 		case BVSLE:
 		case BVULE:
 			if (lhsConstant.compareTo(rhsConstant) < 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
+			} else if (lhsConstant.equals(rhsConstant)) {
+				// t + c != 0 and t + c <= 0 is t + c < 0
+				result = new RationalRelComparisonResult(EntailmentStatus.FUSIBLE, RelationSymbol.LESS, lhsConstant);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
 			if (lhsConstant.compareTo(rhsConstant) <= 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		default:
@@ -501,57 +647,58 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compare the relations lc = 0 and rc rrel 0
 	 */
-	private static ComparisonResult compareEq(final Rational lc, final RelationSymbol rRel, final Rational rc) {
-		final ComparisonResult result;
+	private static RationalRelComparisonResult compareHelperEq(final Rational lc, final RelationSymbol rRel,
+			final Rational rc) {
+		final RationalRelComparisonResult result;
 		switch (rRel) {
 		case DISTINCT:
 			if (lc.equals(rc)) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case EQ:
 			if (lc.equals(rc)) {
-				result = ComparisonResult.EQUIVALENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.EQUIVALENT, null, null);
 			} else {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			}
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case LEQ:
 		case BVSLE:
 		case BVULE:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		default:
@@ -563,59 +710,66 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compare the relations lc >= 0 and rc rrel 0
 	 */
-	private static ComparisonResult compareGeq(final Rational lc, final RelationSymbol rRel, final Rational rc) {
-		final ComparisonResult result;
+	private static RationalRelComparisonResult compareHelperGeq(final Rational lc, final RelationSymbol rRel,
+			final Rational rc) {
+		final RationalRelComparisonResult result;
 		switch (rRel) {
 		case DISTINCT:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
+			} else if (lc.equals(rc)) {
+				// t + c >= 0 and t + c != 0 is t + c > 0
+				result = new RationalRelComparisonResult(EntailmentStatus.FUSIBLE, RelationSymbol.GREATER, lc);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case EQ:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			}
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else if (lc.equals(rc)) {
-				result = ComparisonResult.EQUIVALENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.EQUIVALENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case LEQ:
 		case BVSLE:
 		case BVULE:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
+			} else if (lc.equals(rc)) {
+				// t + c >= 0 and t + c <= 0 is t + c = 0
+				result = new RationalRelComparisonResult(EntailmentStatus.FUSIBLE, RelationSymbol.EQ, lc);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		default:
@@ -627,59 +781,60 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compare the relations lc > 0 and rc rrel 0
 	 */
-	private static ComparisonResult compareGreater(final Rational lc, final RelationSymbol rRel, final Rational rc) {
-		final ComparisonResult result;
+	private static RationalRelComparisonResult compareHelperGreater(final Rational lc, final RelationSymbol rRel,
+			final Rational rc) {
+		final RationalRelComparisonResult result;
 		switch (rRel) {
 		case DISTINCT:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case EQ:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			}
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else if (lc.equals(rc)) {
-				result = ComparisonResult.EQUIVALENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.EQUIVALENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case LEQ:
 		case BVSLE:
 		case BVULE:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		default:
@@ -691,59 +846,66 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compare the relations lc <= 0 and rc rrel 0
 	 */
-	private static ComparisonResult compareLeq(final Rational lc, final RelationSymbol rRel, final Rational rc) {
-		final ComparisonResult result;
+	private static RationalRelComparisonResult compareHelperLeq(final Rational lc, final RelationSymbol rRel,
+			final Rational rc) {
+		final RationalRelComparisonResult result;
 		switch (rRel) {
 		case DISTINCT:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
+			} else if (lc.equals(rc)) {
+				// t + c <= 0 and t + c != 0 is t + c < 0
+				result = new RationalRelComparisonResult(EntailmentStatus.FUSIBLE, RelationSymbol.LESS, lc);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case EQ:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			}
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
 			if (lc.compareTo(rc) > 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
+			} else if (lc.equals(rc)) {
+				// t + c <= 0 and t + c >= 0 is t + c = 0
+				result = new RationalRelComparisonResult(EntailmentStatus.FUSIBLE, RelationSymbol.EQ, lc);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case LEQ:
 		case BVSLE:
 		case BVULE:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else if (lc.equals(rc)) {
-				result = ComparisonResult.EQUIVALENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.EQUIVALENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
 			if (lc.compareTo(rc) <= 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		default:
@@ -755,59 +917,60 @@ public class PolynomialRelationUtils {
 	/**
 	 * Compare the relations lc < 0 and rc rrel 0
 	 */
-	private static ComparisonResult compareLess(final Rational lc, final RelationSymbol rRel, final Rational rc) {
-		final ComparisonResult result;
+	private static RationalRelComparisonResult compareHelperLess(final Rational lc, final RelationSymbol rRel,
+			final Rational rc) {
+		final RationalRelComparisonResult result;
 		switch (rRel) {
 		case DISTINCT:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case EQ:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			}
 			break;
 		case GEQ:
 		case BVSGE:
 		case BVUGE:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case GREATER:
 		case BVSGT:
 		case BVUGT:
 			if (lc.compareTo(rc) >= 0) {
-				result = ComparisonResult.INCONSISTENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.INCONSISTENT, null, null);
 			} else {
-				result = null;
+				result = new RationalRelComparisonResult(EntailmentStatus.UNKNOWN, null, null);
 			}
 			break;
 		case LEQ:
 		case BVSLE:
 		case BVULE:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		case LESS:
 		case BVSLT:
 		case BVULT:
 			if (lc.compareTo(rc) < 0) {
-				result = ComparisonResult.EXPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.EXPLIES, null, null);
 			} else if (lc.equals(rc)) {
-				result = ComparisonResult.EQUIVALENT;
+				result = new RationalRelComparisonResult(EntailmentStatus.EQUIVALENT, null, null);
 			} else {
-				result = ComparisonResult.IMPLIES;
+				result = new RationalRelComparisonResult(EntailmentStatus.IMPLIES, null, null);
 			}
 			break;
 		default:
