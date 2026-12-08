@@ -43,7 +43,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.Word;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.INestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.RunningTaskInfo;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.ToolchainCanceledException;
@@ -264,7 +264,7 @@ public final class CegarAbsIntRunner<LETTER extends IIcfgTransition<?>> {
 	}
 
 	public IInterpolantAutomatonBuilder<LETTER, IPredicate> createInterpolantAutomatonBuilder(
-			final IPredicateUnifier predicateUnifier, final INestedWordAutomaton<LETTER, IPredicate> abstraction,
+			final IPredicateUnifier predicateUnifier, final VpAlphabet<LETTER> alphabet,
 			final Counterexample<LETTER> currentCex, final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 		if (mCurrentIteration == null) {
 			throw createNoFixpointsException();
@@ -279,12 +279,12 @@ public final class CegarAbsIntRunner<LETTER extends IIcfgTransition<?>> {
 			case NONE:
 				throw new AssertionError("Mode should have been checked earlier");
 			case USE_PATH_PROGRAM:
-				aiInterpolAutomatonBuilder = new AbsIntNonSmtInterpolantAutomatonBuilder<>(mServices, abstraction,
+				aiInterpolAutomatonBuilder = new AbsIntNonSmtInterpolantAutomatonBuilder<>(mServices, alphabet,
 						predicateUnifier, mCsToolkit.getManagedScript(), mRoot.getCfgSmtToolkit().getSymbolTable(),
 						currentCex, simplificationTechnique, emptyStackFactory);
 				break;
 			case USE_PREDICATES:
-				aiInterpolAutomatonBuilder = new AbsIntStraightLineInterpolantAutomatonBuilder<>(mServices, abstraction,
+				aiInterpolAutomatonBuilder = new AbsIntStraightLineInterpolantAutomatonBuilder<>(mServices, alphabet,
 						mCurrentIteration.getResult(), predicateUnifier, mCsToolkit, currentCex.getWord(),
 						simplificationTechnique, mRoot.getCfgSmtToolkit().getSymbolTable(), emptyStackFactory);
 				break;
@@ -292,7 +292,7 @@ public final class CegarAbsIntRunner<LETTER extends IIcfgTransition<?>> {
 				throw new UnsupportedOperationException(
 						"Canonical interpolant automaton generation not yet implemented.");
 			case USE_TOTAL:
-				aiInterpolAutomatonBuilder = new AbsIntTotalInterpolationAutomatonBuilder<>(mServices, abstraction,
+				aiInterpolAutomatonBuilder = new AbsIntTotalInterpolationAutomatonBuilder<>(mServices, alphabet,
 						mCurrentIteration.getResult(), predicateUnifier, mCsToolkit, currentCex.getWord(),
 						mRoot.getCfgSmtToolkit().getSymbolTable(), emptyStackFactory);
 				break;

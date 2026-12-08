@@ -525,7 +525,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		// This is the automaton builder used by our most common refinement strategies (e.g. CAMEL).
 		// The constructed automata should be enhanced through #enhanceInterpolantAutomaton(...) to be really useful.
 		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
-				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction, word,
+				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction.getVpAlphabet(), word,
 						mStateFactoryForRefinement);
 
 		return new ConditionalCommutativityCounterexampleChecker<>(mServices, mPOR.getDfsOrder(), conComChecker,

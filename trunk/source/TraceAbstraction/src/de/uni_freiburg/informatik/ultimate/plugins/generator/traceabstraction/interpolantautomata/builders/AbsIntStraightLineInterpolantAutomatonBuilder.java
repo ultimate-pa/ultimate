@@ -37,8 +37,8 @@ import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -83,17 +83,16 @@ public class AbsIntStraightLineInterpolantAutomatonBuilder<LETTER extends IIcfgT
 	private final IIcfgSymbolTable mSymbolTable;
 
 	public AbsIntStraightLineInterpolantAutomatonBuilder(final IUltimateServiceProvider services,
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
-			final IAbstractInterpretationResult<?, LETTER, ?> aiResult, final IPredicateUnifier predUnifier,
-			final CfgSmtToolkit csToolkit, final Word<LETTER> currentCounterExample,
-			final SimplificationTechnique simplificationTechnique, final IIcfgSymbolTable symbolTable,
-			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
+			final VpAlphabet<LETTER> alphabet, final IAbstractInterpretationResult<?, LETTER, ?> aiResult,
+			final IPredicateUnifier predUnifier, final CfgSmtToolkit csToolkit,
+			final Word<LETTER> currentCounterExample, final SimplificationTechnique simplificationTechnique,
+			final IIcfgSymbolTable symbolTable, final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 		mServices = services;
 		mLogger = services.getLoggingService().getLogger(Activator.PLUGIN_ID);
 		mCsToolkit = csToolkit;
 		mSymbolTable = symbolTable;
 		mCurrentCounterExample = currentCounterExample;
-		mResult = constructAutomaton(oldAbstraction, aiResult, predUnifier, emptyStackFactory);
+		mResult = constructAutomaton(alphabet, aiResult, predUnifier, emptyStackFactory);
 	}
 
 	@Override
@@ -102,16 +101,15 @@ public class AbsIntStraightLineInterpolantAutomatonBuilder<LETTER extends IIcfgT
 	}
 
 	private <STATE extends IAbstractState<STATE>> NestedWordAutomaton<LETTER, IPredicate> constructAutomaton(
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
-			final IAbstractInterpretationResult<STATE, LETTER, ?> aiResult, final IPredicateUnifier predicateUnifier,
-			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
+			final VpAlphabet<LETTER> alphabet, final IAbstractInterpretationResult<STATE, LETTER, ?> aiResult,
+			final IPredicateUnifier predicateUnifier, final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 
 		final RcfgDebugHelper<STATE, LETTER, IProgramVarOrConst, ?> debugHelper =
 				new RcfgDebugHelper<>(mCsToolkit, mServices, mSymbolTable);
 		mLogger.info("Creating interpolant automaton from AI predicates (straight)");
 
-		final NestedWordAutomaton<LETTER, IPredicate> result = new NestedWordAutomaton<>(
-				new AutomataLibraryServices(mServices), oldAbstraction.getVpAlphabet(), emptyStackFactory);
+		final NestedWordAutomaton<LETTER, IPredicate> result =
+				new NestedWordAutomaton<>(new AutomataLibraryServices(mServices), alphabet, emptyStackFactory);
 
 		final int wordlength = mCurrentCounterExample.length();
 		assert wordlength > 1 : "Unexpected: length of word smaller or equal to 1.";
@@ -186,7 +184,7 @@ public class AbsIntStraightLineInterpolantAutomatonBuilder<LETTER extends IIcfgT
 		}
 
 		// Add self-loops to final states
-		addSelfLoops(oldAbstraction, result, callStack);
+		addSelfLoops(alphabet, result, callStack);
 
 		if (PRINT_PREDS_LIMIT < alreadyThereAsState.size()) {
 			mLogger.info("Using "
@@ -201,16 +199,13 @@ public class AbsIntStraightLineInterpolantAutomatonBuilder<LETTER extends IIcfgT
 		return result;
 	}
 
-	private <STATE extends IAbstractState<STATE>> void addSelfLoops(
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
+	private <STATE extends IAbstractState<STATE>> void addSelfLoops(final VpAlphabet<LETTER> alphabet,
 			final NestedWordAutomaton<LETTER, IPredicate> result, final TripleStack<STATE> callStack) {
 		if (!result.getFinalStates().isEmpty()) {
 			for (final IPredicate finalState : result.getFinalStates()) {
-				oldAbstraction.getVpAlphabet().getInternalAlphabet()
-						.forEach(l -> result.addInternalTransition(finalState, l, finalState));
-				oldAbstraction.getVpAlphabet().getCallAlphabet()
-						.forEach(l -> result.addCallTransition(finalState, l, finalState));
-				for (final LETTER returnSymbol : oldAbstraction.getVpAlphabet().getReturnAlphabet()) {
+				alphabet.getInternalAlphabet().forEach(l -> result.addInternalTransition(finalState, l, finalState));
+				alphabet.getCallAlphabet().forEach(l -> result.addCallTransition(finalState, l, finalState));
+				for (final LETTER returnSymbol : alphabet.getReturnAlphabet()) {
 					final IIcfgReturnTransition<?, ?> ret = (IIcfgReturnTransition<?, ?>) returnSymbol;
 					result.addReturnTransition(finalState, finalState, returnSymbol, finalState);
 					for (final Triple<LETTER, IPredicate, Set<STATE>> openCall : callStack) {

@@ -33,8 +33,8 @@ import java.util.Map;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -67,9 +67,9 @@ public class AbsIntNonSmtInterpolantAutomatonBuilder<LETTER>
 	private final ManagedScript mBoogie2Smt;
 
 	public AbsIntNonSmtInterpolantAutomatonBuilder(final IUltimateServiceProvider services,
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
-			final IPredicateUnifier predUnifier, final ManagedScript csToolkit, final IIcfgSymbolTable symbolTable,
-			final Counterexample<LETTER> currentCounterexample, final SimplificationTechnique simplificationTechnique,
+			final VpAlphabet<LETTER> alphabet, final IPredicateUnifier predUnifier, final ManagedScript csToolkit,
+			final IIcfgSymbolTable symbolTable, final Counterexample<LETTER> currentCounterexample,
+			final SimplificationTechnique simplificationTechnique,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 		mServices = services;
 		mLogger = services.getLoggingService().getLogger(Activator.PLUGIN_ID);
@@ -78,7 +78,7 @@ public class AbsIntNonSmtInterpolantAutomatonBuilder<LETTER>
 		mBoogie2Smt = csToolkit;
 		mPredicateFactory = new PredicateFactory(services, mBoogie2Smt, symbolTable);
 
-		mResult = getPathProgramAutomaton(oldAbstraction, predUnifier, emptyStackFactory);
+		mResult = getPathProgramAutomaton(alphabet, predUnifier, emptyStackFactory);
 	}
 
 	@Override
@@ -86,19 +86,17 @@ public class AbsIntNonSmtInterpolantAutomatonBuilder<LETTER>
 		return mResult;
 	}
 
-	private NestedWordAutomaton<LETTER, IPredicate> getPathProgramAutomaton(
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
+	private NestedWordAutomaton<LETTER, IPredicate> getPathProgramAutomaton(final VpAlphabet<LETTER> alphabet,
 			final IPredicateUnifier predicateUnifier, final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
-		return getPathProgramAutomatonNew(oldAbstraction, predicateUnifier, emptyStackFactory);
+		return getPathProgramAutomatonNew(alphabet, predicateUnifier, emptyStackFactory);
 	}
 
-	private NestedWordAutomaton<LETTER, IPredicate> getPathProgramAutomatonNew(
-			final INwaOutgoingLetterAndTransitionProvider<LETTER, IPredicate> oldAbstraction,
+	private NestedWordAutomaton<LETTER, IPredicate> getPathProgramAutomatonNew(final VpAlphabet<LETTER> alphabet,
 			final IPredicateUnifier predicateUnifier, final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 		mLogger.info("Creating interpolant automaton from AI using abstract post for generalization");
 
-		final NestedWordAutomaton<LETTER, IPredicate> result = new NestedWordAutomaton<>(
-				new AutomataLibraryServices(mServices), oldAbstraction.getVpAlphabet(), emptyStackFactory);
+		final NestedWordAutomaton<LETTER, IPredicate> result =
+				new NestedWordAutomaton<>(new AutomataLibraryServices(mServices), alphabet, emptyStackFactory);
 
 		final Map<Object, IPredicate> newStates = new HashMap<>();
 		final Map<LETTER, IPredicate> callHierPreds = new HashMap<>();
@@ -150,7 +148,7 @@ public class AbsIntNonSmtInterpolantAutomatonBuilder<LETTER>
 		// Add self-loops to final state
 		if (!result.getFinalStates().isEmpty()) {
 			for (final IPredicate finalState : result.getFinalStates()) {
-				oldAbstraction.getAlphabet().forEach(l -> result.addInternalTransition(finalState, l, finalState));
+				alphabet.getInternalAlphabet().forEach(l -> result.addInternalTransition(finalState, l, finalState));
 			}
 		}
 

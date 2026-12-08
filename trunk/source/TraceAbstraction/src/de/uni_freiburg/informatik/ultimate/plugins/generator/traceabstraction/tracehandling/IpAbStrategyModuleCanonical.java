@@ -29,9 +29,8 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.t
 import java.util.Collections;
 import java.util.List;
 
-import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomataUtils;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -50,7 +49,7 @@ public class IpAbStrategyModuleCanonical<LETTER> implements IIpAbStrategyModule<
 
 	private final IUltimateServiceProvider mServices;
 	private final Counterexample<LETTER> mCounterexample;
-	private final IAutomaton<LETTER, IPredicate> mAbstraction;
+	private final VpAlphabet<LETTER> mAlphabet;
 	private final IEmptyStackStateFactory<IPredicate> mEmptyStackFactory;
 	private final ILogger mLogger;
 	private final IPredicateUnifier mPredicateUnifier;
@@ -58,10 +57,10 @@ public class IpAbStrategyModuleCanonical<LETTER> implements IIpAbStrategyModule<
 	private IpAbStrategyModuleResult<LETTER> mResult;
 
 	public IpAbStrategyModuleCanonical(final IUltimateServiceProvider services, final ILogger logger,
-			final IAutomaton<LETTER, IPredicate> abstraction, final Counterexample<LETTER> counterexample,
+			final VpAlphabet<LETTER> alphabet, final Counterexample<LETTER> counterexample,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory, final IPredicateUnifier predicateUnifier) {
 		mServices = services;
-		mAbstraction = abstraction;
+		mAlphabet = alphabet;
 		mCounterexample = counterexample;
 		mEmptyStackFactory = emptyStackFactory;
 		mLogger = logger;
@@ -82,9 +81,9 @@ public class IpAbStrategyModuleCanonical<LETTER> implements IIpAbStrategyModule<
 				ipp = imperfectIpps.get(0);
 			}
 
-			final CanonicalInterpolantAutomatonBuilder<LETTER> iab = new CanonicalInterpolantAutomatonBuilder<>(
-					mServices, ipp.getTracePredicates(), NestedWordAutomataUtils.getVpAlphabet(mAbstraction),
-					mEmptyStackFactory, mLogger, mPredicateUnifier, mCounterexample);
+			final CanonicalInterpolantAutomatonBuilder<LETTER> iab =
+					new CanonicalInterpolantAutomatonBuilder<>(mServices, ipp.getTracePredicates(), mAlphabet,
+							mEmptyStackFactory, mLogger, mPredicateUnifier, mCounterexample);
 			iab.analyze();
 			final NestedWordAutomaton<LETTER, IPredicate> automaton = iab.getResult();
 			mResult = new IpAbStrategyModuleResult<>(automaton, Collections.singletonList(ipp));
