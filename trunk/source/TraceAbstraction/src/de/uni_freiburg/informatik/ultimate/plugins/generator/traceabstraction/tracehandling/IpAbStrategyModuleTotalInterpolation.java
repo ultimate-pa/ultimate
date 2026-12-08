@@ -30,7 +30,6 @@ import java.util.Collections;
 import java.util.List;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
-import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -49,12 +48,12 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.in
  *
  * @param <LETTER>
  */
-public class IpAbStrategyModuleTotalInterpolation<LETTER extends IIcfgTransition<?>>
+public class IpAbStrategyModuleTotalInterpolation<LETTER extends IIcfgTransition<?>, S>
 		implements IIpAbStrategyModule<LETTER> {
 
 	private final IUltimateServiceProvider mServices;
-	private final List<?> mCounterexampleRun;
-	private final IAutomaton<LETTER, IPredicate> mAbstraction;
+	private final List<S> mCounterexampleRun;
+	private final INestedWordAutomaton<LETTER, S> mAbstraction;
 	private final IPredicateUnifier mPredicateUnifier;
 	private final PredicateFactoryForInterpolantAutomata mPredicateFactory;
 	private final CfgSmtToolkit mCsToolkit;
@@ -63,7 +62,7 @@ public class IpAbStrategyModuleTotalInterpolation<LETTER extends IIcfgTransition
 	private IpAbStrategyModuleResult<LETTER> mResult;
 
 	public IpAbStrategyModuleTotalInterpolation(final IUltimateServiceProvider services,
-			final IAutomaton<LETTER, IPredicate> abstraction, final List<?> counterexampleRun,
+			final INestedWordAutomaton<LETTER, S> abstraction, final List<S> counterexampleRun,
 			final IPredicateUnifier predicateUnifier, final TaCheckAndRefinementPreferences<LETTER> prefs,
 			final CfgSmtToolkit csToolkit, final PredicateFactoryForInterpolantAutomata predFac) {
 		mServices = services;
@@ -89,12 +88,8 @@ public class IpAbStrategyModuleTotalInterpolation<LETTER extends IIcfgTransition
 				ipp = imperfectIpps.get(0);
 			}
 
-			final INestedWordAutomaton<LETTER, IPredicate> castedAbstraction =
-					(INestedWordAutomaton<LETTER, IPredicate>) mAbstraction;
-			@SuppressWarnings("unchecked")
-			final List<IPredicate> castedCex = (List<IPredicate>) mCounterexampleRun;
 			final NestedWordAutomaton<LETTER, IPredicate> automaton =
-					new TotalInterpolationAutomatonBuilder<>(castedAbstraction, castedCex, mCsToolkit,
+					new TotalInterpolationAutomatonBuilder<>(mAbstraction, mCounterexampleRun, mCsToolkit,
 							mPredicateFactory, mInterpolationTechnique, mServices, SimplificationTechnique.SIMPLIFY_DDA,
 							false, mPredicateUnifier, ipp.getTracePredicates()).getResult();
 			mResult = new IpAbStrategyModuleResult<>(automaton, Collections.singletonList(ipp));
