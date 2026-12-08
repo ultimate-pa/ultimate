@@ -69,7 +69,7 @@ public final class SuperDifference<LETTER, STATE, FAC extends IIntersectionState
 
 	private final INestedWordAutomaton<LETTER, STATE> mMinuend;
 	private final INestedWordAutomaton<LETTER, STATE> mSubtrahend;
-	private final AutomatonEpimorphism<STATE> mEpimorphism;
+	private final AutomatonEpimorphism<STATE, STATE> mEpimorphism;
 	private final NestedWordAutomaton<LETTER, STATE> mResult;
 	private final STATE mSinkState;
 	private final HashMap<String, STATE> mContainedStatesHashMap;
@@ -95,7 +95,7 @@ public final class SuperDifference<LETTER, STATE, FAC extends IIntersectionState
 	 */
 	public SuperDifference(final AutomataLibraryServices services, final FAC stateFactory,
 			final INestedWordAutomaton<LETTER, STATE> minuend, final INestedWordAutomaton<LETTER, STATE> subtrahend,
-			final AutomatonEpimorphism<STATE> automatonEpimorhpism, final boolean minimize)
+			final AutomatonEpimorphism<STATE, STATE> automatonEpimorhpism, final boolean minimize)
 			throws AutomataOperationCanceledException {
 		super(services);
 		mMinuend = minuend;

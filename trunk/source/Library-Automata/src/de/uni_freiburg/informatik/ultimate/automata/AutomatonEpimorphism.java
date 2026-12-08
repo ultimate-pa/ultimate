@@ -44,12 +44,12 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
  *            Content. Type of the labels that are assigned to the states of the automata. In many cases you want to use
  *            {@link String} as {@link STATE} and your states are labeled, e.g., with "q0", "q1", ...
  */
-public class AutomatonEpimorphism<STATE> {
+public class AutomatonEpimorphism<STATE1, STATE2> {
 	private static final String INVALID_STATE_NAME_MESSAGE = "Invalid state name: ";
 
 	private final ILogger mLogger;
 
-	private final Map<STATE, STATE> mEpimorphism;
+	private final Map<STATE1, STATE2> mEpimorphism;
 
 	/**
 	 * Constructor.
@@ -76,9 +76,9 @@ public class AutomatonEpimorphism<STATE> {
 	 *            automaton where the epimorphism maps to
 	 * @return an epimorphism structure from nwa1 to nwa2
 	 */
-	public static AutomatonEpimorphism<String> createFromAutomatonLabels(final AutomataLibraryServices services,
+	public static AutomatonEpimorphism<String, String> createFromAutomatonLabels(final AutomataLibraryServices services,
 			final INestedWordAutomaton<String, String> nwa1, final INestedWordAutomaton<String, String> nwa2) {
-		final AutomatonEpimorphism<String> epimorphism = new AutomatonEpimorphism<>(services);
+		final AutomatonEpimorphism<String, String> epimorphism = new AutomatonEpimorphism<>(services);
 
 		// traversing the states
 		for (final String state1 : nwa1.getStates()) {
@@ -119,7 +119,7 @@ public class AutomatonEpimorphism<STATE> {
 	 *            source state
 	 * @return target state under the epimorphism
 	 */
-	public STATE getMapping(final STATE source) {
+	public STATE2 getMapping(final STATE1 source) {
 		return mEpimorphism.get(source);
 	}
 
@@ -131,7 +131,7 @@ public class AutomatonEpimorphism<STATE> {
 	 * @param target
 	 *            mapping to this state
 	 */
-	public void insert(final STATE source, final STATE target) {
+	public void insert(final STATE1 source, final STATE2 target) {
 		mEpimorphism.put(source, target);
 	}
 
@@ -140,7 +140,7 @@ public class AutomatonEpimorphism<STATE> {
 	 */
 	public void print() {
 		if (mLogger.isDebugEnabled()) {
-			for (final Entry<STATE, STATE> e : mEpimorphism.entrySet()) {
+			for (final Entry<STATE1, STATE2> e : mEpimorphism.entrySet()) {
 				mLogger.debug(e.getKey() + " --> " + e.getValue());
 			}
 		}

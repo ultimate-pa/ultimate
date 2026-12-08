@@ -79,7 +79,7 @@ public class CegarLoopSWBnonRecursive<L extends IIcfgTransition<?>> extends NwaC
 	/**
 	 * Maps states from the original automaton to corresponding states in the new interpolant automaton.
 	 */
-	protected AutomatonEpimorphism<IPredicate> mEpimorphism;
+	protected AutomatonEpimorphism<IPredicate, IPredicate> mEpimorphism;
 
 	/**
 	 * List of states we already added to the new interpolant automaton.

@@ -81,21 +81,21 @@ import de.uni_freiburg.informatik.ultimate.util.statistics.IStatisticsDataProvid
 import de.uni_freiburg.informatik.ultimate.util.statistics.IStatisticsType;
 import de.uni_freiburg.informatik.ultimate.util.statistics.StatisticsData;
 
-public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?>>
+public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?>, STATE>
 		implements IInterpolantAutomatonBuilder<LETTER, IPredicate> {
 
-	private final List<IPredicate> mStateSequence;
+	private final List<STATE> mStateSequence;
 	private final NestedWordAutomaton<LETTER, IPredicate> mIA;
 	private final PredicateFactory mPredicateFactory;
 	private final IPredicateUnifier mPredicateUnifier;
-	private final INestedWordAutomaton<LETTER, IPredicate> mAbstraction;
+	private final INestedWordAutomaton<LETTER, STATE> mAbstraction;
 
 	private final CfgSmtToolkit mCsToolkit;
 
-	private final ArrayDeque<IPredicate> mWorklist = new ArrayDeque<>();
-	private final Set<IPredicate> mAnnotated = new HashSet<>();
+	private final ArrayDeque<STATE> mWorklist = new ArrayDeque<>();
+	private final Set<STATE> mAnnotated = new HashSet<>();
 
-	private final AutomatonEpimorphism<IPredicate> mEpimorphism;
+	private final AutomatonEpimorphism<STATE, IPredicate> mEpimorphism;
 	private final IHoareTripleChecker mHtc;
 	private final InterpolationTechnique mInterpolation;
 
@@ -104,8 +104,8 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 	private final SimplificationTechnique mSimplificationTechnique;
 	private final boolean mCollectInterpolantStatistics;
 
-	public TotalInterpolationAutomatonBuilder(final INestedWordAutomaton<LETTER, IPredicate> abstraction,
-			final List<IPredicate> stateSequence, final CfgSmtToolkit csToolkit,
+	public TotalInterpolationAutomatonBuilder(final INestedWordAutomaton<LETTER, STATE> abstraction,
+			final List<STATE> stateSequence, final CfgSmtToolkit csToolkit,
 			final PredicateFactoryForInterpolantAutomata predicateFactory, final InterpolationTechnique interpolation,
 			final IUltimateServiceProvider services, final SimplificationTechnique simplificationTechnique,
 			final boolean collectInterpolantStatistics, final IPredicateUnifier predicateUnifier,
@@ -126,39 +126,39 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		mInterpolation = interpolation;
 		mEpimorphism = new AutomatonEpimorphism<>(new AutomataLibraryServices(mServices));
 		{
-			final IPredicate firstAutomatonState = mStateSequence.get(0);
+			final STATE firstAutomatonState = mStateSequence.get(0);
 			mEpimorphism.insert(firstAutomatonState, ipp.getPrecondition());
 			mAnnotated.add(firstAutomatonState);
 			mWorklist.add(firstAutomatonState);
 		}
 		addInterpolants(mStateSequence, ipp.getPredicates());
 		{
-			final IPredicate lastAutomatonState = mStateSequence.get(mStateSequence.size() - 1);
+			final STATE lastAutomatonState = mStateSequence.get(mStateSequence.size() - 1);
 			mEpimorphism.insert(lastAutomatonState, ipp.getPostcondition());
 			mAnnotated.add(lastAutomatonState);
 			mWorklist.add(lastAutomatonState);
 		}
 		mHtc = HoareTripleCheckerUtils.constructEfficientHoareTripleCheckerWithCaching(services,
 				HoareTripleChecks.INCREMENTAL, mCsToolkit, mPredicateUnifier);
-		for (final IPredicate state : stateSequence) {
+		for (final STATE state : stateSequence) {
 			mWorklist.add(state);
 			mAnnotated.add(state);
 		}
 		while (!mWorklist.isEmpty()) {
-			final IPredicate p = mWorklist.removeFirst();
+			final STATE p = mWorklist.removeFirst();
 			doThings(p);
 		}
 		mBenchmarkGenerator.addEdgeCheckerData(mHtc.getStatistics());
 	}
 
-	private void doThings(final IPredicate p) throws AutomataOperationCanceledException {
-		for (final OutgoingInternalTransition<LETTER, IPredicate> transition : mAbstraction.internalSuccessors(p)) {
+	private void doThings(final STATE p) throws AutomataOperationCanceledException {
+		for (final OutgoingInternalTransition<LETTER, STATE> transition : mAbstraction.internalSuccessors(p)) {
 			continueCheckForOutgoingPath(p, transition, transition.getSucc());
 		}
-		for (final OutgoingCallTransition<LETTER, IPredicate> transition : mAbstraction.callSuccessors(p)) {
+		for (final OutgoingCallTransition<LETTER, STATE> transition : mAbstraction.callSuccessors(p)) {
 			continueCheckForOutgoingPath(p, transition, transition.getSucc());
 		}
-		for (final OutgoingReturnTransition<LETTER, IPredicate> transition : mAbstraction.returnSuccessors(p)) {
+		for (final OutgoingReturnTransition<LETTER, STATE> transition : mAbstraction.returnSuccessors(p)) {
 			if (mAnnotated.contains(transition.getHierPred())) {
 				continueCheckForOutgoingPath(p, transition, transition.getSucc());
 			}
@@ -166,8 +166,8 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 
 	}
 
-	private void continueCheckForOutgoingPath(final IPredicate p, final ITransitionlet<LETTER, IPredicate> transition,
-			final IPredicate succ) throws AutomataOperationCanceledException {
+	private void continueCheckForOutgoingPath(final STATE p, final ITransitionlet<LETTER, STATE> transition,
+			final STATE succ) throws AutomataOperationCanceledException {
 		if (mAnnotated.contains(succ)) {
 			final IPredicate predItp = mEpimorphism.getMapping(p);
 			final IPredicate succItp = mEpimorphism.getMapping(succ);
@@ -176,14 +176,14 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 				// do nothing, transition is already contained
 			} else {
 				mBenchmarkGenerator.incrementPathLenght1();
-				checkRunOfLenthOne(predItp, transition, succItp);
+				checkRunOfLengthOne(predItp, transition, succItp);
 			}
 		} else {
 			mBenchmarkGenerator.incrementRunSearches();
-			final NestedRun<LETTER, IPredicate> runStartingInSucc = findRun(succ, mAnnotated);
+			final NestedRun<LETTER, STATE> runStartingInSucc = findRun(succ, mAnnotated);
 			if (runStartingInSucc != null) {
-				final NestedRun<LETTER, IPredicate> firstStep = constructRunOfLengthOne(p, transition);
-				final NestedRun<LETTER, IPredicate> completeRun = firstStep.concatenate(runStartingInSucc);
+				final NestedRun<LETTER, STATE> firstStep = constructRunOfLengthOne(p, transition);
+				final NestedRun<LETTER, STATE> completeRun = firstStep.concatenate(runStartingInSucc);
 				checkRun(completeRun);
 			}
 		}
@@ -195,28 +195,20 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 	 * only the letter!
 	 */
 	private boolean interpolantAutomatonContainsTransition(final IPredicate predItp,
-			final ITransitionlet<LETTER, IPredicate> transition, final IPredicate succItp) {
-		if (transition instanceof OutgoingInternalTransition) {
-			final OutgoingInternalTransition<LETTER, IPredicate> internalTrans =
-					(OutgoingInternalTransition<LETTER, IPredicate>) transition;
+			final ITransitionlet<LETTER, STATE> transition, final IPredicate succItp) {
+		if (transition instanceof final OutgoingInternalTransition<LETTER, STATE> internalTrans) {
 			final Set<IPredicate> succs = mIA.succInternal(predItp, internalTrans.getLetter());
 			return succs.contains(succItp);
 		}
-		if (transition instanceof OutgoingCallTransition) {
-			final OutgoingCallTransition<LETTER, IPredicate> callTrans =
-					(OutgoingCallTransition<LETTER, IPredicate>) transition;
+		if (transition instanceof final OutgoingCallTransition<LETTER, STATE> callTrans) {
 			final Set<IPredicate> succs = mIA.succCall(predItp, callTrans.getLetter());
 			return succs.contains(succItp);
 		}
-		if (transition instanceof OutgoingReturnTransition) {
-			final OutgoingReturnTransition<LETTER, IPredicate> returnTrans =
-					(OutgoingReturnTransition<LETTER, IPredicate>) transition;
+		if (transition instanceof final OutgoingReturnTransition<LETTER, STATE> returnTrans) {
 			final IPredicate hierPredItp = mEpimorphism.getMapping(returnTrans.getHierPred());
 			final Set<IPredicate> succs = mIA.succReturn(predItp, hierPredItp, returnTrans.getLetter());
 			return succs.contains(succItp);
-		} else if (transition instanceof SummaryReturnTransition) {
-			final SummaryReturnTransition<LETTER, IPredicate> summaryTrans =
-					(SummaryReturnTransition<LETTER, IPredicate>) transition;
+		} else if (transition instanceof final SummaryReturnTransition<LETTER, STATE> summaryTrans) {
 			final IPredicate linPredItp = mEpimorphism.getMapping(summaryTrans.getLinPred());
 			final Set<IPredicate> succs = mIA.succReturn(linPredItp, predItp, summaryTrans.getLetter());
 			return succs != null && succs.contains(succItp);
@@ -225,61 +217,44 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		}
 	}
 
-	private NestedRun<LETTER, IPredicate> constructRunOfLengthOne(final IPredicate p,
-			final ITransitionlet<LETTER, IPredicate> transition) {
-		if (transition instanceof OutgoingInternalTransition) {
-			final OutgoingInternalTransition<LETTER, IPredicate> internalTrans =
-					(OutgoingInternalTransition<LETTER, IPredicate>) transition;
+	private NestedRun<LETTER, STATE> constructRunOfLengthOne(final STATE p,
+			final ITransitionlet<LETTER, STATE> transition) {
+		if (transition instanceof final OutgoingInternalTransition<LETTER, STATE> internalTrans) {
 			return new NestedRun<>(p, internalTrans.getLetter(), NestedWord.INTERNAL_POSITION, internalTrans.getSucc());
 		}
-		if (transition instanceof OutgoingCallTransition) {
-			final OutgoingCallTransition<LETTER, IPredicate> callTrans =
-					(OutgoingCallTransition<LETTER, IPredicate>) transition;
+		if (transition instanceof final OutgoingCallTransition<LETTER, STATE> callTrans) {
 			return new NestedRun<>(p, callTrans.getLetter(), NestedWord.PLUS_INFINITY, callTrans.getSucc());
 		}
-		if (transition instanceof OutgoingReturnTransition) {
-			final OutgoingReturnTransition<LETTER, IPredicate> returnTrans =
-					(OutgoingReturnTransition<LETTER, IPredicate>) transition;
+		if (transition instanceof final OutgoingReturnTransition<LETTER, STATE> returnTrans) {
 			return new NestedRun<>(p, returnTrans.getLetter(), NestedWord.MINUS_INFINITY, returnTrans.getSucc());
-		} else if (transition instanceof SummaryReturnTransition) {
-			final SummaryReturnTransition<LETTER, IPredicate> summaryTrans =
-					(SummaryReturnTransition<LETTER, IPredicate>) transition;
+		} else if (transition instanceof final SummaryReturnTransition<LETTER, STATE> summaryTrans) {
 			return new NestedRun<>(summaryTrans.getLinPred(), summaryTrans.getLetter(), NestedWord.MINUS_INFINITY,
 					summaryTrans.getSucc());
 		} else {
 			throw new AssertionError("unsupported" + transition.getClass());
 		}
-
 	}
 
-	private void checkRunOfLenthOne(final IPredicate predItp, final ITransitionlet<LETTER, IPredicate> transition,
+	private void checkRunOfLengthOne(final IPredicate predItp, final ITransitionlet<LETTER, STATE> transition,
 			final IPredicate succItp) {
-		if (transition instanceof OutgoingInternalTransition) {
-			final OutgoingInternalTransition<LETTER, IPredicate> internalTrans =
-					(OutgoingInternalTransition<LETTER, IPredicate>) transition;
+		if (transition instanceof final OutgoingInternalTransition<LETTER, STATE> internalTrans) {
 			final Validity validity = mHtc.checkInternal(predItp, (IInternalAction) transition.getLetter(), succItp);
 			if (validity == Validity.VALID) {
 				mIA.addInternalTransition(predItp, internalTrans.getLetter(), succItp);
 			}
-		} else if (transition instanceof OutgoingCallTransition) {
-			final OutgoingCallTransition<LETTER, IPredicate> callTrans =
-					(OutgoingCallTransition<LETTER, IPredicate>) transition;
+		} else if (transition instanceof final OutgoingCallTransition<LETTER, STATE> callTrans) {
 			final Validity validity = mHtc.checkCall(predItp, (ICallAction) callTrans.getLetter(), succItp);
 			if (validity == Validity.VALID) {
 				mIA.addCallTransition(predItp, callTrans.getLetter(), succItp);
 			}
-		} else if (transition instanceof OutgoingReturnTransition) {
-			final OutgoingReturnTransition<LETTER, IPredicate> returnTrans =
-					(OutgoingReturnTransition<LETTER, IPredicate>) transition;
+		} else if (transition instanceof final OutgoingReturnTransition<LETTER, STATE> returnTrans) {
 			final IPredicate hierPredItp = mEpimorphism.getMapping(returnTrans.getHierPred());
 			final Validity validity =
 					mHtc.checkReturn(predItp, hierPredItp, (IReturnAction) returnTrans.getLetter(), succItp);
 			if (validity == Validity.VALID) {
 				mIA.addReturnTransition(predItp, hierPredItp, returnTrans.getLetter(), succItp);
 			}
-		} else if (transition instanceof SummaryReturnTransition) {
-			final SummaryReturnTransition<LETTER, IPredicate> summaryTrans =
-					(SummaryReturnTransition<LETTER, IPredicate>) transition;
+		} else if (transition instanceof final SummaryReturnTransition<LETTER, STATE> summaryTrans) {
 			final IPredicate linPredItp = mEpimorphism.getMapping(summaryTrans.getLinPred());
 			final Validity validity =
 					mHtc.checkReturn(linPredItp, predItp, (IReturnAction) summaryTrans.getLetter(), succItp);
@@ -291,9 +266,9 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		}
 	}
 
-	private void checkRun(final NestedRun<LETTER, IPredicate> run) {
-		final IPredicate first = run.getStateAtPosition(0);
-		final IPredicate last = run.getStateAtPosition(run.getLength() - 1);
+	private void checkRun(final NestedRun<LETTER, STATE> run) {
+		final STATE first = run.getStateAtPosition(0);
+		final STATE last = run.getStateAtPosition(run.getLength() - 1);
 		final IPredicate precondition = mEpimorphism.getMapping(first);
 		final IPredicate postcondition = mEpimorphism.getMapping(last);
 		final SortedMap<Integer, IPredicate> pendingContexts = computePendingContexts(run);
@@ -332,13 +307,13 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		}
 	}
 
-	private SortedMap<Integer, IPredicate> computePendingContexts(final NestedRun<LETTER, IPredicate> run) {
+	private SortedMap<Integer, IPredicate> computePendingContexts(final NestedRun<LETTER, STATE> run) {
 		final SortedMap<Integer, IPredicate> result = new TreeMap<>();
 		for (final int pendingReturnPos : run.getWord().getPendingReturns().keySet()) {
-			final IPredicate linPred = run.getStateAtPosition(pendingReturnPos);
-			final Iterable<IPredicate> hierPreds = NestedWordAutomataUtils.hierarchicalPredecessorsOutgoing(linPred,
+			final STATE linPred = run.getStateAtPosition(pendingReturnPos);
+			final Iterable<STATE> hierPreds = NestedWordAutomataUtils.hierarchicalPredecessorsOutgoing(linPred,
 					run.getSymbol(pendingReturnPos), mAbstraction);
-			final IPredicate hierPred = getSomeAnnotatedState(hierPreds);
+			final STATE hierPred = getSomeAnnotatedState(hierPreds);
 			if (hierPred == null) {
 				throw new AssertionError("found nothing");
 			}
@@ -347,8 +322,8 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		return result;
 	}
 
-	private IPredicate getSomeAnnotatedState(final Iterable<IPredicate> states) {
-		for (final IPredicate state : states) {
+	private STATE getSomeAnnotatedState(final Iterable<STATE> states) {
+		for (final STATE state : states) {
 			if (mAnnotated.contains(state)) {
 				return state;
 			}
@@ -379,7 +354,7 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		}
 	}
 
-	private int addInterpolants(final List<IPredicate> stateSequence, final IPredicate[] interpolants) {
+	private int addInterpolants(final List<STATE> stateSequence, final IPredicate[] interpolants) {
 		return addInterpolants(stateSequence, Arrays.asList(interpolants));
 	}
 
@@ -389,11 +364,11 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 	 * (s_i, itp_i) to the epimorphism Return the number of (different) interpolants that have been in the automaton
 	 * before.
 	 */
-	private int addInterpolants(final List<IPredicate> stateSequence, final List<IPredicate> interpolants) {
+	private int addInterpolants(final List<STATE> stateSequence, final List<IPredicate> interpolants) {
 		int numberOfNewPredicates = 0;
 		int i = 0;
 		for (final IPredicate interpolant : interpolants) {
-			final IPredicate state = stateSequence.get(i + 1);
+			final STATE state = stateSequence.get(i + 1);
 			if (!mIA.getStates().contains(interpolant)) {
 				mIA.addState(false, false, interpolant);
 				numberOfNewPredicates++;
@@ -406,7 +381,7 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		return numberOfNewPredicates;
 	}
 
-	private NestedRun<LETTER, IPredicate> findRun(final IPredicate p, final Set<IPredicate> annotated)
+	private NestedRun<LETTER, STATE> findRun(final STATE p, final Set<STATE> annotated)
 			throws AutomataOperationCanceledException {
 		return new IsEmpty<>(new AutomataLibraryServices(mServices), mAbstraction, Collections.singleton(p),
 				Collections.emptySet(), mAnnotated).getNestedRun();
@@ -577,7 +552,6 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 	}
 
 	public static class TotalInterpolationBenchmarkType implements IStatisticsType {
-
 		private static TotalInterpolationBenchmarkType s_Instance = new TotalInterpolationBenchmarkType();
 		public final static String s_AdditionalInterpolants = "AdditionalInterpolants";
 		public final static String s_PathLenght1 = "RunLenght1";
@@ -642,11 +616,9 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 			sb.append(tcData);
 			return sb.toString();
 		}
-
 	}
 
 	public static class TotalInterpolationBenchmarkGenerator implements IStatisticsDataProvider {
-
 		private int mAdditionalInterpolants = 0;
 		private int mPathLenght1 = 0;
 		private int mRunSearches = 0;
@@ -714,7 +686,5 @@ public class TotalInterpolationAutomatonBuilder<LETTER extends IIcfgTransition<?
 		public IStatisticsType getBenchmarkType() {
 			return TotalInterpolationBenchmarkType.getInstance();
 		}
-
 	}
-
 }
