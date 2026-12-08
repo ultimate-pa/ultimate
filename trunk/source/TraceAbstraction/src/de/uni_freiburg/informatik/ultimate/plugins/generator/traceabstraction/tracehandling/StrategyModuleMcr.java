@@ -44,7 +44,7 @@ public class StrategyModuleMcr<L extends IIcfgTransition<?>>
 	private final IEmptyStackStateFactory<IPredicate> mEmptyStackFactory;
 	private IpAbStrategyModuleResult<L> mAutomatonResult;
 	private final List<L> mCounterexample;
-	private final IAutomaton<L, IPredicate> mAbstraction;
+	private final IAutomaton<L, ?> mAbstraction;
 	private final TaskIdentifier mTaskIdentifier;
 	private final IInterpolantProvider<L> mInterpolantProvider;
 
@@ -55,8 +55,8 @@ public class StrategyModuleMcr<L extends IIcfgTransition<?>>
 	public StrategyModuleMcr(final IUltimateServiceProvider services, final ILogger logger,
 			final TaCheckAndRefinementPreferences<L> prefs, final IPredicateUnifier predicateUnifier,
 			final IEmptyStackStateFactory<IPredicate> emptyStackFactory, final StrategyFactory<L> strategyFactory,
-			final Word<L> counterexample, final IAutomaton<L, IPredicate> abstraction,
-			final TaskIdentifier taskIdentifier, final IInterpolantProvider<L> interpolantProvider) {
+			final Word<L> counterexample, final IAutomaton<L, ?> abstraction, final TaskIdentifier taskIdentifier,
+			final IInterpolantProvider<L> interpolantProvider) {
 		mServices = services;
 		mPrefs = prefs;
 		mStrategyFactory = strategyFactory;

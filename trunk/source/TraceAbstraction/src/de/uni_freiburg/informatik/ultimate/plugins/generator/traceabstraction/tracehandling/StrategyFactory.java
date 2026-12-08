@@ -26,7 +26,10 @@
  */
 package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling;
 
+import java.util.List;
+
 import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.INestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomataUtils;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
@@ -152,7 +155,7 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 	 * @param strategyType
 	 */
 	public ITARefinementStrategy<L> constructStrategy(final IUltimateServiceProvider services,
-			final Counterexample<L> counterexample, final IAutomaton<L, IPredicate> abstraction,
+			final Counterexample<L> counterexample, final IAutomaton<L, ?> abstraction,
 			final TaskIdentifier taskIdentifier, final IEmptyStackStateFactory<IPredicate> emptyStackFactory,
 			final IPreconditionProvider preconditionProvider, final IPostconditionProvider postconditionProvider) {
 		final IPredicateUnifier predicateUnifier = constructPredicateUnifier(services);
@@ -167,7 +170,7 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 	 *
 	 */
 	public ITARefinementStrategy<L> constructStrategy(final IUltimateServiceProvider services,
-			final Counterexample<L> counterexample, final IAutomaton<L, IPredicate> abstraction,
+			final Counterexample<L> counterexample, final IAutomaton<L, ?> abstraction,
 			final TaskIdentifier taskIdentifier, final IEmptyStackStateFactory<IPredicate> emptyStackFactory,
 			final IPreconditionProvider preconditionProvider, final IPostconditionProvider postconditionProvider,
 			final RefinementStrategy strategyType) {
@@ -193,7 +196,7 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 	 *            e.g., to extract the complete alphabet, or to perform more complex generalizations.
 	 */
 	public ITARefinementStrategy<L> constructStrategy(final IUltimateServiceProvider services,
-			final Counterexample<L> counterexample, final IAutomaton<L, IPredicate> abstraction,
+			final Counterexample<L> counterexample, final IAutomaton<L, ?> abstraction,
 			final TaskIdentifier taskIdentifier, final IEmptyStackStateFactory<IPredicate> emptyStackFactory,
 			final IPredicateUnifier predicateUnifier, final IPredicate precondition, final IPredicate postcondition,
 			final RefinementStrategy strategyType) {
@@ -289,7 +292,7 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 		private final IPredicateUnifier mPredicateUnifier;
 		private final IPredicate mPrecondition;
 		private final IPredicate mPostcondition;
-		private final IAutomaton<L, IPredicate> mAbstraction;
+		private final IAutomaton<L, ?> mAbstraction;
 		private final IEmptyStackStateFactory<IPredicate> mEmptyStackFactory;
 
 		/**
@@ -306,7 +309,7 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 		 */
 		public StrategyModuleFactory(final TaskIdentifier taskIdentifier, final IUltimateServiceProvider services,
 				final Counterexample<L> counterexample, final IPredicate precondition, final IPredicate postcondition,
-				final IPredicateUnifier predicateUnifier, final IAutomaton<L, IPredicate> abstraction,
+				final IPredicateUnifier predicateUnifier, final IAutomaton<L, ?> abstraction,
 				final IEmptyStackStateFactory<IPredicate> emptyStackFactory) {
 			mServices = services;
 			mCounterexample = counterexample;
@@ -480,8 +483,8 @@ public class StrategyFactory<L extends IIcfgTransition<?>> {
 				return new IpAbStrategyModuleCanonical<>(mServices, mLogger, alphabet, mCounterexample,
 						mEmptyStackFactory, mPredicateUnifier);
 			case TOTALINTERPOLATION2:
-				return new IpAbStrategyModuleTotalInterpolation<>(mServices, mAbstraction,
-						mCounterexample.getControlConfigurations(), mPredicateUnifier, mPrefs, mCfgSmtToolkit,
+				return new IpAbStrategyModuleTotalInterpolation<>(mServices, (INestedWordAutomaton) mAbstraction,
+						(List) mCounterexample.getControlConfigurations(), mPredicateUnifier, mPrefs, mCfgSmtToolkit,
 						mPredicateFactoryInterpolAut);
 			case ABSTRACT_INTERPRETATION:
 				final IIpTcStrategyModule<?, L> strategy =
