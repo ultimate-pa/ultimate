@@ -201,8 +201,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		// Compute the enhanced interpolant automaton
 		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
 				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
-		if (ia instanceof AbstractInterpolantAutomaton<?>) {
-			final AbstractInterpolantAutomaton<L> aia = (AbstractInterpolantAutomaton<L>) ia;
+		if (ia instanceof final AbstractInterpolantAutomaton<L> aia) {
 			aia.switchToReadonlyMode();
 			mAbstractItpAutomata.add(aia);
 		} else {
@@ -355,8 +354,8 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	}
 
 	private IRun<L, IPredicate> getCounterexample(IDfsVisitor<L, IPredicate> visitor) {
-		if (visitor instanceof WrapperVisitor<?, ?, ?>) {
-			visitor = ((WrapperVisitor<L, IPredicate, IDfsVisitor<L, IPredicate>>) visitor).getBaseVisitor();
+		if (visitor instanceof final WrapperVisitor<L, IPredicate, ?> wrapper) {
+			visitor = wrapper.getBaseVisitor();
 		}
 		return ((AcceptingRunSearchVisitor<L, IPredicate>) visitor).getAcceptingRun();
 	}
