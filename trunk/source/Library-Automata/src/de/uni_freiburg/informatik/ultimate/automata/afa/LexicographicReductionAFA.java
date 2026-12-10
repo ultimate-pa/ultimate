@@ -31,7 +31,6 @@ package de.uni_freiburg.informatik.ultimate.automata.afa;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Objects;
 import java.util.SequencedSet;
 import java.util.Set;
@@ -118,7 +117,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		case ReductionState.Sleep(final S1 independenceState, final L sleepLetter) -> true;
 		case ReductionState.Wait(final S1 independenceState, final L waitLetter) -> false;
 		case ReductionState.Check(final S1 independenceState) ->
-				mIndependenceAutomaton == null || !mIndependenceAutomaton.isFinal(independenceState);
+				independenceState == null || !mIndependenceAutomaton.isFinal(independenceState);
 		};
 	}
 
@@ -135,10 +134,6 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	@Override
 	public Bdd getSuccessors(final ReductionState<L, S1, S2> state, final L letter,
 			final BddFactory<ReductionState<L, S1, S2>> bddFactory) {
-
-		final List<S1> wrappedSuccessors;
-		final Stream<S1> succOrNull;
-
 		switch (state) {
 		case final ReductionState.Initial<L, S1, S2> initial: {
 			// the initial state is interpreted as the conjunction over the independence automaton's initial states
@@ -151,28 +146,21 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 					unify(new ReductionState.Track<>(independenceState, mOrderInitialState)), letter, bddFactory))
 					.collect(bddFactory.toConjunction());
 		}
-		case ReductionState.Track(final S1 independenceState, final S2 orderState):
 
+		case ReductionState.Track(final S1 independenceState, final S2 orderState):
 			// /\ { track(q', q'') | independenceState --(letter)--> q' /\ orderState --(letter)--> q'' }
 			final S2 orderSucc = getUniqueOrderSuccessor(orderState, letter);
-
-			wrappedSuccessors = getWrappedSuccessors(independenceState, letter).toList();
-			succOrNull = wrappedSuccessors.isEmpty() ? Stream.<S1> of(null) : wrappedSuccessors.stream();
-
-			final Bdd trackConjunction =
-					conjunction(bddFactory, succOrNull.map(q -> new ReductionState.Track<>(q, orderSucc)));
+			final Bdd trackConjunction = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
+					.map(q -> new ReductionState.Track<>(q, orderSucc)));
 
 			Bdd smallerLetterConjunction = bddFactory.getTrue();
 
 			for (final L letter2 : mAlphabet) {
 				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(letter2, letter) < 0) {
-
 					// /\ { sleep(q', letter2) | independenceState --(letter)--> q' }
-					final Stream<S1> liveOrNullForSleep =
-							wrappedSuccessors.isEmpty() ? Stream.<S1> of(null) : wrappedSuccessors.stream();
-
-					final Bdd putTosleepDisjunct = conjunction(bddFactory,
-							liveOrNullForSleep.map(q -> new ReductionState.Sleep<>(q, letter2)));
+					final Bdd putTosleepDisjunct =
+							conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
+									.map(q -> new ReductionState.Sleep<>(q, letter2)));
 
 					// /\ { wait(q', letter2) | independenceState --(letter/letter2)--> q' }
 					// unless letter and letter2 are independent under mIndependenceRelation
@@ -192,18 +180,13 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			return trackConjunction.and(smallerLetterConjunction);
 
 		case ReductionState.Sleep(final S1 independenceState, final L sleepLetter):
-
 			if (Objects.equals(sleepLetter, letter)) {
 				return bddFactory.getFalse();
 			}
 
 			// /\ { sleep(q', sleepLetter) | independenceState --(letter)--> q' }
-			wrappedSuccessors = getWrappedSuccessors(independenceState, letter).toList();
-
-			succOrNull = wrappedSuccessors.isEmpty() ? Stream.<S1> of(null) : wrappedSuccessors.stream();
-
-			final Bdd stayAsleepDisjunct =
-					conjunction(bddFactory, succOrNull.map(q -> new ReductionState.Sleep<>(q, sleepLetter)));
+			final Bdd stayAsleepDisjunct = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
+					.map(q -> new ReductionState.Sleep<>(q, sleepLetter)));
 
 			// /\ { wait(q', sleepLetter) | independenceState --(letter/sleepLetter)--> q' }
 			// unless letter and sleepLetter are independent under mIndependenceRelation
@@ -219,20 +202,18 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			return stayAsleepDisjunct.or(dependenceDisjunct);
 
 		case ReductionState.Wait(final S1 independenceState, final L waitLetter):
-
 			if (Objects.equals(waitLetter, letter)) {
 				return bddFactory.variable(unify(new ReductionState.Check<>(independenceState)));
 			}
 
 			// /\ { wait(q', waitLetter) | independenceState --(letter)--> q' }
-			return conjunction(bddFactory,
-					getWrappedSuccessors(independenceState, letter).map(q -> new ReductionState.Wait<>(q, waitLetter)));
+			return conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, false)
+					.map(q -> new ReductionState.Wait<>(q, waitLetter)));
 
 		case ReductionState.Check(final S1 independenceState):
-
 			// /\ { check(q') | independenceState --(letter)--> q' }
 			return conjunction(bddFactory,
-					getWrappedSuccessors(independenceState, letter).map(q -> new ReductionState.Check<>(q)));
+					getWrappedSuccessors(independenceState, letter, false).map(q -> new ReductionState.Check<>(q)));
 		}
 	}
 
@@ -240,21 +221,25 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		return mIndependenceRelation.isIndependent(state, a, b) == IIndependenceRelation.Dependence.INDEPENDENT;
 	}
 
-	private Stream<S1> getWrappedSuccessors(final S1 independenceState, final L letter) {
-
-		// no independence automaton, so just preserve the dummy state "null"
+	private Stream<S1> getWrappedSuccessors(final S1 independenceState, final L letter, final boolean totalize) {
 		if (independenceState == null) {
+			// "null" represents a sink state (used to totalize the independence automaton, or when none is given)
 			return Stream.of(independenceState);
 		}
 
-		return stream(mIndependenceAutomaton.internalSuccessors(independenceState, new WrappedLetter<>(letter)))
-				.map(OutgoingInternalTransition::getSucc);
+		final var transitions =
+				mIndependenceAutomaton.internalSuccessors(independenceState, new WrappedLetter<>(letter));
+		if (totalize && !transitions.iterator().hasNext()) {
+			// go to sink state to totalize the independence automaton
+			return Stream.of((S1) null);
+		}
+
+		return stream(transitions).map(OutgoingInternalTransition::getSucc);
 	}
 
 	private Stream<S1> getIndependentPairSuccessors(final S1 independenceState, final L a, final L b) {
-
-		// no independence automaton, so just preserve the dummy state "null"
 		if (independenceState == null) {
+			// "null" represents a non-accepting sink state. We omit the corresponding "wait" states: they are useless.
 			return Stream.empty();
 		}
 
@@ -299,9 +284,17 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	// Note: The records below override hashCode such that different types of states with similar contents -- e.g. the
 	// states Sleep(q, a) and Wait(q, a) -- have (likely) different hash codes.
 	sealed interface ReductionState<L, S1, S2> {
+		record Initial<L, S1, S2>() implements ReductionState<L, S1, S2> {
+			@Override
+			public final int hashCode() {
+				return Objects.hash(101);
+			}
+		}
 
 		record Track<L, S1, S2>(S1 independenceState, S2 orderState) implements ReductionState<L, S1, S2> {
-			// simple record
+			public Track {
+				Objects.requireNonNull(orderState);
+			}
 
 			@Override
 			public final int hashCode() {
@@ -310,7 +303,9 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		}
 
 		record Sleep<L, S1, S2>(S1 independenceState, L sleepLetter) implements ReductionState<L, S1, S2> {
-			// simple record
+			public Sleep {
+				Objects.requireNonNull(sleepLetter);
+			}
 
 			@Override
 			public final int hashCode() {
@@ -319,7 +314,10 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		}
 
 		record Wait<L, S1, S2>(S1 independenceState, L waitLetter) implements ReductionState<L, S1, S2> {
-			// simple record
+			public Wait {
+				Objects.requireNonNull(independenceState);
+				Objects.requireNonNull(waitLetter);
+			}
 
 			@Override
 			public final int hashCode() {
@@ -328,20 +326,13 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		}
 
 		record Check<L, S1, S2>(S1 independenceState) implements ReductionState<L, S1, S2> {
-			// simple record
+			public Check {
+				Objects.requireNonNull(independenceState);
+			}
 
 			@Override
 			public final int hashCode() {
 				return Objects.hash(211, independenceState);
-			}
-		}
-
-		record Initial<L, S1, S2>() implements ReductionState<L, S1, S2> {
-			// simple record
-
-			@Override
-			public final int hashCode() {
-				return Objects.hash(101, "Initial");
 			}
 		}
 	}
