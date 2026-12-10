@@ -64,6 +64,8 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	private final SequencedSet<ReductionState<L, S1, S2>> mInitialStates;
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
 
+	private final S2 mOrderInitialState;
+
 	// before the search, do an intersection of the current abstraction (transformed to an AFA) with the reduction AFA
 	public LexicographicReductionAFA(final Set<L> alphabet,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
@@ -72,24 +74,17 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		mAlphabet = alphabet;
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
+		mOrderInitialState = DataStructureUtils.getOneAndOnly(orderAutomaton.getInitialStates(), "initial state");
 		// TODO: also has to be a symmetric relation, right?
 		mIndependenceRelation = independenceRelation;
-		mInitialStates = constructInitialStates();
+		mInitialStates = constructInitialState();
 		// TODO also allow prefix-state conditional independence! --> avoid "wait" disjunct
 	}
 
-	private SequencedSet<ReductionState<L, S1, S2>> constructInitialStates() {
-		final S2 orderInitialState =
-				DataStructureUtils.getOneAndOnly(mOrderAutomaton.getInitialStates(), "initial state");
+	private SequencedSet<ReductionState<L, S1, S2>> constructInitialState() {
+		// we construct a single initial state
 		final LinkedHashSet<ReductionState<L, S1, S2>> initialStates = new LinkedHashSet<>();
-		if (mIndependenceAutomaton == null) {
-			initialStates.add(unify(new ReductionState.Track<>(null, orderInitialState)));
-		} else {
-			stream(mIndependenceAutomaton.getInitialStates())
-					.map(independenceState -> unify(new ReductionState.Track<>(independenceState, orderInitialState)))
-					.forEach(initialStates::add);
-		}
-
+		initialStates.add(unify(new ReductionState.Initial<>()));
 		return Collections.unmodifiableSequencedSet(initialStates);
 	}
 
@@ -117,6 +112,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	@Override
 	public boolean isFinal(final ReductionState<L, S1, S2> state) {
 		return switch (state) {
+		case final ReductionState.Initial<L, S1, S2> initial -> true;
 		case ReductionState.Track(final S1 independenceState, final S2 orderState) -> true;
 		case ReductionState.Sleep(final S1 independenceState, final L sleepLetter) -> true;
 		case ReductionState.Wait(final S1 independenceState, final L waitLetter) -> false;
@@ -140,6 +136,17 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			final BddFactory<ReductionState<L, S1, S2>> bddFactory) {
 
 		switch (state) {
+		case final ReductionState.Initial<L, S1, S2> initial: {
+			// the initial state is interpreted as the conjunction over the independence automaton's initial states
+			if (mIndependenceAutomaton == null) {
+				return bddFactory.variable(unify(new ReductionState.Track<>(null, mOrderInitialState)));
+			}
+
+			// TODO: what if the independence automaton doesn't have any initial states (shouldn't happen!)
+			return stream(mIndependenceAutomaton.getInitialStates()).map(independenceState -> getSuccessors(
+					unify(new ReductionState.Track<>(independenceState, mOrderInitialState)), letter, bddFactory))
+					.collect(bddFactory.toConjunction());
+		}
 		case ReductionState.Track(final S1 independenceState, final S2 orderState):
 
 			// /\ { track(q', q'') | independenceState --(letter)--> q' /\ orderState --(letter)--> q'' }
@@ -158,7 +165,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 									.map(q -> new ReductionState.Sleep<>(q, letter2)));
 
 					// /\ { wait(q', letter2) | independenceState --(letter/letter2)--> q' }
-					// unless letter and letter2 are unconditionally independent
+					// unless letter and letter2 are independent under mIndependenceRelation
 					final Bdd dependenceDisjunct;
 					if (isIndependent(independenceState, letter, letter2)) {
 						dependenceDisjunct = bddFactory.getFalse();
@@ -185,7 +192,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 					.map(q -> new ReductionState.Sleep<>(q, sleepLetter)));
 
 			// /\ { wait(q', sleepLetter) | independenceState --(letter/sleepLetter)--> q' }
-			// unless letter and sleepLetter are unconditionally independent
+			// unless letter and sleepLetter are independent under mIndependenceRelation
 			final Bdd dependenceDisjunct;
 			if (isIndependent(independenceState, letter, sleepLetter)) {
 				dependenceDisjunct = bddFactory.getFalse();
@@ -278,6 +285,8 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	// Note: The records below override hashCode such that different types of states with similar contents -- e.g. the
 	// states Sleep(q, a) and Wait(q, a) -- have (likely) different hash codes.
 	sealed interface ReductionState<L, S1, S2> {
+
+		// TODO: is this method even necessary?
 		S1 independenceState();
 
 		record Track<L, S1, S2>(S1 independenceState, S2 orderState) implements ReductionState<L, S1, S2> {
@@ -313,6 +322,20 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			@Override
 			public final int hashCode() {
 				return Objects.hash(211, independenceState);
+			}
+		}
+
+		record Initial<L, S1, S2>() implements ReductionState<L, S1, S2> {
+			// simple record
+
+			@Override
+			public final int hashCode() {
+				return Objects.hash(101, "Initial");
+			}
+
+			@Override
+			public S1 independenceState() {
+				return null;
 			}
 		}
 	}
