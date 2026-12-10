@@ -51,6 +51,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAF
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.ConstantDfsOrder;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.DepthFirstTraversal;
@@ -84,6 +85,7 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.Pr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.AfaConditionalCommutativityCounterexampleChecker.CommutativityProof;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.interpolantautomata.transitionappender.AbstractInterpolantAutomaton;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences.InterpolantAutomatonEnhancement;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IIpAbStrategyModule;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IpAbStrategyModuleStraightlineAll;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.StrategyFactory;
@@ -100,6 +102,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 
 	private final List<AbstractInterpolantAutomaton<L>> mOnDemandItpAutomata = new LinkedList<>();
 	private final List<INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate>> mIndependenceAutomata =
+			new ArrayList<>();
+	private final List<INwaOutgoingLetterAndTransitionProvider<L, IPredicate>> mInfeasibilityAutomata =
 			new ArrayList<>();
 
 	private boolean mCounterexampleWasRedundant;
@@ -217,36 +221,49 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		final IPredicateUnifier predicateUnifier = mRefinementResult.getPredicateUnifier();
 		final IHoareTripleChecker htc = getHoareTripleChecker();
 
-		// Compute the enhanced interpolant automaton and update the list of on-demand interpolant automata
-		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
-				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
-		if (ia instanceof AbstractInterpolantAutomaton<?>) {
-			final AbstractInterpolantAutomaton<L> aia = (AbstractInterpolantAutomaton<L>) ia;
-			aia.switchToReadonlyMode();
-			mOnDemandItpAutomata.add(aia);
-		} else {
-			mCegarLoopBenchmark.reportInterpolantAutomatonStates(ia.size());
-		}
-
 		if (mCounterexampleWasRedundant) {
-			final IndependenceAutomaton<L, IPredicate> independenceAutomaton = new IndependenceAutomaton<>(
-					mIndependenceProof.independentPair(), mIndependenceProof.differenceLetter(), mIndependenceAlphabet,
-					mIndependenceProof.refinementResult().getInfeasibilityProof());
+			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia =
+					enhanceInterpolantAutomaton(mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc,
+							mIndependenceProof.refinementResult().getInfeasibilityProof());
+			final var independenceAutomaton = new IndependenceAutomaton<>(mIndependenceProof.independentPair(),
+					mIndependenceProof.differenceLetter(), mIndependenceAlphabet, ia);
+
 			// update the union of independence automata
 			addIndependenceAutomaton(independenceAutomaton);
 
 			mIndependenceProof = null;
-			mCounterexampleWasRedundant = false;
 
 			// redundant trace is not accepted by the new reduction
 			// TODO actually check this (at least if asserts are enabled)
 			return true;
 		}
 
+		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
+				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
+		mInfeasibilityAutomata.add(ia);
+
 		// TODO update the union of (complemented) feasibility interpolant automata
 		// TODO (re-) create the intersection of program automaton and union of complemented interpolant automata
 
 		throw new UnsupportedOperationException("not yet implemented");
+	}
+
+	@Override
+	protected INwaOutgoingLetterAndTransitionProvider<L, IPredicate> enhanceInterpolantAutomaton(
+			final InterpolantAutomatonEnhancement enhanceMode, final IPredicateUnifier predicateUnifier,
+			final IHoareTripleChecker htc, final NestedWordAutomaton<L, IPredicate> interpolantAutomaton) {
+		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia =
+				super.enhanceInterpolantAutomaton(enhanceMode, predicateUnifier, htc, interpolantAutomaton);
+
+		// update the list of on-demand interpolant automata
+		if (ia instanceof final AbstractInterpolantAutomaton<L> aia) {
+			aia.switchToReadonlyMode();
+			mOnDemandItpAutomata.add(aia);
+		} else {
+			mCegarLoopBenchmark.reportInterpolantAutomatonStates(ia.size());
+		}
+
+		return ia;
 	}
 
 	@Override
@@ -264,12 +281,13 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 			mCounterexampleWasRedundant = true;
 			return new Pair<>(LBool.UNSAT, null);
 		}
+
+		mCounterexampleWasRedundant = false;
 		return super.isCounterexampleFeasible();
 	}
 
 	private void addIndependenceAutomaton(
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate> automaton) {
-
 		mIndependenceAutomata.add(automaton);
 		mIndependenceAutomaton = new NaiveUnionNwa<>(mIndependenceAutomata);
 	}
