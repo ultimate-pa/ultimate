@@ -26,6 +26,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.smtsolver.external.TermParseUtils;
 import de.uni_freiburg.informatik.ultimate.test.mocks.UltimateMocks;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.EqualityStatus;
 
 public class EGraphTest {
 
@@ -75,28 +76,28 @@ public class EGraphTest {
 		mScript.exit();
 	}
 
-	private static record ExpectedRelation(String term1, String term2, EGraph.EquivalenceState relation) {
+	private static record ExpectedRelation(String term1, String term2, EqualityStatus relation) {
 	}
 
 	@Test
 	// most basic transitivity test
-	public void egraphTestExampleTransitivity() {
+	public void egraphTestExampleTransitivity01() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y", "z"), };
 		final String formulaAsString = "(and (= x y) (= y 5))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("x", "5", EGraph.EquivalenceState.EQUAL));
+		expectedRelations.add(new ExpectedRelation("x", "5", EqualityStatus.EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
 	// basic select congruence test with the same arrays and indices that are found to be equivalent
-	public void egraphTestExampleSelectCongruence() {
+	public void egraphTestExampleSelectCongruence01() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
 		final String formulaAsString = "(and (= i (select a x)) (= x y) (= j (select a y)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("i", "j", EGraph.EquivalenceState.EQUAL));
-		expectedRelations.add(new ExpectedRelation("(select a x)", "(select a y)", EGraph.EquivalenceState.EQUAL));
+		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.EQUAL));
+		expectedRelations.add(new ExpectedRelation("(select a x)", "(select a y)", EqualityStatus.EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
@@ -107,8 +108,8 @@ public class EGraphTest {
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a", "b"), };
 		final String formulaAsString = "(and (= i (select a x)) (= a b) (= j (select b x)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("i", "j", EGraph.EquivalenceState.EQUAL));
-		expectedRelations.add(new ExpectedRelation("(select a x)", "(select b x)", EGraph.EquivalenceState.EQUAL));
+		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.EQUAL));
+		expectedRelations.add(new ExpectedRelation("(select a x)", "(select b x)", EqualityStatus.EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
@@ -119,8 +120,8 @@ public class EGraphTest {
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a", "b"), };
 		final String formulaAsString = "(and (= i (select a x)) (= a b) (= x y) (= j (select b y)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("i", "j", EGraph.EquivalenceState.EQUAL));
-		expectedRelations.add(new ExpectedRelation("(select a x)", "(select b y)", EGraph.EquivalenceState.EQUAL));
+		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.EQUAL));
+		expectedRelations.add(new ExpectedRelation("(select a x)", "(select b y)", EqualityStatus.EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
@@ -132,17 +133,17 @@ public class EGraphTest {
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
 		final String formulaAsString = "(and (= x (select a x)) (= j (select a (select a x))))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("(select a (select a x))", "x", EGraph.EquivalenceState.EQUAL));
+		expectedRelations.add(new ExpectedRelation("(select a (select a x))", "x", EqualityStatus.EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
 	// most basic disequality test
-	public void egraphTestExampleDistinct() {
+	public void egraphTestExampleDistinct01() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y", "z"), };
 		final String formulaAsString = "(and (distinct x y) (= y z))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("x", "z", EGraph.EquivalenceState.DISTINCT));
+		expectedRelations.add(new ExpectedRelation("x", "z", EqualityStatus.NOT_EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
@@ -152,21 +153,89 @@ public class EGraphTest {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y", "z"), };
 		final String formulaAsString = "(and (distinct x y) (distinct x z)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-		expectedRelations.add(new ExpectedRelation("y", "z", EGraph.EquivalenceState.UNKNOWN));
+		expectedRelations.add(new ExpectedRelation("y", "z", EqualityStatus.UNKNOWN));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
-//	@Test
-//	// select disequality test, where distinct values should imply distinct indices
-//	// this is currently not detectable
-//	public void egraphTestExampleDistinctSelect03() {
-//		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
-//				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
-//		final String formulaAsString = "(and (= i (select a x)) (not (= i j)) (= j (select a y)))";
-//		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
-//		expectedRelations.add(new ExpectedRelation("x", "y", EGraph.EquivalenceState.DISTINCT));
-//		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
-//	}
+	@Test
+	// select disequality test, where distinct values should imply distinct indices
+	// this is currently not detectable
+	public void egraphTestExampleDistinctSelect01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString = "(and (= i (select a x)) (= j (select a y)) (not (= i j)))";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	// select disequality test, where distinct indices do not necessarily imply distinct values
+	public void egraphTestExampleDistinctSelect02() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString = "(and (= i (select a x)) (= j (select a y)) (not (= x y)))";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.UNKNOWN));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	// select test, where knowledge that two select expressions are equivalent does not necessarily imply that their
+	// indices are equivalent
+	public void egraphTestExampleSelect01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString = "(and (= i (select a x)) (= j (select a y)) (= i j))";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.UNKNOWN));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	public void inequality01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y") };
+		final String formulaAsString = "(<= x y)";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.UNKNOWN));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	public void boolean01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getBoolSort, "x", "y") };
+		final String formulaAsString = "(and x y)";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.EQUAL));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	public void boolean02() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getBoolSort, "x", "y") };
+		final String formulaAsString = "(and x (not y))";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	public void inequality02() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y") };
+		final String formulaAsString = "(<= (+ x 1) y)";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	public void inequality03() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y") };
+		final String formulaAsString = "(< x y)";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
 
 	static void runEGraphTest(final FunDecl[] funDecls, final String conjunctAsString,
 			final ArrayList<ExpectedRelation> expectedRelations, final IUltimateServiceProvider services,
@@ -184,7 +253,7 @@ public class EGraphTest {
 		for (final ExpectedRelation expectedRelation : expectedRelations) {
 			final Term term1 = TermParseUtils.parseTerm(mgdScript.getScript(), expectedRelation.term1);
 			final Term term2 = TermParseUtils.parseTerm(mgdScript.getScript(), expectedRelation.term2);
-			final EGraph.EquivalenceState relationResult = egraph.getRelation(term1, term2);
+			final EqualityStatus relationResult = egraph.checkEqalityStatus(term1, term2);
 			if (relationResult != expectedRelation.relation) {
 				final String errorMessage = "Expected relation between " + term1 + " and " + term2 + ": "
 						+ expectedRelation.relation + ", got: " + relationResult;

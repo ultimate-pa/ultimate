@@ -32,6 +32,7 @@ import org.hamcrest.MatcherAssert;
 import org.hamcrest.core.IsEqual;
 import org.junit.After;
 import org.junit.AfterClass;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -48,6 +49,8 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.ExtendedSimp
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.StatisticsScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.UnfTransformer;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.logic.FormulaUnLet;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
@@ -72,9 +75,15 @@ public class SimplificationTest {
 	private static final boolean WRITE_BENCHMARK_RESULTS_TO_WORKING_DIRECTORY = false;
 	private static final long TEST_TIMEOUT_MILLISECONDS = 20_000;
 	private static final LogLevel LOG_LEVEL = LogLevel.INFO;
-	private static final String SOLVER_COMMAND = "cvc4 --incremental --lang smt";
+	private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt";
 	// private static final String SOLVER_COMMAND = "z3 SMTLIB2_COMPLIANT=true -t:12000 -memory:2024 -smt2 -in";
 	// private static final String SOLVER_COMMAND = "INTERNAL_SMTINTERPOL:10000";
+	
+	/**
+	 * Do not only run the formula simplification but the quantifier elimination with SIMPLIFY_DDA2.
+	 * 
+	 */
+	private static final boolean RUN_QUANTIFIER_ELIMINATION_INSTEAD = false;
 
 	private IUltimateServiceProvider mServices;
 	private Script mScript;
@@ -1259,6 +1268,77 @@ public class SimplificationTest {
 	}
 
 	@Test
+	// If i equals k3 the select over nested store returns 103.
+	public void nestedSelectOverStore01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k1", "k2", "k3", "z"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString = "(and (= z (select (store (store (store a k1 101) k2 102) k3 103) i)) (= i k3))";
+		final String expectedResultAsString = "(and (= z 103) (= i k3))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	// If i is distinct from k3 we can omit the outermost store.
+	public void nestedSelectOverStore02() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k1", "k2", "k3", "z"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString =
+				"(and (= z (select (store (store (store a k1 101) k2 102) k3 103) i)) (distinct i k3))";
+		final String expectedResultAsString = "(and (= z (select (store (store a k1 101) k2 102) i)) (distinct i k3))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	// We can omit all stores whose index is distinct from i.
+	public void nestedSelectOverStore03() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k1", "k2", "k3", "z"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString =
+				"(and (= z (select (store (store (store a k1 101) k2 102) k3 103) i)) (distinct i k3) (distinct i k1))";
+		final String expectedResultAsString = "(and (= z (select (store a k2 102) i)) (distinct i k3) (distinct i k1))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	// If i equals a middle index, we can omit the store that are deeper inside.
+	public void nestedSelectOverStore04() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k1", "k2", "k3", "z"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString = "(and (= z (select (store (store (store a k1 101) k2 102) k3 103) i)) (= i k2))";
+		final String expectedResultAsString = "(and (= z (select (store (store a k2 102) k3 103) i)) (= i k2))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	// If i equals the middle index, and the indices that are more outside are distinct, we return the middle value.
+	public void nestedSelectOverStore05() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k1", "k2", "k3", "z"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString =
+				"(and (= z (select (store (store (store a k1 101) k2 102) k3 103) i)) (= i k2) (distinct i k3))";
+		final String expectedResultAsString = "(and (= z 102) (= i k2) (distinct i k3))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	// If all indices are distinct, we apply the select directly to the array.
+	public void nestedSelectOverStore06() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k1", "k2", "k3", "z"),
+				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
+		final String formulaAsString =
+				"(and (= z (select (store (store (store a k1 101) k2 102) k3 103) i)) (distinct i k3) (distinct i k2) (distinct i k1))";
+		final String expectedResultAsString =
+				"(and (= z (select a i)) (distinct i k3) (distinct i k2) (distinct i k1))";
+		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
 	public void selectOverStore01PolyPac() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "k", "z"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
@@ -1291,17 +1371,23 @@ public class SimplificationTest {
 
 		final String testId = ReflectionUtil.getCallerMethodName(3);
 		csvWriter.reportEliminationBegin(letFree, testId);
-		final ExtendedSimplificationResult esr =
+		final Term result;
+		if (RUN_QUANTIFIER_ELIMINATION_INSTEAD) {
+			result = PartialQuantifierElimination.eliminate(services, mgdScript, unf,
+					SimplificationTechnique.SIMPLIFY_DDA2);
+			final boolean resultIsQuantifierFree = QuantifierUtils.isQuantifierFree(result);
+			Assert.assertTrue("Elimination output is not quantifier-free ", resultIsQuantifierFree);
+		} else {
+			final ExtendedSimplificationResult esr =
 				SmtUtils.simplifyWithStatistics(mgdScript, unf, services, simplificationTechnique);
-		// final ExtendedSimplificationResult esr = SmtUtils.simplifyWithStatistics(mgdScript, unf, services,
-		// SimplificationTechnique.SIMPLIFY_DDA2);
-		final Term result = esr.getSimplifiedTerm();
-		logger.info("Simplified result: " + esr.getSimplifiedTerm());
-		logger.info(esr.buildSizeReductionMessage());
-		logger.info("CDC code input:  " + CondisDepthCode.of(unf));
-		logger.info("CDC code output: " + CondisDepthCode.of(result));
+			result = esr.getSimplifiedTerm();
+			logger.info("Simplified result: " + esr.getSimplifiedTerm());
+			logger.info(esr.buildSizeReductionMessage());
+			logger.info("CDC code input:  " + CondisDepthCode.of(unf));
+			logger.info("CDC code output: " + CondisDepthCode.of(result));
+		}
 		csvWriter.reportEliminationSuccess(result, testId, (StatisticsScript) mgdScript.getScript());
-		if (expectedResultAsString != null) {
+		if (!RUN_QUANTIFIER_ELIMINATION_INSTEAD && expectedResultAsString != null) {
 			final Term expectedResultAsTerm = new FormulaUnLet()
 					.transform(TermParseUtils.parseTerm(mgdScript.getScript(), expectedResultAsString));
 			final Term cnfExpectedResultAsTerm =

@@ -169,7 +169,7 @@ public final class TraceAbstractionUtils {
 		return (suffix != null && !suffix.isEmpty()) ? filePath + TaskIdentifier.SEPARATOR + suffix : filePath;
 	}
 
-	public static <L> String determineAutomatonName(final IAutomaton<L, IPredicate> automaton) {
+	public static <L> String determineAutomatonName(final IAutomaton<L, ?> automaton) {
 		String result;
 		if (automaton instanceof INwaBasis) {
 			result = "nwa";
@@ -181,5 +181,4 @@ public final class TraceAbstractionUtils {
 		}
 		return result;
 	}
-
 }

@@ -76,6 +76,13 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	private static final boolean APPLY_CONSTANT_PROPAGATION = true;
 
 	/**
+	 * TODO: egraph, equalities, representative, substitution Probably just refer to the documentation of the method
+	 * which implements the propagation. </br />
+	 * If you enable equality propagation you should disable constant propagation.
+	 */
+	private static final boolean APPLY_EQUALITY_PROPAGATION = false;
+
+	/**
 	 * Try to simplify modulo terms.
 	 */
 	private static final boolean APPLY_MODULO_SIMPLIFICATION = true;
@@ -94,15 +101,16 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructContextForApplicationTerm(final Term context, final FunctionSymbol symb,
 			final List<Term> allParams, final int selectedParam) {
+
 		return Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb, allParams, selectedParam,
-				CcTransformation.TO_NNF);
+				CcTransformation.NONE);
 	}
 
 	@Override
 	protected Term constructContextForQuantifiedFormula(final Term context, final int quant,
 			final List<TermVariable> vars) {
 		return Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context, vars,
-				CcTransformation.TO_NNF);
+				CcTransformation.NONE);
 	}
 
 	@Override
@@ -131,6 +139,9 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			return new TermContextTransformationEngine.IntermediateResultForDescend(term);
 		}
 		Term result = term;
+		if (APPLY_EQUALITY_PROPAGATION) {
+			result = SimplificationUtils.applyEqualityPropagation(mMgdScript, context, result);
+		}
 		if (APPLY_CONSTANT_PROPAGATION) {
 			result = SimplificationUtils.applyConstantPropagation(mMgdScript, context, result);
 		}

@@ -56,7 +56,6 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.LoopInvariantSpecification
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ModifiesSpecification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.RequiresSpecification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Specification;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.StructAccessExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.UnaryExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VarList;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableDeclaration;
@@ -72,7 +71,6 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.contai
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPointer;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive.CPrimitives;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CStructOrUnion;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.ICType;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.exception.IncorrectSyntaxException;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.exception.UnsupportedSyntaxException;
@@ -112,6 +110,7 @@ import de.uni_freiburg.informatik.ultimate.model.acsl.ast.ContractStatement;
 import de.uni_freiburg.informatik.ultimate.model.acsl.ast.Ensures;
 import de.uni_freiburg.informatik.ultimate.model.acsl.ast.FieldAccessExpression;
 import de.uni_freiburg.informatik.ultimate.model.acsl.ast.FreeableExpression;
+import de.uni_freiburg.informatik.ultimate.model.acsl.ast.FunctionApplication;
 import de.uni_freiburg.informatik.ultimate.model.acsl.ast.GhostDeclaration;
 import de.uni_freiburg.informatik.ultimate.model.acsl.ast.GhostUpdate;
 import de.uni_freiburg.informatik.ultimate.model.acsl.ast.IfThenElseExpression;
@@ -204,6 +203,39 @@ public class ACSLHandler implements IACSLHandler {
 		final ILocation loc = mLocationFactory.createACSLLocation(node);
 		final String msg = "ACSLHandler: Not yet implemented: " + node.toString();
 		throw new UnsupportedSyntaxException(loc, msg);
+	}
+
+	@Override
+	public Result visit(final IDispatcher main, final FunctionApplication node) {
+		final ILocation loc = mLocationFactory.createACSLLocation(node);
+		switch (node.getIdentifier()) {
+		case "__VERIFIER_nondet_int":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.INT));
+		case "__VERIFIER_nondet_uint":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UINT));
+		case "__VERIFIER_nondet_bool":
+		case "__VERIFIER_nondet__Bool":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.BOOL));
+		case "__VERIFIER_nondet_char":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.CHAR));
+		case "__VERIFIER_nondet_uchar":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UCHAR));
+		case "__VERIFIER_nondet_short":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.SHORT));
+		case "__VERIFIER_nondet_ushort":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.USHORT));
+		case "__VERIFIER_nondet_long":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.LONG));
+		case "__VERIFIER_nondet_ulong":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONG));
+		case "__VERIFIER_nondet_longlong":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.LONGLONG));
+		case "__VERIFIER_nondet_ulonglong":
+			return mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONGLONG));
+		default:
+			throw new UnsupportedSyntaxException(loc, "Call to " + node.getIdentifier() + " cannot be handled yet.");
+		}
+
 	}
 
 	@Override
@@ -655,7 +687,7 @@ public class ACSLHandler implements IACSLHandler {
 			if (!(cType instanceof CPrimitive)) {
 				throw new UnsupportedSyntaxException(loc, "Only quantified variables of primitive type are supported.");
 			}
-			final DeclarationInformation declInfo = new DeclarationInformation(StorageClass.QUANTIFIED, null);
+			final DeclarationInformation declInfo = DeclarationInformation.DECLARATIONINFO_QUANTIFIED;
 			final BoogieType boogieType = mTypeHandler.getBoogieTypeForCType(cType);
 			final String name = decl.getName();
 			mBoundVariables.put(name, new LocalLValue(new VariableLHS(loc, boogieType, name, declInfo), cType, false));
@@ -830,27 +862,14 @@ public class ACSLHandler implements IACSLHandler {
 		final ILocation loc = mLocationFactory.createACSLLocation(node);
 		final ExpressionResult array = (ExpressionResult) main.dispatch(node.getArray(), main.getAcslHook());
 		final ExpressionResult index = dispatchSwitch(main, node.getIndex(), loc);
-		return mCHandler.handleArraySubscriptExpression(array, index, main.getAcslHook());
+		return mCHandler.handleArraySubscriptExpression(loc, array, index, main.getAcslHook());
 	}
 
 	@Override
 	public Result visit(final IDispatcher main, final FieldAccessExpression node) {
 		final ILocation loc = mLocationFactory.createACSLLocation(node);
-		final ExpressionResultBuilder resultBuilder = new ExpressionResultBuilder();
-		final ExpressionResult r = dispatchSwitch(main, node.getStruct(), loc);
-		assert r.getClass() == ExpressionResult.class;
-		final String field = node.getField();
-
-		resultBuilder.addAllExceptLrValue(r);
-
-		// TODO: CType
-		final StructAccessExpression structAccessExpression =
-				ExpressionFactory.constructStructAccessExpression(loc, r.getLrValue().getValue(), field);
-
-		final RValue rval = new RValue(structAccessExpression,
-				((CStructOrUnion) r.getLrValue().getCType().getUnderlyingType()).getFieldType(field));
-		resultBuilder.setLrValue(rval);
-		return resultBuilder.build();
+		final ExpressionResult struct = (ExpressionResult) main.dispatch(node.getStruct(), main.getAcslHook());
+		return mCHandler.handleFieldReference(loc, struct, node.getField(), main.getAcslHook());
 	}
 
 	@Override
@@ -868,7 +887,7 @@ public class ACSLHandler implements IACSLHandler {
 
 		final Expression arr = ExpressionFactory.constructIdentifierExpression(loc,
 				BoogieType.createArrayType(0, new BoogieType[] { BoogieType.TYPE_INT }, BoogieType.TYPE_INT), SFO.VALID,
-				new DeclarationInformation(StorageClass.GLOBAL, null));
+				DeclarationInformation.DECLARATIONINFO_GLOBAL);
 
 		final Expression e = ExpressionFactory.constructNestedArrayAccessExpression(loc, arr, idc);
 		// TODO: CType/range type of valid array -- depends on a preference???
@@ -891,7 +910,7 @@ public class ACSLHandler implements IACSLHandler {
 		final Expression[] idc = { idx };
 		final Expression arr = ExpressionFactory.constructIdentifierExpression(loc,
 				BoogieType.createArrayType(0, new BoogieType[] { BoogieType.TYPE_INT }, BoogieType.TYPE_INT), SFO.VALID,
-				new DeclarationInformation(StorageClass.GLOBAL, null));
+				DeclarationInformation.DECLARATIONINFO_GLOBAL);
 		final Expression valid = ExpressionFactory.constructNestedArrayAccessExpression(loc, arr, idc);
 		final Expression e = ExpressionFactory.constructUnaryExpression(loc,
 				de.uni_freiburg.informatik.ultimate.boogie.ast.UnaryExpression.Operator.LOGICNEG, valid);
@@ -917,7 +936,7 @@ public class ACSLHandler implements IACSLHandler {
 		final Expression[] idc = { idx };
 		final Expression arr = ExpressionFactory.constructIdentifierExpression(loc,
 				BoogieType.createArrayType(0, new BoogieType[] { BoogieType.TYPE_INT }, BoogieType.TYPE_INT), SFO.VALID,
-				new DeclarationInformation(StorageClass.GLOBAL, null));
+				DeclarationInformation.DECLARATIONINFO_GLOBAL);
 		final Expression e = ExpressionFactory.constructNestedArrayAccessExpression(loc, arr, idc);
 
 		// TODO: CType

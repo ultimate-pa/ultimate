@@ -31,7 +31,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.core.lib.results.AllSpecificationsHoldResult;
@@ -39,6 +41,7 @@ import de.uni_freiburg.informatik.ultimate.core.lib.results.CounterExampleResult
 import de.uni_freiburg.informatik.ultimate.core.lib.results.DataRaceFoundResult;
 import de.uni_freiburg.informatik.ultimate.core.lib.results.LassoShapedNonTerminationArgument;
 import de.uni_freiburg.informatik.ultimate.core.lib.results.ResultUtil;
+import de.uni_freiburg.informatik.ultimate.core.lib.results.TerminationAnalysisResult;
 import de.uni_freiburg.informatik.ultimate.core.lib.translation.BacktranslatedCFG;
 import de.uni_freiburg.informatik.ultimate.core.model.IOutput;
 import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
@@ -53,12 +56,14 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.IBacktranslationS
 import de.uni_freiburg.informatik.ultimate.core.model.services.IBacktranslationService.Lasso;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
+import de.uni_freiburg.informatik.ultimate.core.model.translation.AtomicTraceElement;
 import de.uni_freiburg.informatik.ultimate.core.model.translation.IBacktranslatedCFG;
 import de.uni_freiburg.informatik.ultimate.core.model.translation.IProgramExecution;
 import de.uni_freiburg.informatik.ultimate.lib.icfg.BoogieIcfgContainer;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.IcfgUtils;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgEdge;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgGraphProvider;
+import de.uni_freiburg.informatik.ultimate.witnessparser.yaml.Segment.SegmentType;
 import de.uni_freiburg.informatik.ultimate.witnessprinter.graphml.GraphMLCorrectnessWitnessGenerator;
 import de.uni_freiburg.informatik.ultimate.witnessprinter.graphml.GraphMLViolationWitnessGenerator;
 import de.uni_freiburg.informatik.ultimate.witnessprinter.preferences.PreferenceInitializer;
@@ -146,6 +151,9 @@ public class WitnessPrinter implements IOutput {
 		} else if (results.stream().anyMatch(a -> a instanceof AllSpecificationsHoldResult)) {
 			mLogger.info("Generating witness for correct program");
 			witnesses = generateProofWitness(results, createGraphML, createYaml);
+		} else if (results.stream().anyMatch(a -> a instanceof TerminationAnalysisResult)) {
+			mLogger.info("Generating witness for terminating program");
+			witnesses = generateTerminationWitness(results, createGraphML, createYaml);
 		} else {
 			mLogger.info("No result that supports witness generation found");
 			witnesses = List.of();
@@ -155,6 +163,13 @@ public class WitnessPrinter implements IOutput {
 		} catch (IOException | InterruptedException e) {
 			throw new RuntimeException(e);
 		}
+	}
+
+	private List<ResultWitness> generateTerminationWitness(final List<IResult> results, final boolean createGraphML,
+			final boolean createYaml) {
+		// TODO: This is a just a quick workaround to generate an empty witness without any invariants
+		// Replace this with some actual computation of a termination witness
+		return generateProofWitness(results, createGraphML, createYaml);
 	}
 
 	private List<ResultWitness> generateProofWitness(final List<IResult> results, final boolean createGraphML,
@@ -196,22 +211,48 @@ public class WitnessPrinter implements IOutput {
 
 		for (final IResultWithFiniteTrace<?, ?> cex : cexResults) {
 			final IProgramExecution<?, ?> backtransPe = backtrans.translateProgramExecution(cex.getProgramExecution());
+			if (backtransPe.getLength() == 0) {
+				// The verifier knows that the error is reachable, but not how (k-induction, when no letter leads into
+				// the error state). A violation witness needs at least a target, so there is none.
+				mLogger.warn("The counterexample \"%s\" has no steps, writing no violation witness for it",
+						cex.getShortDescription());
+				continue;
+			}
 			if (createGraphML) {
 				final String witness =
 						new GraphMLViolationWitnessGenerator<>(backtransPe, mLogger, mServices).makeGraphMLString();
 				suppliers.add(new ResultWitness(filename, GRAPHML, witness, cex));
 			}
 			if (createYaml) {
-				if (IcfgUtils.isConcurrent(root)) {
-					mLogger.warn("YAML witness skipped, because there is no support for concurrent programs yet.");
-				} else {
-					final String witness =
-							new YamlViolationWitnessGenerator<>(backtransPe, mLogger, mServices).makeYamlString();
-					suppliers.add(new ResultWitness(filename, YAML, witness, cex));
-				}
+				// For concurrent programs, don't create any function_enter and function_return waypoints.
+				final String witness =
+						new YamlViolationWitnessGenerator(mLogger, mServices)
+								.addSegments(backtransPe, SegmentType.FOLLOW,
+										getReachabilityWitnessTargets(cex, backtransPe), !IcfgUtils.isConcurrent(root))
+								.makeYamlString();
+				suppliers.add(new ResultWitness(filename, YAML, witness, cex));
 			}
 		}
 		return suppliers;
+	}
+
+	private static Set<Integer> getReachabilityWitnessTargets(final IResultWithFiniteTrace<?, ?> cex,
+			final IProgramExecution<?, ?> backtransPe) {
+		if (!(cex instanceof final DataRaceFoundResult<?, ?, ?> dataRace)) {
+			// The target is the last statement in the execution
+			return Set.of(backtransPe.getLength() - 1);
+		}
+		final Set<Integer> involvedThreadIds = dataRace.getInvolvedThreadIds();
+		// Extract the last two indices, where a data race can occur (with different thread IDs)
+		// TODO: What if we are unsure about the statements that occur in a data race?
+		final Set<Integer> result = new HashSet<>();
+		for (int i = backtransPe.getLength() - 1; i >= 0 && result.size() < 2; i--) {
+			final AtomicTraceElement<?> ate = backtransPe.getTraceElement(i);
+			if (ate.hasThreadId() && involvedThreadIds.remove(ate.getThreadId())) {
+				result.add(i);
+			}
+		}
+		return result;
 	}
 
 	@SuppressWarnings("rawtypes")
@@ -233,9 +274,9 @@ public class WitnessPrinter implements IOutput {
 				suppliers.add(new ResultWitness(filename, GRAPHML, witness, cex));
 			}
 			if (createYaml) {
-				final String witness =
-						new YamlViolationWitnessGenerator<>(lasso.stem(), lasso.loop(), mLogger, mServices)
-								.makeYamlString();
+				final String witness = new YamlViolationWitnessGenerator(mLogger, mServices)
+						.addSegments(lasso.stem(), SegmentType.FOLLOW, Set.of())
+						.addSegments(lasso.loop(), SegmentType.CYCLE, Set.of()).makeYamlString();
 				suppliers.add(new ResultWitness(filename, YAML, witness, cex));
 			}
 		}

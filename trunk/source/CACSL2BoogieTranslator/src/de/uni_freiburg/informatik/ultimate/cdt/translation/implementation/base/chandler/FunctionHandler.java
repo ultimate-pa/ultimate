@@ -62,8 +62,10 @@ import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ASTType;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ArrayType;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.AssumeStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.AtomicStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Attribute;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Body;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
@@ -92,6 +94,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.C
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.CTranslationUtil;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.IDispatcher;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.MainDispatcher;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.chandler.MemoryHandler.LocalLValueILocationPair;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.expressiontranslation.ExpressionTranslation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfo;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfoBuilder;
@@ -385,6 +388,10 @@ public class FunctionHandler {
 			 * to new body (4)
 			 */
 			final ExpressionResultBuilder bodyResultBuilder = new ExpressionResultBuilder();
+			// activation id for setjmp/longjmp
+			final SetjmpHandler setjmpHandler = mCHandler.getSetjmpHandler();
+			setjmpHandler.constructEntryDeclarations(loc).forEach(bodyResultBuilder::addDeclaration);
+			bodyResultBuilder.addStatements(setjmpHandler.constructEntryStatements(loc));
 
 			// 1)
 			handleFunctionsInParams(main, loc, memoryHandler, bodyResultBuilder, node, isInLibraryMode);
@@ -624,10 +631,10 @@ public class FunctionHandler {
 		// frees are inserted in handleReturnStm
 		for (final Entry<LocalLValueILocationPair, Integer> entry : memoryHandler.getVariablesToBeFreed().entrySet()) {
 			if (entry.getValue() >= 1) {
-				resultBuilder.addStatement(memoryHandler.getDeallocCall(entry.getKey().mLlv, entry.getKey().mLoc));
+				resultBuilder.addStatement(memoryHandler.getDeallocCall(entry.getKey().llv(), entry.getKey().loc()));
 
 				resultBuilder.addStatement(
-						new HavocStatement(loc, new VariableLHS[] { (VariableLHS) entry.getKey().mLlv.getLhs() }));
+						new HavocStatement(loc, new VariableLHS[] { (VariableLHS) entry.getKey().llv().getLhs() }));
 			}
 		}
 
@@ -757,8 +764,12 @@ public class FunctionHandler {
 			}
 
 			// Allocate the aux-var and add the writes of the parameters
+			// Assume that the allocation does not fail (i.e., not return null)
 			functionCallExpressionResultBuilder.addStatement(
 					memoryHandler.getUltimateMemAllocCall(currentOffset, auxvarinfo.getLhs(), loc, MemoryArea.HEAP));
+			functionCallExpressionResultBuilder
+					.addStatement(new AssumeStatement(loc, ExpressionFactory.newBinaryExpression(loc, Operator.COMPNEQ,
+							auxvarinfo.getExp(), mMemoryPointer.constructNullPointer(loc, pointerType))));
 			functionCallExpressionResultBuilder.addStatements(writes);
 			translatedParams.add(auxvarinfo.getExp());
 		}
@@ -780,7 +791,7 @@ public class FunctionHandler {
 			calleeProcInfo.resetDeclaration(newProc);
 		}
 
-		return createFunctionCall(loc, calleeName, functionCallExpressionResultBuilder, translatedParams);
+		return createFunctionCall(loc, calleeName, functionCallExpressionResultBuilder, translatedParams, true);
 	}
 
 	private static void checkNumberOfArguments(final ILocation loc, final String calleeName,
@@ -1098,11 +1109,16 @@ public class FunctionHandler {
 
 	public ExpressionResult createFunctionCall(final ILocation loc, final String methodName,
 			final List<Expression> parameters) {
-		return createFunctionCall(loc, methodName, new ExpressionResultBuilder(), parameters);
+		return createFunctionCall(loc, methodName, new ExpressionResultBuilder(), parameters, false);
 	}
 
+	/**
+	 * @param unwindLongjmp
+	 *            true iff a pending longjmp is propagated after the call (see {@link SetjmpHandler}). Not needed if the
+	 *            caller returns directly after the call anyway (e.g., the dispatch procedures for function pointers).
+	 */
 	private ExpressionResult createFunctionCall(final ILocation loc, final String methodName,
-			final ExpressionResultBuilder builder, final List<Expression> parameters) {
+			final ExpressionResultBuilder builder, final List<Expression> parameters, final boolean unwindLongjmp) {
 		final Expression returnedValue;
 		final Statement call;
 		final BoogieProcedureInfo procInfo;
@@ -1154,6 +1170,9 @@ public class FunctionHandler {
 			builder.addStatement(new AtomicStatement(loc, new Statement[] { call }));
 		} else {
 			builder.addStatement(call);
+		}
+		if (unwindLongjmp) {
+			builder.addStatements(mCHandler.getSetjmpHandler().constructUnwinding(loc));
 		}
 
 		final ICType returnCType = mProcedureManager.isCalledBeforeDeclared(procInfo) ? new CPrimitive(CPrimitives.INT)

@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import de.uni_freiburg.informatik.ultimate.core.lib.models.annotation.DataRaceAnnotation;
 import de.uni_freiburg.informatik.ultimate.core.lib.models.annotation.DataRaceAnnotation.Race;
@@ -39,8 +41,10 @@ import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
 import de.uni_freiburg.informatik.ultimate.core.model.results.IResultWithFiniteTrace;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IBacktranslationService;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
+import de.uni_freiburg.informatik.ultimate.core.model.translation.AtomicTraceElement;
 import de.uni_freiburg.informatik.ultimate.core.model.translation.IProgramExecution;
 import de.uni_freiburg.informatik.ultimate.util.CoreUtil;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRelation;
 
 /**
@@ -102,14 +106,25 @@ public class DataRaceFoundResult<ELEM extends IElement, TE extends IElement, E> 
 		// TODO see if program states can help rule out more conflicts
 
 		final HashRelation<Race, Race> result = new HashRelation<>();
+		final AtomicTraceElement<TE> checkStep = execution.getTraceElement(execution.getLength() - 1);
 		for (int i = execution.getLength() - 2; i >= 0; i--) {
-			final DataRaceAnnotation current = DataRaceAnnotation.getAnnotation(execution.getTraceElement(i).getStep());
+			final AtomicTraceElement<TE> accessStep = execution.getTraceElement(i);
+			final boolean knownThreads = checkStep.hasThreadId() && accessStep.hasThreadId();
+			if (knownThreads && checkStep.getThreadId() == accessStep.getThreadId()) {
+				continue;
+			}
+			final DataRaceAnnotation current = DataRaceAnnotation.getAnnotation(accessStep.getStep());
 			if (current == null) {
 				continue;
 			}
 			for (final Race race : annotation.getRaces()) {
 				for (final Race other : current.getRaces()) {
 					final Optional<Boolean> conflict = race.isConflictingAccess(other);
+					// Twins represent the same access, but may be executed by different threads.
+					if (!knownThreads && race.isTwin(other) && conflict.orElse(false)) {
+						result.addPair(race, other);
+						continue;
+					}
 					if (conflict.orElse(false)) {
 						final HashRelation<Race, Race> definite = new HashRelation<>();
 						definite.addPair(race, other);
@@ -158,7 +173,7 @@ public class DataRaceFoundResult<ELEM extends IElement, TE extends IElement, E> 
 			sb.append("(on the heap)");
 		} else {
 			sb.append("on ");
-			sb.append(access.getVariable());
+			sb.append(check.getVariable());
 		}
 		sb.append(" between ");
 		sb.append(CoreUtil.getPlatformLineSeparator());
@@ -204,5 +219,20 @@ public class DataRaceFoundResult<ELEM extends IElement, TE extends IElement, E> 
 	@Override
 	public IProgramExecution<TE, E> getProgramExecution() {
 		return mProgramExecution;
+	}
+
+	public Set<Integer> getInvolvedThreadIds() {
+		final Set<Race> races = mPossibleConflicts.getSetOfPairs().stream()
+				.flatMap(x -> Stream.of(x.getKey(), x.getValue())).collect(Collectors.toSet());
+		final Set<Integer> result = new HashSet<>();
+		for (int i = 0; i < mProgramExecution.getLength(); i++) {
+			final AtomicTraceElement<TE> ate = mProgramExecution.getTraceElement(i);
+			final DataRaceAnnotation annot = DataRaceAnnotation.getAnnotation(ate.getStep());
+			if (annot != null && DataStructureUtils.haveNonEmptyIntersection(annot.getRaces(), races)
+					&& ate.hasThreadId()) {
+				result.add(ate.getThreadId());
+			}
+		}
+		return result;
 	}
 }

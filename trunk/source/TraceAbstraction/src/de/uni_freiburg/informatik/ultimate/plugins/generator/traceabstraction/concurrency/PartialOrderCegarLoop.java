@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
@@ -59,7 +60,6 @@ import de.uni_freiburg.informatik.ultimate.automata.partialorder.multireduction.
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.AcceptingRunSearchVisitor;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.CoveringOptimizationVisitor;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.CoveringOptimizationVisitor.CoveringMode;
-import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.DeadEndOptimizingSearchVisitor;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.IDeadEndStore;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.IDfsVisitor;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.WrapperVisitor;
@@ -140,9 +140,6 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	private INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mItpAutomata;
 	private final List<AbstractInterpolantAutomaton<L>> mAbstractItpAutomata = new LinkedList<>();
 
-	private final boolean mSupportsDeadEnds;
-	private IDeadEndStore<IPredicate, IPredicate> mDeadEndStore;
-
 	// Fields for commutativity condition synthesis
 	private final ConditionalCommutativityCounterexampleChecker<L> mConCounterexampleChecker;
 	private boolean mCounterexampleConComFound;
@@ -187,13 +184,9 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		final List<IIndependenceRelation<IPredicate, L>> relations = mIndependenceProviders.stream()
 				.map(IRefinableIndependenceProvider::retrieveIndependence).collect(Collectors.toList());
 
-		mSupportsDeadEnds = mPref.getNumberOfIndependenceRelations() == 1
-				&& mPref.porIndependenceSettings(0).getAbstractionType() == AbstractionType.NONE;
-
 		mPOR = new PartialOrderReductionFacade<>(services, predicateFactory, rootNode, errorLocs, mPartialOrderMode,
 				mPref.getDfsOrderType(), mPref.getDfsOrderSeed(), relations, this::makeBudget,
-				mSupportsDeadEnds ? this::createDeadEndStore : null);
-		assert mSupportsDeadEnds == (mDeadEndStore != null);
+				this::createDeadEndStore);
 
 		mProgram = initialAbstraction;
 
@@ -208,8 +201,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		// Compute the enhanced interpolant automaton
 		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
 				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
-		if (ia instanceof AbstractInterpolantAutomaton<?>) {
-			final AbstractInterpolantAutomaton<L> aia = (AbstractInterpolantAutomaton<L>) ia;
+		if (ia instanceof final AbstractInterpolantAutomaton<L> aia) {
 			aia.switchToReadonlyMode();
 			mAbstractItpAutomata.add(aia);
 		} else {
@@ -346,7 +338,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	}
 
 	@Override
-	public void finish() {
+	protected void finish() {
 		for (final AbstractInterpolantAutomaton<L> ia : mAbstractItpAutomata) {
 			mCegarLoopBenchmark.reportInterpolantAutomatonStates(ia.size());
 		}
@@ -362,25 +354,26 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	}
 
 	private IRun<L, IPredicate> getCounterexample(IDfsVisitor<L, IPredicate> visitor) {
-		if (visitor instanceof WrapperVisitor<?, ?, ?>) {
-			visitor = ((WrapperVisitor<L, IPredicate, IDfsVisitor<L, IPredicate>>) visitor).getBaseVisitor();
+		if (visitor instanceof final WrapperVisitor<L, IPredicate, ?> wrapper) {
+			visitor = wrapper.getBaseVisitor();
 		}
 		return ((AcceptingRunSearchVisitor<L, IPredicate>) visitor).getAcceptingRun();
 	}
 
 	private IDfsVisitor<L, IPredicate> createVisitor() {
-		IDfsVisitor<L, IPredicate> visitor = new AcceptingRunSearchVisitor<>(this::isGoalState);
-		if (mPOR.getDfsOrder() instanceof BetterLockstepOrder<?, ?>) {
-			visitor = ((BetterLockstepOrder<L, IPredicate>) mPOR.getDfsOrder()).wrapVisitor(visitor);
+		return createVisitor(x -> false);
+	}
+
+	private IDfsVisitor<L, IPredicate> createVisitor(final Predicate<IPredicate> isAdditionalGoalState) {
+		IDfsVisitor<L, IPredicate> visitor =
+				new AcceptingRunSearchVisitor<>(isAdditionalGoalState.or(this::isGoalState));
+		if (mPOR.getDfsOrder() instanceof final BetterLockstepOrder<L, IPredicate> lockstep) {
+			visitor = lockstep.wrapVisitor(visitor);
 		}
 
 		if (PartialOrderReductionFacade.ENABLE_COVERING_OPTIMIZATION) {
 			visitor = new CoveringOptimizationVisitor<>(visitor, new SleepSetCoveringRelation<>(mPOR.getSleepFactory()),
 					CoveringMode.PRUNE);
-		}
-
-		if (mSupportsDeadEnds) {
-			visitor = new DeadEndOptimizingSearchVisitor<>(visitor, mDeadEndStore, false);
 		}
 
 		return visitor;
@@ -411,17 +404,17 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		if (splitter != null) {
 			state = splitter.getOriginal(state);
 		}
-		if (state instanceof MLPredicateWithInterpolants) {
-			state = ((MLPredicateWithInterpolants) state).getInterpolants();
+		if (state instanceof final MLPredicateWithInterpolants predicate) {
+			state = predicate.getInterpolants();
 		}
 		return isFalseLiteral(state);
 	}
 
 	public static boolean isFalseLiteral(final IPredicate state) {
-		if (state instanceof PredicateWithConjuncts) {
+		if (state instanceof final PredicateWithConjuncts conjunction) {
 			// By the way we create conjunctions in the state factory below, any conjunction that contains the conjunct
 			// "false" will contain no other conjuncts.
-			final ImmutableList<IPredicate> conjuncts = ((PredicateWithConjuncts) state).getConjuncts();
+			final ImmutableList<IPredicate> conjuncts = conjunction.getConjuncts();
 			return conjuncts.size() == 1 && isFalseLiteral(conjuncts.getHead());
 		}
 
@@ -430,8 +423,8 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	}
 
 	private static boolean isTrueLiteral(final IPredicate state) {
-		if (state instanceof PredicateWithConjuncts) {
-			final ImmutableList<IPredicate> conjuncts = ((PredicateWithConjuncts) state).getConjuncts();
+		if (state instanceof final PredicateWithConjuncts conjunction) {
+			final ImmutableList<IPredicate> conjuncts = conjunction.getConjuncts();
 			return conjuncts.size() == 1 && isTrueLiteral(conjuncts.getHead());
 		}
 		return SmtUtils.isTrueLiteral(state.getFormula());
@@ -443,16 +436,16 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		if (conjunction instanceof final MLPredicateWithInterpolants predicate) {
 			return new ImmutableList<>(predicate.getUnderlying(), getConjuncts(predicate.getInterpolants()));
 		}
-		if (conjunction instanceof PredicateWithConjuncts) {
-			return ((PredicateWithConjuncts) conjunction).getConjuncts();
+		if (conjunction instanceof final PredicateWithConjuncts predicate) {
+			return predicate.getConjuncts();
 		}
 
 		// TODO use mPOR.mStateSplitter for this
-		if (conjunction instanceof PredicateWithLastThread) {
-			return getConjuncts(((PredicateWithLastThread) conjunction).getUnderlying());
+		if (conjunction instanceof final PredicateWithLastThread predicate) {
+			return getConjuncts(predicate.getUnderlying());
 		}
-		if (conjunction instanceof SleepPredicate<?>) {
-			return getConjuncts(((SleepPredicate<?>) conjunction).getUnderlying());
+		if (conjunction instanceof final SleepPredicate<?> predicate) {
+			return getConjuncts(predicate.getUnderlying());
 		}
 
 		// Sanity check to ensure we didn't forget to handle a case above.
@@ -467,23 +460,24 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	}
 
 	private IDeadEndStore<IPredicate, IPredicate> createDeadEndStore(final StateSplitter<IPredicate> splitter) {
-		assert mDeadEndStore == null : "Already created -- should only be called once";
+		if (mPref.getNumberOfIndependenceRelations() > 1
+				|| mPref.porIndependenceSettings(0).getAbstractionType() != AbstractionType.NONE) {
+			// dead-end pruning is not supported for stratified or abstract independence
+			return null;
+		}
 
-		final UnaryOperator<IPredicate> getUnderlying = state -> state instanceof MLPredicateWithInterpolants
-				? ((MLPredicateWithInterpolants) state).getUnderlying()
-				: state;
-		final UnaryOperator<IPredicate> getInterpolants = state -> state instanceof MLPredicateWithInterpolants
-				? ((MLPredicateWithInterpolants) state).getInterpolants()
-				: null;
+		final UnaryOperator<IPredicate> getUnderlying =
+				state -> state instanceof final MLPredicateWithInterpolants predicate ? predicate.getUnderlying()
+						: state;
+		final UnaryOperator<IPredicate> getInterpolants =
+				state -> state instanceof final MLPredicateWithInterpolants predicate ? predicate.getInterpolants()
+						: null;
 
 		if (splitter == null) {
-			mDeadEndStore = new IDeadEndStore.ProductDeadEndStore<>(getUnderlying, getInterpolants);
-		} else {
-			mDeadEndStore = new IDeadEndStore.ProductDeadEndStore<>(getUnderlying.compose(splitter::getOriginal),
-					state -> new Pair<>(splitter.getExtraInfo(state),
-							getInterpolants.apply(splitter.getOriginal(state))));
+			return new IDeadEndStore.ProductDeadEndStore<>(getUnderlying, getInterpolants);
 		}
-		return mDeadEndStore;
+		return new IDeadEndStore.ProductDeadEndStore<>(getUnderlying.compose(splitter::getOriginal),
+				state -> new Pair<>(splitter.getExtraInfo(state), getInterpolants.apply(splitter.getOriginal(state))));
 	}
 
 	private ConditionalCommutativityCounterexampleChecker<L> setupCommutativityConditionSynthesis(
@@ -531,7 +525,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		// This is the automaton builder used by our most common refinement strategies (e.g. CAMEL).
 		// The constructed automata should be enhanced through #enhanceInterpolantAutomaton(...) to be really useful.
 		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
-				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction, word,
+				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction.getVpAlphabet(), word,
 						mStateFactoryForRefinement);
 
 		return new ConditionalCommutativityCounterexampleChecker<>(mServices, mPOR.getDfsOrder(), conComChecker,
@@ -555,8 +549,8 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 			// We remove any interpolants from the mAbstraction state, if present. The programState should be a state of
 			// the initial abstraction (mProgram).
 			IPredicate programState;
-			if (originalState instanceof MLPredicateWithInterpolants) {
-				programState = ((MLPredicateWithInterpolants) originalState).getUnderlying();
+			if (originalState instanceof final MLPredicateWithInterpolants predicate) {
+				programState = predicate.getUnderlying();
 			} else {
 				programState = originalState;
 			}
@@ -606,8 +600,9 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 		@Override
 		public IPredicate union(final IPredicate state1, final IPredicate state2) {
 			final IPredicate newState = createUnion(state1, state2);
-			if (mSupportsDeadEnds) {
-				mDeadEndStore.copyDeadEndInformation(state1, newState);
+			if (mPOR.getDeadEndStore() != null) {
+				((IDeadEndStore<IPredicate, IPredicate>) mPOR.getDeadEndStore()).copyDeadEndInformation(state1,
+						newState);
 			}
 			return newState;
 		}
@@ -618,8 +613,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 			if (isFalseLiteral(state1) || isTrueLiteral(state2)) {
 				// If state1 is "false", we add no other conjuncts.
 				// Similarly, there is no point in adding state2 as conjunct if it is "true".
-				if (state1 instanceof PredicateWithConjuncts) {
-					final var conjState1 = (PredicateWithConjuncts) state1;
+				if (state1 instanceof final PredicateWithConjuncts conjState1) {
 					return mPredicateFactory.construct(id -> new PredicateWithConjuncts(id, conjState1.getConjuncts()));
 				}
 				return mPredicateFactory

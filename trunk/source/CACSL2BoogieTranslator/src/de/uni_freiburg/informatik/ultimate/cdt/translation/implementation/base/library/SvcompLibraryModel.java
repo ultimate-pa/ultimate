@@ -37,20 +37,25 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import org.eclipse.cdt.core.dom.ast.IASTBinaryExpression;
 import org.eclipse.cdt.core.dom.ast.IASTFunctionCallExpression;
 import org.eclipse.cdt.core.dom.ast.IASTInitializerClause;
 
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.AssumeStatement;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.HavocStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.LoopInvariantSpecification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.NamedAttribute;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.WhileStatement;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.LocationFactory;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.CHandler;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.CTranslationUtil;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.IDispatcher;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.chandler.MemoryHandler;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.expressiontranslation.ExpressionTranslation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfo;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfoBuilder;
@@ -62,8 +67,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.except
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResult;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultBuilder;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultTransformer;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.LRValue;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.RValue;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.HeapLValue;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.Result;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.util.SFO;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.util.SFO.AUXVAR;
@@ -77,30 +81,27 @@ import de.uni_freiburg.informatik.ultimate.core.model.models.annotation.Spec;
  * blocks (__VERIFIER_atomic_*). Note: These functions do not occur in the C standard or any of the libraries!
  */
 public class SvcompLibraryModel implements ILibraryModel {
-	/**
-	 * If we construct an auxvar that models a nondeterministic input, we havoc that auxvar afterwards to ensure that we
-	 * get a new nondeterministic value even if the variable occurs in a loop. If this constant is set, we havoc the
-	 * variable also before the nondeterministic assignment. If the auxvar is also havoced before, it is only
-	 * backward-live to the havoc, otherwise it would be backward-live until the beginning of the procedure.
-	 */
-	private static final boolean HAVOC_NONDET_AUXVARS_ALSO_BEFORE = true;
-
 	private final FunctionModelHelper mHelper;
 	private final AuxVarInfoBuilder mAuxVarInfoBuilder;
 	private final ExpressionTranslation mExpressionTranslation;
 	private final INameHandler mNameHandler;
 	private final boolean mCheckErrorFunction;
 	private final ExpressionResultTransformer mExprResultTransformer;
+	private final MemoryHandler mMemoryHandler;
+	private final CHandler mCHandler;
 
 	public SvcompLibraryModel(final FunctionModelHelper helper, final AuxVarInfoBuilder auxVarInfoBuilder,
 			final ExpressionTranslation expressionTranslation, final INameHandler nameHandler,
-			final boolean checkErrorFunction, final ExpressionResultTransformer exprResultTransformer) {
+			final boolean checkErrorFunction, final ExpressionResultTransformer exprResultTransformer,
+			final MemoryHandler memoryHandler, final CHandler cHandler) {
 		mHelper = helper;
 		mAuxVarInfoBuilder = auxVarInfoBuilder;
 		mExpressionTranslation = expressionTranslation;
 		mNameHandler = nameHandler;
 		mCheckErrorFunction = checkErrorFunction;
 		mExprResultTransformer = exprResultTransformer;
+		mMemoryHandler = memoryHandler;
+		mCHandler = cHandler;
 	}
 
 	@Override
@@ -113,64 +114,66 @@ public class SvcompLibraryModel implements ILibraryModel {
 
 		result.add(new FunctionModel("__VERIFIER_assume", this::handleVerifierAssume));
 
+		result.add(new FunctionModel("__VERIFIER_nondet_memory", this::handleVerifierNondetMemory));
+
 		result.add(new FunctionModel("__VERIFIER_nondet_bool",
-				(main, node, loc, name) -> handleVerifierNondetBool(main, loc)));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.BOOL))));
 		result.add(new FunctionModel("__VERIFIER_nondet__Bool",
-				(main, node, loc, name) -> handleVerifierNondetBool(main, loc)));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.BOOL))));
 		result.add(new FunctionModel("__VERIFIER_nondet_char",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.CHAR))));
-		result.add(new FunctionModel("__VERIFIER_nondet_pchar", (main, node, loc, name) -> handleVerifierNonDet(main,
-				loc, new CPointer(new CPrimitive(CPrimitives.CHAR)))));
-		result.add(new FunctionModel("__VERIFIER_nondet_charp", (main, node, loc, name) -> handleVerifierNonDet(main,
-				loc, new CPointer(new CPrimitive(CPrimitives.CHAR)))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.CHAR))));
+		result.add(new FunctionModel("__VERIFIER_nondet_pchar", (main, node, loc, name) -> mCHandler.handleNondet(loc,
+				new CPointer(new CPrimitive(CPrimitives.CHAR)))));
+		result.add(new FunctionModel("__VERIFIER_nondet_charp", (main, node, loc, name) -> mCHandler.handleNondet(loc,
+				new CPointer(new CPrimitive(CPrimitives.CHAR)))));
 		result.add(new FunctionModel("__VERIFIER_nondet_float",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.FLOAT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.FLOAT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_double",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.DOUBLE))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.DOUBLE))));
 		result.add(new FunctionModel("__VERIFIER_nondet_int",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.INT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.INT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_long",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.LONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.LONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_longlong",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.LONGLONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.LONGLONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_int128",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.INT128))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.INT128))));
 		result.add(new FunctionModel("__VERIFIER_nondet_short",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.SHORT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.SHORT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_uchar",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UCHAR))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UCHAR))));
 		result.add(new FunctionModel("__VERIFIER_nondet_unsigned_char",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UCHAR))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UCHAR))));
 		result.add(new FunctionModel("__VERIFIER_nondet_unsigned",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UINT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UINT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_unsigned_int",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UINT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UINT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_uint",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UINT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UINT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_ulong",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.ULONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_ulonglong",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.ULONGLONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONGLONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_uint128",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UINT128))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UINT128))));
 		result.add(new FunctionModel("__VERIFIER_nondet_ushort",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.USHORT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.USHORT))));
 
 		// TODO: These are no predefined types, thus the return value may depend on the benchmark
 		result.add(new FunctionModel("__VERIFIER_nondet_loff_t",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.LONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.LONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_size_t",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.ULONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_pthread_t",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.ULONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_sector_t",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.ULONG))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.ULONG))));
 		result.add(new FunctionModel("__VERIFIER_nondet_u8",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UCHAR))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UCHAR))));
 		result.add(new FunctionModel("__VERIFIER_nondet_u16",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.USHORT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.USHORT))));
 		result.add(new FunctionModel("__VERIFIER_nondet_u32",
-				(main, node, loc, name) -> handleVerifierNonDet(main, loc, new CPrimitive(CPrimitives.UINT))));
+				(main, node, loc, name) -> mCHandler.handleNondet(loc, new CPrimitive(CPrimitives.UINT))));
 
 		result.add(new FunctionModel("__VERIFIER_atomic_begin", (main, node, loc, name) -> handleByFunctionCall(main,
 				node, loc, name, new CPrimitive(CPrimitives.VOID))));
@@ -180,41 +183,61 @@ public class SvcompLibraryModel implements ILibraryModel {
 		return result;
 	}
 
-	private ExpressionResult handleVerifierNondetBool(final IDispatcher main, final ILocation loc) {
-		final ExpressionResultBuilder resultBuilder = new ExpressionResultBuilder();
-		final CPrimitive cType = new CPrimitive(CPrimitives.BOOL);
-		final AuxVarInfo auxvarinfo = mAuxVarInfoBuilder.constructAuxVarInfo(loc, cType, SFO.AUXVAR.NONDET);
-		resultBuilder.addAuxVarWithDeclaration(auxvarinfo);
-		if (HAVOC_NONDET_AUXVARS_ALSO_BEFORE) {
-			resultBuilder.addStatement(new HavocStatement(loc, new VariableLHS[] { auxvarinfo.getLhs() }));
-		}
-		resultBuilder.setLrValue(new RValue(auxvarinfo.getExp(), cType));
-		final Expression isZero = ExpressionFactory.newBinaryExpression(loc, Operator.COMPEQ, auxvarinfo.getExp(),
-				mExpressionTranslation.constructLiteralForIntegerType(loc, cType, BigInteger.ZERO));
-		final Expression isOne = ExpressionFactory.newBinaryExpression(loc, Operator.COMPEQ, auxvarinfo.getExp(),
-				mExpressionTranslation.constructLiteralForIntegerType(loc, cType, BigInteger.ONE));
-		resultBuilder.addStatement(new AssumeStatement(loc, ExpressionFactory.or(loc, List.of(isZero, isOne))));
+	/**
+	 * Models __VERIFIER_nondet_memory(void *mem, size_t size) using bytewise writes, i.e., mem is cast to an unsigned
+	 * pointer and each byte (up to size) is assigned non-deterministically.
+	 */
+	private Result handleVerifierNondetMemory(final IDispatcher main, final IASTFunctionCallExpression node,
+			final ILocation loc, final String name) {
+		// Since we bytewise writes, we need to adapt the memory model to use a 1-byte resolution
+		// (otherwise this translation is potentially unsound)
+		mCHandler.adaptMemoryModelIfNecessary(loc, "Found a call to " + name, 1);
 
-		assert CTranslationUtil.isAuxVarMapComplete(mNameHandler, resultBuilder.getDeclarations(),
-				resultBuilder.getAuxVars());
-		return resultBuilder.build();
-	}
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 2, name, arguments);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
 
-	private ExpressionResult handleVerifierNonDet(final IDispatcher main, final ILocation loc, final ICType cType) {
-		final ExpressionResultBuilder resultBuilder = new ExpressionResultBuilder();
-		final AuxVarInfo auxvarinfo = mAuxVarInfoBuilder.constructAuxVarInfo(loc, cType, SFO.AUXVAR.NONDET);
-		resultBuilder.addAuxVarWithDeclaration(auxvarinfo);
-		if (HAVOC_NONDET_AUXVARS_ALSO_BEFORE) {
-			resultBuilder.addStatement(new HavocStatement(loc, new VariableLHS[] { auxvarinfo.getLhs() }));
-		}
-		final LRValue returnValue = new RValue(auxvarinfo.getExp(), cType);
-		resultBuilder.setLrValue(returnValue);
-		mExpressionTranslation.addAssumeValueInRangeStatements(loc, returnValue.getValue(), returnValue.getCType(),
-				resultBuilder);
+		final CPrimitive ucharType = new CPrimitive(CPrimitives.UCHAR);
+		final ExpressionResult ptr = mExprResultTransformer.transformDispatchDecaySwitchImplicitConversion(main, loc,
+				arguments[0], new CPointer(ucharType));
+		final CPrimitive counterType = new CPrimitive(CPrimitives.ULONG);
+		final ExpressionResult size = mExprResultTransformer.transformDispatchDecaySwitchImplicitConversion(main, loc,
+				arguments[1], counterType);
+		builder.addAllExceptLrValue(ptr, size);
 
-		assert CTranslationUtil.isAuxVarMapComplete(mNameHandler, resultBuilder.getDeclarations(),
-				resultBuilder.getAuxVars());
-		return resultBuilder.build();
+		final AuxVarInfo ctr = mAuxVarInfoBuilder.constructAuxVarInfo(loc, counterType, SFO.AUXVAR.LOOPCTR);
+		builder.addAuxVarWithDeclaration(ctr);
+		final AuxVarInfo aux = mAuxVarInfoBuilder.constructAuxVarInfo(loc, ucharType, SFO.AUXVAR.NONDET);
+		builder.addAuxVarWithDeclaration(aux);
+
+		final Expression zero =
+				mExpressionTranslation.constructLiteralForIntegerType(loc, counterType, BigInteger.ZERO);
+		final Expression one = mExpressionTranslation.constructLiteralForIntegerType(loc, counterType, BigInteger.ONE);
+		// ctr := 0
+		builder.addStatement(StatementFactory.constructSingleAssignmentStatement(loc, ctr.getLhs(), zero));
+
+		// The auxvar occurs in a loop, so it must always be havoced in each iteration (independent of
+		// HAVOC_NONDET_AUXVARS_ALSO_BEFORE).
+		final List<Statement> body = new ArrayList<>();
+		body.add(new HavocStatement(loc, new VariableLHS[] { aux.getLhs() }));
+
+		final Expression ptrPlusCtr =
+				mMemoryHandler.addExpressionToPointer(loc, ptr.getLrValue().getValue(), ctr.getExp());
+		body.addAll(mMemoryHandler.getWriteCall(loc, new HeapLValue(ptrPlusCtr, ucharType, null), aux.getExp(),
+				ucharType, false));
+		body.add(StatementFactory.constructSingleAssignmentStatement(loc, ctr.getLhs(),
+				mExpressionTranslation.constructArithmeticIntegerExpression(loc, IASTBinaryExpression.op_plus,
+						ctr.getExp(), counterType, one, counterType)));
+
+		// while (ctr < size) { havoc aux; *(mem + ctr) := aux; ctr := ctr + 1; }
+		final ILocation ignoreLoc = LocationFactory.createIgnoreLocation(loc);
+		final Expression condition = mExpressionTranslation.constructBinaryComparisonExpression(ignoreLoc,
+				IASTBinaryExpression.op_lessThan, ctr.getExp(), counterType, size.getLrValue().getValue(), counterType);
+		builder.addStatement(new WhileStatement(ignoreLoc, condition, new LoopInvariantSpecification[0],
+				body.toArray(Statement[]::new)));
+
+		assert CTranslationUtil.isAuxVarMapComplete(mNameHandler, builder.getDeclarations(), builder.getAuxVars());
+		return builder.build();
 	}
 
 	private Result handleErrorFunction(final IDispatcher main, final IASTFunctionCallExpression node,

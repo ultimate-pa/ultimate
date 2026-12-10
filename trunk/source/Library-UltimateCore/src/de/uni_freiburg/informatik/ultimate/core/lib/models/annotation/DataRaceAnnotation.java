@@ -84,6 +84,11 @@ public final class DataRaceAnnotation extends ModernAnnotations {
 		return ModelUtils.getAnnotation(node, KEY, DataRaceAnnotation.class::cast);
 	}
 
+	@Override
+	public String toString() {
+		return mRaces.toString();
+	}
+
 	public static final class Race {
 		private final boolean mIsWrite;
 		private final String mAccessPath;
@@ -112,8 +117,8 @@ public final class DataRaceAnnotation extends ModernAnnotations {
 			if (!isCheck()) {
 				throw new UnsupportedOperationException("Conflicting accesses can only be found for data race checks");
 			}
-			if ((!isWrite() && !other.isWrite()) || mTwinAccesses.contains(other)) {
-				// accesses do not conflict because both are reads, or they are twins
+			if (!isWrite() && !other.isWrite()) {
+				// Two reads do not conflict
 				return Optional.of(false);
 			}
 			if (other.isCheck()) {
@@ -146,6 +151,11 @@ public final class DataRaceAnnotation extends ModernAnnotations {
 
 		public ILocation getOriginalLocation() {
 			return mOriginalLocation;
+		}
+
+		@Override
+		public String toString() {
+			return (mIsWrite ? "write" : "read") + "(" + mAccessPath + ")";
 		}
 	}
 }
