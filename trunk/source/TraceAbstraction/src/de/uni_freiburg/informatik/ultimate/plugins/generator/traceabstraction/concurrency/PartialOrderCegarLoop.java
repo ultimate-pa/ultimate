@@ -338,7 +338,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 	}
 
 	@Override
-	public void finish() {
+	protected void finish() {
 		for (final AbstractInterpolantAutomaton<L> ia : mAbstractItpAutomata) {
 			mCegarLoopBenchmark.reportInterpolantAutomatonStates(ia.size());
 		}
