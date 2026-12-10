@@ -44,6 +44,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.Substitution;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
+import de.uni_freiburg.informatik.ultimate.smtinterpol.util.DAGSize;
 
 /**
  * Represents a multi-dimensional array index which is a List of terms.
@@ -265,6 +266,17 @@ public class ArrayIndex implements List<Term> {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * @return the sum of the tree sizes of all entries.
+	 */
+	public long computeTreesize() {
+		long result = 0;
+		for (final Term term : mIndexEntries) {
+			result += new DAGSize().treesize(term);
+		}
+		return result;
 	}
 
 	/**
