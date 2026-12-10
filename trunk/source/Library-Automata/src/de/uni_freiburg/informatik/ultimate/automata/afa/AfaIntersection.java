@@ -177,7 +177,7 @@ public class AfaIntersection<L, S1, S2, S> implements IAlternatingFiniteAutomato
 		}
 	}
 
-	sealed interface IntersectionState<S1, S2> {
+	public sealed interface IntersectionState<S1, S2> {
 		record Initial<S1, S2>() implements IntersectionState<S1, S2> {
 		}
 
