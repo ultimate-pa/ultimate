@@ -158,8 +158,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 				copyFactory, createStrategy, mIndependenceRelation);
 
 		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
-				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mAbstraction, word,
-						mStateFactoryForRefinement);
+				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger,
+						new VpAlphabet<>(mAbstraction.getAlphabet()), word, mStateFactoryForRefinement);
 
 		return new AfaConditionalCommutativityCounterexampleChecker<>(mServices, conComChecker, mOrderAutomaton,
 				createAutomatonBuilder, mIndependenceRelation);
