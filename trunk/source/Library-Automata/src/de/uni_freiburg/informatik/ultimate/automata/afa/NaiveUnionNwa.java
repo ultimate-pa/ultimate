@@ -47,13 +47,10 @@ public class NaiveUnionNwa<L, S> implements INwaOutgoingLetterAndTransitionProvi
 	private final VpAlphabet<L> mVpAlphabet;
 	private final List<UnionState<S>> mInitialStates;
 
-	public NaiveUnionNwa(final List<? extends INwaOutgoingLetterAndTransitionProvider<L, S>> automata) {
-		if (automata.isEmpty()) {
-			throw new IllegalArgumentException("At least one automaton is required.");
-		}
-
+	public NaiveUnionNwa(final List<? extends INwaOutgoingLetterAndTransitionProvider<L, S>> automata,
+			final VpAlphabet<L> alphabet) {
 		mAutomata = List.copyOf(automata);
-		mVpAlphabet = mAutomata.getFirst().getVpAlphabet();
+		mVpAlphabet = alphabet;
 
 		final List<UnionState<S>> initialStates = new ArrayList<>();
 
