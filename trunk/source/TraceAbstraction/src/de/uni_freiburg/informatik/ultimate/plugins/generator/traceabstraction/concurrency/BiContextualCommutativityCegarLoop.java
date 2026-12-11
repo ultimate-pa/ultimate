@@ -310,11 +310,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	protected boolean refineAbstraction() throws AutomataLibraryException {
 		final IPredicateUnifier predicateUnifier = mRefinementResult.getPredicateUnifier();
 		final IHoareTripleChecker htc = getHoareTripleChecker();
+		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
+				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
 
 		if (mCounterexampleWasRedundant) {
-			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia =
-					enhanceInterpolantAutomaton(mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc,
-							mIndependenceProof.refinementResult().getInfeasibilityProof());
 			final var independenceAutomaton = new IndependenceAutomaton<>(mIndependenceProof.independentPair(),
 					mIndependenceProof.differenceLetter(), mIndependenceAlphabet, ia);
 
@@ -328,8 +327,6 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			return true;
 		}
 
-		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
-				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
 		mInfeasibilityAutomata.add(ia);
 		mAbstraction = buildAbstraction(mProgram, mInfeasibilityAutomata);
 
@@ -357,22 +354,32 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	}
 
 	@Override
+	protected void constructInterpolantAutomaton() throws AutomataOperationCanceledException {
+		// If we did a commutativity proof, we already set mInterpolAutomaton to the appropriate automaton.
+		if (!mCounterexampleWasRedundant) {
+			super.constructInterpolantAutomaton();
+		}
+	}
+
+	@Override
 	protected Pair<LBool, IProgramExecution<L, Term>> isCounterexampleFeasible()
 			throws AutomataOperationCanceledException {
-		// TODO try commutativity synthesis first (analogous to PartialOrderCegarLoop)
 		final var controlConfigurations = getControlConfigurationsFromCounterexample(mCounterexample);
-		// TODO: we need to pass a template letter to represent the symmetric difference.
-		// I don't think that we can simply copy one of the letters as we did in the prefix case.
+
 		// TODO: maybe use a word instead of nested word
 		final var proof = mConCounterexampleChecker.getCommutativityProof(
 				NestedWord.nestedWord(mCounterexample.getWord()), mIndependenceAutomaton, controlConfigurations);
-		if (proof != null) {
+		mCounterexampleWasRedundant = proof != null;
+		if (mCounterexampleWasRedundant) {
 			mIndependenceProof = proof;
-			mCounterexampleWasRedundant = true;
+
+			// These fields are used by various methods in the base classes, so we have to set them.
+			mRefinementResult = proof.refinementResult();
+			mInterpolAutomaton = mRefinementResult.getInfeasibilityProof();
+
 			return new Pair<>(LBool.UNSAT, null);
 		}
 
-		mCounterexampleWasRedundant = false;
 		return super.isCounterexampleFeasible();
 	}
 
