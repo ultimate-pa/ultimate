@@ -42,7 +42,6 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.IndependentPair;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.WrappedLetter;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.operations.Accepts;
@@ -88,11 +87,10 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	// TODO: what exactly do we have as an input here? A run? What kind of run? Do we need to implement a BddRun?
 	// For now: just take the independence automaton and a word (or nestedrun if needed) and do a naive popr check, i.e.
 	// consider all decompositions and check for each whether it actually is a popr using the independence automaton
-	public CommutativityProof<L> getCommutativityProof(final NestedRun<L, IPredicate> run,
+	public CommutativityProof<L> getCommutativityProof(final NestedWord<L> trace,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
-			final List<?> controlConfigurations, final L templateLetter) {
+			final List<?> controlConfigurations) {
 
-		final NestedWord<L> trace = run.getWord();
 		final List<L> traceLetters = trace.asList();
 		final List<S2> orderStates = computeOrderStates(trace);
 
@@ -123,8 +121,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 
 				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(b, c) < 0) {
 					// valid popr decomposition: check commutativity of a and b
-					final var checkResult =
-							mChecker.checkCommutativity(trace, aIndex, controlConfigurations, templateLetter);
+					final var checkResult = mChecker.checkCommutativity(trace, aIndex, controlConfigurations);
 
 					// process result and build interpolant automaton if successful
 					switch (checkResult.getType()) {
@@ -190,7 +187,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 		}
 	}
 
-	private List<S2> computeOrderStates(final NestedWord<L> trace) {
+	private List<S2> computeOrderStates(final Word<L> trace) {
 		final S2 initialState =
 				DataStructureUtils.getOneAndOnly(mOrderAutomaton.getInitialStates(), "initial order state");
 

@@ -44,6 +44,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.petrinetlbe.IcfgCompositionFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.automatascriptinterpreter.AutomataDefinitionInterpreter;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.IcfgCopyFactory;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.IcfgSymmetricDifferenceFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.witnesschecking.WitnessModelToAutomatonTransformer;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.witnesschecking.WitnessUtils;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.witnesschecking.WitnessUtils.Property;
@@ -131,7 +132,8 @@ public class TraceAbstractionObserver implements IUnmanagedObserver {
 		final TraceAbstractionStarter<IcfgEdge> tas =
 				new TraceAbstractionStarter<>(mServices, rcfgRootNode, mTransformer, rawFloydHoareAutomataFromFile,
 						() -> new IcfgCompositionFactory(mServices, rcfgRootNode.getCfgSmtToolkit()),
-						new IcfgCopyFactory(mServices, rcfgRootNode.getCfgSmtToolkit()), IcfgEdge.class);
+						new IcfgCopyFactory(mServices, rcfgRootNode.getCfgSmtToolkit()),
+						new IcfgSymmetricDifferenceFactory(rcfgRootNode.getCfgSmtToolkit()), IcfgEdge.class);
 		mRootOfNewModel = tas.getRootOfNewModel();
 	}
 

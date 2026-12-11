@@ -73,6 +73,7 @@ import de.uni_freiburg.informatik.ultimate.lib.proofs.floydhoare.FloydHoareValid
 import de.uni_freiburg.informatik.ultimate.lib.proofs.floydhoare.IFloydHoareAnnotation;
 import de.uni_freiburg.informatik.ultimate.lib.proofs.floydhoare.IcfgFloydHoareValidityCheck;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.petrinetlbe.PetriNetLargeBlockEncoding.IPLBECompositionFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.AbstractCegarLoop.Result;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.interpolantautomata.transitionappender.AbstractInterpolantAutomaton;
@@ -120,7 +121,8 @@ public class TraceAbstractionStarter<L extends IIcfgTransition<?>> {
 			final IWitnessTransformer<L> witnessTransformer,
 			final List<INestedWordAutomaton<String, String>> rawFloydHoareAutomataFromFile,
 			final Supplier<IPLBECompositionFactory<L>> createCompositionFactory,
-			final ICopyActionFactory<L> copyFactory, final Class<L> transitionClazz) {
+			final ICopyActionFactory<L> copyFactory,
+			final ISymmetricDifferenceActionFactory<L> symmetricDifferenceFactory, final Class<L> transitionClazz) {
 		mServices = services;
 		mLogger = mServices.getLoggingService().getLogger(Activator.PLUGIN_ID);
 		mPrefs = new TAPreferences(mServices);
@@ -130,8 +132,8 @@ public class TraceAbstractionStarter<L extends IIcfgTransition<?>> {
 		mIsConcurrent = IcfgUtils.isConcurrent(icfg);
 		mResultReporter = new CegarLoopResultReporter<>(mServices, mLogger, Activator.PLUGIN_ID, Activator.PLUGIN_NAME,
 				this::recordLocationResult);
-		mCegarFactory =
-				new CegarLoopFactory<>(services, transitionClazz, mPrefs, createCompositionFactory, copyFactory);
+		mCegarFactory = new CegarLoopFactory<>(services, transitionClazz, mPrefs, createCompositionFactory, copyFactory,
+				symmetricDifferenceFactory);
 
 		try {
 			runCegarLoops(icfg);

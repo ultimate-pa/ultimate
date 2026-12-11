@@ -48,7 +48,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.IRefinementStrategy;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.Counterexample;
-import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 
 public class AfaConditionalCommutativityChecker<L extends IAction> {
 
@@ -56,19 +56,19 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 	private final ManagedScript mManagedScript;
 	private final ILogger mLogger;
 	private final TransFormulaSymmetricDifference<L> mDifference;
-	private final ICopyActionFactory<L> mCopyFactory;
+	private final ISymmetricDifferenceActionFactory<L> mFactory;
 	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
 	private final Function<Counterexample<L>, IRefinementStrategy<L>> mBuildStrategy;
 
 	public AfaConditionalCommutativityChecker(final IUltimateServiceProvider services, final ManagedScript mgdScript,
-			final ICopyActionFactory<L> copyFactory,
+			final ISymmetricDifferenceActionFactory<L> factory,
 			final Function<Counterexample<L>, IRefinementStrategy<L>> buildStrategy,
 			final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> independenceRelation) {
 		mServices = services;
 		mManagedScript = mgdScript;
 		mLogger = services.getLoggingService().getLogger(getClass());
 		mDifference = new TransFormulaSymmetricDifference<>(mServices, mManagedScript);
-		mCopyFactory = copyFactory;
+		mFactory = factory;
 		mBuildStrategy = buildStrategy;
 		if (independenceRelation.isConditional()) {
 			throw new IllegalArgumentException("Expected an unconditional independence relation");
@@ -76,11 +76,15 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		mIndependenceRelation = independenceRelation;
 	}
 
-	public Result<L> checkCommutativity(final NestedWord<L> trace, final int index, final List<?> controlConfigurations,
-			final L templateLetter) {
+	public Result<L> checkCommutativity(final NestedWord<L> trace, final int index,
+			final List<?> controlConfigurations) {
 
 		if (index < 0 || index + 1 >= trace.length()) {
 			throw new IllegalArgumentException("Index does not identify two consecutive trace letters");
+		}
+
+		if (controlConfigurations.size() != trace.length() + 1) {
+			throw new IllegalArgumentException("Unexpected number of control configurations");
 		}
 
 		final L letter1 = trace.getSymbol(index);
@@ -95,22 +99,14 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		// Compute the symmetric difference
 		final UnmodifiableTransFormula difference = mDifference.compute(letter1, letter2);
 
-		return checkDifferenceTrace(trace, index, controlConfigurations, templateLetter, difference);
+		return checkDifferenceTrace(trace, index, letter1, letter2, controlConfigurations, difference);
 	}
 
-	private Result<L> checkDifferenceTrace(final NestedWord<L> trace, final int index,
-			final List<?> controlConfigurations, final L templateLetter, final UnmodifiableTransFormula difference) {
-
-		if (index < 0 || index + 1 >= trace.length()) {
-			throw new IllegalArgumentException("Index does not identify two consecutive trace letters");
-		}
-
-		if (controlConfigurations.size() != trace.length() + 1) {
-			throw new IllegalArgumentException("Unexpected number of control configurations");
-		}
+	private Result<L> checkDifferenceTrace(final NestedWord<L> trace, final int index, final L letter1, final L letter2,
+			final List<?> controlConfigurations, final UnmodifiableTransFormula difference) {
 
 		// Create a letter representing the symmetric difference
-		final L differenceLetter = mCopyFactory.copy(templateLetter, difference, null);
+		final L differenceLetter = mFactory.create(letter1, letter2, difference);
 
 		// Replace the two consecutive letters by the difference letter
 		final NestedWord<L> prefix = trace.getSubWord(0, index);

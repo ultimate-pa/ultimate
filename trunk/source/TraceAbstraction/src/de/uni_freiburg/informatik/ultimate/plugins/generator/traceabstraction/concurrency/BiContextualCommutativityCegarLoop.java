@@ -58,6 +58,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa.UnionState
 import de.uni_freiburg.informatik.ultimate.automata.afa.Nfa2Afa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.ConstantDfsOrder;
@@ -82,7 +83,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.taskidentifier.SubtaskIterationIdentifier;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.IRefinementStrategy;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.Counterexample;
-import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.afa.AfaConditionalCommutativityChecker;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -124,7 +125,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
 			final CfgSmtToolkit csToolkit, final PredicateFactory predicateFactory, final TAPreferences taPrefs,
 			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services, final Class<L> transitionClazz,
-			final PredicateFactoryRefinement stateFactoryForRefinement, final ICopyActionFactory<L> copyFactory,
+			final PredicateFactoryRefinement stateFactoryForRefinement,
+			final ISymmetricDifferenceActionFactory<L> factory,
 			final IIndependenceRelation<IPredicate, L> independenceRelation) {
 		super(name, buildAbstraction(program, Collections.emptyList()), rootNode, csToolkit, predicateFactory, taPrefs,
 				errorLocs, false, services, transitionClazz, stateFactoryForRefinement);
@@ -135,7 +137,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		mOrderAutomaton = createOrderAutomaton(rootNode);
 
 		mIndependenceAlphabet = IndependenceLetter.constructAlphabet(program.getAlphabet());
-		mConCounterexampleChecker = setupCommutativityConditionSynthesis(copyFactory, transitionClazz);
+		mConCounterexampleChecker = setupCommutativityConditionSynthesis(factory, transitionClazz);
 
 		mIndependenceAutomaton = null;
 		mCounterexampleWasRedundant = false;
@@ -157,7 +159,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	}
 
 	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState>
-			setupCommutativityConditionSynthesis(final ICopyActionFactory<L> copyFactory,
+			setupCommutativityConditionSynthesis(final ISymmetricDifferenceActionFactory<L> factory,
 					final Class<L> transitionClazz) {
 
 		final Function<Counterexample<L>, IRefinementStrategy<L>> createStrategy;
@@ -176,7 +178,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		}
 
 		final var conComChecker = new AfaConditionalCommutativityChecker<>(mServices, mCsToolkit.getManagedScript(),
-				copyFactory, createStrategy, mIndependenceRelation);
+				factory, createStrategy, mIndependenceRelation);
 
 		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
 				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mProgram.getVpAlphabet(), word,
@@ -190,7 +192,12 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	protected List<?> getControlConfigurationsFromCounterexample(final IRun<L, ?> run) {
 		// TODO pick program automaton states from each conjunction state in the run
 		// TODO what else? sleep states? or only their letters? or even all reduction AFA states? ...
+		for (final var state : run.getStateSequence()) {
+			// TODO: Programmzustand extrahieren und zusammen mit sleepLetters speichern
+
+		}
 		throw new UnsupportedOperationException("not yet implemented");
+
 	}
 
 	@Override
@@ -290,9 +297,9 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		final var controlConfigurations = getControlConfigurationsFromCounterexample(mCounterexample);
 		// TODO: we need to pass a template letter to represent the symmetric difference.
 		// I don't think that we can simply copy one of the letters as we did in the prefix case.
-		// TODO: Is casting mCounterexample still sound here?
-		final var proof = mConCounterexampleChecker.getCommutativityProof((NestedRun<L, IPredicate>) mCounterexample,
-				mIndependenceAutomaton, controlConfigurations, null);
+		// TODO: maybe use a word instead of nested word
+		final var proof = mConCounterexampleChecker.getCommutativityProof(
+				NestedWord.nestedWord(mCounterexample.getWord()), mIndependenceAutomaton, controlConfigurations);
 		if (proof != null) {
 			mIndependenceProof = proof;
 			mCounterexampleWasRedundant = true;

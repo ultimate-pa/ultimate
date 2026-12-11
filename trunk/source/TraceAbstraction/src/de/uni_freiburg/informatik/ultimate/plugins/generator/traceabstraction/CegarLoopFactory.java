@@ -65,6 +65,7 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstract
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.PetriInitialAbstractionProvider;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.PetriLbeInitialAbstractionProvider;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.petrinetlbe.PetriNetLargeBlockEncoding.IPLBECompositionFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.CegarLoopForPetriNet;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.IndependenceProviderFactory;
@@ -97,6 +98,7 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 	private final TAPreferences mPrefs;
 	private final Supplier<IPLBECompositionFactory<L>> mCreateCompositionFactory;
 	private final ICopyActionFactory<L> mCopyFactory;
+	private final ISymmetricDifferenceActionFactory<L> mSymmetricDifferenceFactory;
 
 	private CegarLoopStatisticsGenerator mCegarLoopBenchmark;
 
@@ -104,7 +106,8 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 
 	public CegarLoopFactory(final IUltimateServiceProvider services, final Class<L> transitionClazz,
 			final TAPreferences taPrefs, final Supplier<IPLBECompositionFactory<L>> createCompositionFactory,
-			final ICopyActionFactory<L> copyFactory) {
+			final ICopyActionFactory<L> copyFactory,
+			final ISymmetricDifferenceActionFactory<L> symmetricDifferenceFactory) {
 		mBaseServices = services;
 		mLogger = mBaseServices.getLoggingService().getLogger(CegarLoopFactory.class);
 
@@ -112,6 +115,7 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 		mPrefs = taPrefs;
 		mCreateCompositionFactory = createCompositionFactory;
 		mCopyFactory = copyFactory;
+		mSymmetricDifferenceFactory = symmetricDifferenceFactory;
 	}
 
 	/**
