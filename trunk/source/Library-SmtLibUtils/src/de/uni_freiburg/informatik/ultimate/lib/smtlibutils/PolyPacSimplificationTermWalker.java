@@ -37,6 +37,8 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceP
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.DescendResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.Repetition;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.TermWalker;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraph;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.NaiveEGraphStack;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
@@ -52,15 +54,21 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.logic.simplification.SimplifyDDA;
 
 /**
- * Simplification that is based on the ideas of {@link SimplifyDDA}. Unlike {@link SimplifyDDA} we do not use an SMT
- * solver but check implications only pairwise implications between polynomials. Like {@link SimplifyDDA} we use the
- * context of subformulas (resp. the polynomials in the context for implications checks). This simplification is less
- * effective that {@link SimplifyDDA} because we cannot detect implications that involve more than two literals. However
- * this simplification is usually much faster than {@link SimplifyDDA}. In some cases it could be more effective than
- * {@link SimplifyDDA} because currently {@link SimplifyDDA} considers quantified subformulas as atoms. <br />
- * TOOO 20210421 Matthias: There is still some room for improving efficiency. Currently we transform very often the same
- * terms to {@link PolynomialRelation}s. We could store the the context as {@link PolynomialRelation}s instead of terms
- * or add a cache from which one can obtain the {@link PolynomialRelation} of a term.
+ * Simplification that is based on the ideas of {@link SimplifyDDA}. Unlike
+ * {@link SimplifyDDA} we do not use an SMT solver but check implications only
+ * pairwise implications between polynomials. Like {@link SimplifyDDA} we use
+ * the context of subformulas (resp. the polynomials in the context for
+ * implications checks). This simplification is less effective that
+ * {@link SimplifyDDA} because we cannot detect implications that involve more
+ * than two literals. However this simplification is usually much faster than
+ * {@link SimplifyDDA}. In some cases it could be more effective than
+ * {@link SimplifyDDA} because currently {@link SimplifyDDA} considers
+ * quantified subformulas as atoms. <br />
+ * TOOO 20210421 Matthias: There is still some room for improving efficiency.
+ * Currently we transform very often the same terms to
+ * {@link PolynomialRelation}s. We could store the the context as
+ * {@link PolynomialRelation}s instead of terms or add a cache from which one
+ * can obtain the {@link PolynomialRelation} of a term.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
@@ -69,18 +77,20 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	private final IUltimateServiceProvider mServices;
 	private final ManagedScript mMgdScript;
 	/**
-	 * Replace terms of the form `x = l ∧ φ(x)` by `x = l ∧ φ(l)` and replace terms of the form `x ≠ l ∨ φ(x)` by `x ≠ l
-	 * ∨ φ(l)`, where l is a literal (of sort Real, Int, or BitVec) and x is a variable in a {@link PolynomialRelation}
-	 * (E.g., a {@link TermVariable}, a constant symbol (0-ary function symbol), a select term `(select a k)`.)
+	 * Replace terms of the form `x = l ∧ φ(x)` by `x = l ∧ φ(l)` and replace terms
+	 * of the form `x ≠ l ∨ φ(x)` by `x ≠ l ∨ φ(l)`, where l is a literal (of sort
+	 * Real, Int, or BitVec) and x is a variable in a {@link PolynomialRelation}
+	 * (E.g., a {@link TermVariable}, a constant symbol (0-ary function symbol), a
+	 * select term `(select a k)`.)
 	 */
-	private static final boolean APPLY_CONSTANT_PROPAGATION = true;
+	private static final boolean APPLY_CONSTANT_PROPAGATION = false;
 
 	/**
-	 * TODO: egraph, equalities, representative, substitution Probably just refer to the documentation of the method
-	 * which implements the propagation. </br />
+	 * TODO: egraph, equalities, representative, substitution Probably just refer to
+	 * the documentation of the method which implements the propagation. </br />
 	 * If you enable equality propagation you should disable constant propagation.
 	 */
-	private static final boolean APPLY_EQUALITY_PROPAGATION = false;
+	private static final boolean APPLY_EQUALITY_PROPAGATION = true;
 
 	/**
 	 * Try to simplify modulo terms.
@@ -93,24 +103,35 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 
 	private static final boolean DEBUG_CHECK_RESULT = false;
 
+	private static boolean USE_EGRAPH_STACK_EQUALITY_PROPAGATION = true;
+
+	private final NaiveEGraphStack mEGraph;
+
 	private PolyPacSimplificationTermWalker(final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mServices = services;
 		mMgdScript = mgdScript;
+		mEGraph = new NaiveEGraphStack(mMgdScript, mServices);
+		mEGraph.pushStackFrame();
 	}
 
 	@Override
 	protected Term constructContextForApplicationTerm(final Term context, final FunctionSymbol symb,
 			final List<Term> allParams, final int selectedParam) {
-
-		return Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb, allParams, selectedParam,
-				CcTransformation.NONE);
+		final Term newContext = Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb,
+				allParams, selectedParam, CcTransformation.NONE);
+		mEGraph.pushStackFrame();
+		mEGraph.addFormula(newContext);
+		return newContext;
 	}
 
 	@Override
 	protected Term constructContextForQuantifiedFormula(final Term context, final int quant,
 			final List<TermVariable> vars) {
-		return Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context, vars,
-				CcTransformation.NONE);
+		final Term newContext = Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context,
+				vars, CcTransformation.NONE);
+		mEGraph.pushStackFrame();
+		mEGraph.addFormula(newContext);
+		return newContext;
 	}
 
 	@Override
@@ -130,6 +151,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 					} else {
 						throw new AssertionError();
 					}
+					mEGraph.popStackFrame();
 					return new TermContextTransformationEngine.FinalResultForAscend(result);
 				} else {
 					return new TermContextTransformationEngine.IntermediateResultForDescend(term);
@@ -140,7 +162,13 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 		}
 		Term result = term;
 		if (APPLY_EQUALITY_PROPAGATION) {
-			result = SimplificationUtils.applyEqualityPropagation(mMgdScript, context, result);
+			if (USE_EGRAPH_STACK_EQUALITY_PROPAGATION) {
+				result = SimplificationUtils.applyEqualityPropagation(mMgdScript, mEGraph, result);
+			} else {
+				final EGraph egraph = new EGraph(mMgdScript, mServices);
+				egraph.addFormula(context);
+				result = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, result);
+			}
 		}
 		if (APPLY_CONSTANT_PROPAGATION) {
 			result = SimplificationUtils.applyConstantPropagation(mMgdScript, context, result);
@@ -153,12 +181,14 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			result = SimplificationUtils.tryArraySimplification(mMgdScript,
 					x -> isValidInContext(mMgdScript.getScript(), context, x), result);
 		}
+		mEGraph.popStackFrame();
 		return new TermContextTransformationEngine.FinalResultForAscend(result);
 	}
 
 	/**
-	 * Check if the conjunction of the terms is valid in the given context. (Resp. check if the context implies each of
-	 * the terms.) This check uses the PolyPoNeUtils and is very fast but incomplete.
+	 * Check if the conjunction of the terms is valid in the given context. (Resp.
+	 * check if the context implies each of the terms.) This check uses the
+	 * PolyPoNeUtils and is very fast but incomplete.
 	 */
 	private static LBool isValidInContext(final Script script, final Term context, final Term... terms) {
 		final Term simplifiedConjunction = PolyPoNeUtils.and(script, context, Arrays.asList(terms));
@@ -172,6 +202,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForApplicationTerm(final Term context, final ApplicationTerm originalApplicationTerm,
 			final Term[] resultParams) {
+		mEGraph.popStackFrame();
 		if (!mServices.getProgressMonitorService().continueProcessing()) {
 			final CondisDepthCode contextCdc = CondisDepthCode.of(context);
 			throw new ToolchainCanceledException(this.getClass(),
@@ -204,10 +235,14 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			final Comparator<Term> siblingOrder = null;
 			final Term tmp = TermContextTransformationEngine
 					.transform(new PolyPacSimplificationTermWalker(services, mgdScript), siblingOrder, context, term);
-			// The PolyPac simplification applies the PolyPoNe simplifications (including normal form for integer
-			// inequalities) only while ascending back to the root node. Hence these simplifications (and normal form
-			// rewritings) are not applied if the input is a single atom, or term was simplified to a single atom. Here
-			// we apply the simplifications for this case. Convention: Single atoms are treated like conjuncts, so e.g.,
+			// The PolyPac simplification applies the PolyPoNe simplifications (including
+			// normal form for integer
+			// inequalities) only while ascending back to the root node. Hence these
+			// simplifications (and normal form
+			// rewritings) are not applied if the input is a single atom, or term was
+			// simplified to a single atom. Here
+			// we apply the simplifications for this case. Convention: Single atoms are
+			// treated like conjuncts, so e.g.,
 			// `0 < x` is converted to `1<=x`.
 			result = PolyPoNeUtils.and(mgdScript.getScript(), context, List.of(tmp));
 		} catch (final ToolchainCanceledException tce) {
@@ -222,6 +257,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForQuantifiedFormula(final Term context,
 			final QuantifiedFormula originalQuantifiedFormula, final Term resultSubformula) {
+		mEGraph.popStackFrame();
 		return SmtUtils.quantifier(mMgdScript.getScript(), originalQuantifiedFormula.getQuantifier(),
 				Arrays.asList(originalQuantifiedFormula.getVariables()), resultSubformula);
 	}
