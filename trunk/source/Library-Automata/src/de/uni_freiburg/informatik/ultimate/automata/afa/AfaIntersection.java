@@ -71,7 +71,7 @@ public class AfaIntersection<L, S1, S2, S> implements IAlternatingFiniteAutomato
 	}
 
 	private static <S, L> boolean acceptsEmptyWord(final IAlternatingFiniteAutomaton<L, S> automaton) {
-		return stream(automaton.getInitialStates()).anyMatch(automaton::isInitial);
+		return stream(automaton.getInitialStates()).anyMatch(automaton::isFinal);
 	}
 
 	@Override
