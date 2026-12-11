@@ -29,6 +29,7 @@
 package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
@@ -42,6 +43,7 @@ import de.uni_freiburg.informatik.ultimate.automata.IRun;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IAfaIntersectionStateFactory;
+import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IntersectionState;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization.INondeterminizationStateFactory;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutomaton;
@@ -49,6 +51,8 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
 import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAFA;
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
+import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa.UnionState;
+import de.uni_freiburg.informatik.ultimate.automata.afa.Nfa2Afa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
@@ -92,12 +96,13 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.TaCheckAndRefinementPreferences;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
-public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
-		extends BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IPredicate>> {
-	private final Set<L> mAlphabet;
-	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
+public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> extends
+		BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, UnionState<IPredicate>>>> {
+	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mProgram;
 	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
+	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
 
+	private final VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
 	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mConCounterexampleChecker;
 
 	private final List<AbstractInterpolantAutomaton<L>> mOnDemandItpAutomata = new LinkedList<>();
@@ -108,42 +113,49 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 
 	private boolean mCounterexampleWasRedundant;
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, NaiveUnionNwa.UnionState<IPredicate>> mIndependenceAutomaton;
-	private VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
+
 	private CommutativityProof<L> mIndependenceProof;
 	private LexicographicReductionAFA<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mReduction;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
-			final IAlternatingFiniteAutomaton<L, IPredicate> initialAbstraction, final IIcfg<IcfgLocation> rootNode,
+			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
 			final CfgSmtToolkit csToolkit, final PredicateFactory predicateFactory, final TAPreferences taPrefs,
 			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services, final Class<L> transitionClazz,
 			final PredicateFactoryRefinement stateFactoryForRefinement, final ICopyActionFactory<L> copyFactory,
 			final IIndependenceRelation<IPredicate, L> independenceRelation) {
-		super(name, initialAbstraction, rootNode, csToolkit, predicateFactory, taPrefs, errorLocs, false, services,
-				transitionClazz, stateFactoryForRefinement);
+		super(name, initializeAbstraction(program), rootNode, csToolkit, predicateFactory, taPrefs, errorLocs, false,
+				services, transitionClazz, stateFactoryForRefinement);
 
-		// TODO setup unconditional / prefix-only commutativity relation
-		// TODO any setup needed for commutativity synthesis
-		// TODO: construct mIndependenceAlphabet
-		mAlphabet = initialAbstraction.getAlphabet();
-		mIndependenceAutomaton = null;
-		mCounterexampleWasRedundant = false;
-		mOrderAutomaton = createOrderAutomaton(rootNode);
+		mProgram = program;
 		mIndependenceRelation = new ConditionTransformingIndependenceRelation<>(independenceRelation,
 				NaiveUnionNwa.UnionState<IPredicate>::state);
+		mOrderAutomaton = createOrderAutomaton(rootNode);
+
+		mIndependenceAlphabet = IndependenceLetter.constructAlphabet(program.getAlphabet());
 		mConCounterexampleChecker = setupCommutativityConditionSynthesis(copyFactory, transitionClazz);
+
+		mIndependenceAutomaton = null;
+		mCounterexampleWasRedundant = false;
+	}
+
+	private static <L> IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, UnionState<IPredicate>>>
+			initializeAbstraction(final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program) {
+		return new AfaIntersection<>(new Nfa2Afa<>(program),
+				new Nfa2Afa<>(new NaiveUnionNwa<>(Collections.emptyList())),
+				new IAfaIntersectionStateFactory.Default<>());
 	}
 
 	private IPreferenceOrderAutomaton<L, LockstepState> createOrderAutomaton(final IIcfg<IcfgLocation> rootNode) {
 		// TODO: Do we fix a specific order here (e.g. LockstepPreferenceOrderAutomaton) or leave it as a parameter?
 		return new LockstepPreferenceOrderAutomaton<>(List.copyOf(rootNode.getProcedureEntryNodes().keySet()),
-				new VpAlphabet<>(mAlphabet));
+				mProgram.getVpAlphabet());
 	}
 
 	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState>
 			setupCommutativityConditionSynthesis(final ICopyActionFactory<L> copyFactory,
 					final Class<L> transitionClazz) {
 
-		Function<Counterexample<L>, IRefinementStrategy<L>> createStrategy;
+		final Function<Counterexample<L>, IRefinementStrategy<L>> createStrategy;
 		{
 			final boolean computeCounterexampleExecution = false;
 			final TaCheckAndRefinementPreferences<L> taCheckAndRefinementPrefs =
@@ -162,8 +174,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 				copyFactory, createStrategy, mIndependenceRelation);
 
 		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
-				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger,
-						new VpAlphabet<>(mAbstraction.getAlphabet()), word, mStateFactoryForRefinement);
+				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mProgram.getVpAlphabet(), word,
+						mStateFactoryForRefinement);
 
 		return new AfaConditionalCommutativityCounterexampleChecker<>(mServices, conComChecker, mOrderAutomaton,
 				createAutomatonBuilder, mIndependenceRelation);
@@ -184,8 +196,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		try {
 			// construct reduction automaton
 			// TODO perhaps this should be moved: only re-construct it when mIndependenceAutomaton changes
-			mReduction = new LexicographicReductionAFA<>(mAlphabet, mIndependenceAutomaton, mOrderAutomaton,
-					mIndependenceRelation);
+			mReduction = new LexicographicReductionAFA<>(mProgram.getAlphabet(), mIndependenceAutomaton,
+					mOrderAutomaton, mIndependenceRelation);
 
 			// intersect the current abstraction (initial abstraction minus interpolant automata) and the reduction AFA
 			final var intersection =
@@ -241,11 +253,13 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>>
 		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
 				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
 		mInfeasibilityAutomata.add(ia);
+		mAbstraction = new AfaIntersection<>(new Nfa2Afa<>(mProgram),
+				new Nfa2Afa<>(new NaiveUnionNwa<>(mInfeasibilityAutomata)),
+				new IAfaIntersectionStateFactory.Default<>());
 
-		// TODO update the union of (complemented) feasibility interpolant automata
-		// TODO (re-) create the intersection of program automaton and union of complemented interpolant automata
-
-		throw new UnsupportedOperationException("not yet implemented");
+		// infeasible trace is not accepted by the new abstraction
+		// TODO actually check this (at least if asserts are enabled)
+		return true;
 	}
 
 	@Override
