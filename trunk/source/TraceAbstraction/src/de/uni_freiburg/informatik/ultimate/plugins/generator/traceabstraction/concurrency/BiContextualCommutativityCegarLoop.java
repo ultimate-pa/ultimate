@@ -41,6 +41,9 @@ import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
 import de.uni_freiburg.informatik.ultimate.automata.IRun;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
+import de.uni_freiburg.informatik.ultimate.automata.afa.AfaComplementation;
+import de.uni_freiburg.informatik.ultimate.automata.afa.AfaComplementation.ComplementState;
+import de.uni_freiburg.informatik.ultimate.automata.afa.AfaComplementation.IAfaComplementationStateFactory;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IAfaIntersectionStateFactory;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IntersectionState;
@@ -97,7 +100,7 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> extends
-		BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, UnionState<IPredicate>>>> {
+		BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, ComplementState<UnionState<IPredicate>>>>> {
 	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mProgram;
 	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
 	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
@@ -123,8 +126,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services, final Class<L> transitionClazz,
 			final PredicateFactoryRefinement stateFactoryForRefinement, final ICopyActionFactory<L> copyFactory,
 			final IIndependenceRelation<IPredicate, L> independenceRelation) {
-		super(name, initializeAbstraction(program), rootNode, csToolkit, predicateFactory, taPrefs, errorLocs, false,
-				services, transitionClazz, stateFactoryForRefinement);
+		super(name, buildAbstraction(program, Collections.emptyList()), rootNode, csToolkit, predicateFactory, taPrefs,
+				errorLocs, false, services, transitionClazz, stateFactoryForRefinement);
 
 		mProgram = program;
 		mIndependenceRelation = new ConditionTransformingIndependenceRelation<>(independenceRelation,
@@ -138,11 +141,13 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		mCounterexampleWasRedundant = false;
 	}
 
-	private static <L> IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, UnionState<IPredicate>>>
-			initializeAbstraction(final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program) {
-		return new AfaIntersection<>(new Nfa2Afa<>(program),
-				new Nfa2Afa<>(new NaiveUnionNwa<>(Collections.emptyList())),
-				new IAfaIntersectionStateFactory.Default<>());
+	private static <L>
+			IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, ComplementState<UnionState<IPredicate>>>>
+			buildAbstraction(final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program,
+					final List<INwaOutgoingLetterAndTransitionProvider<L, IPredicate>> infeasibilityAutomata) {
+		final var unionAfa = new Nfa2Afa<>(new NaiveUnionNwa<>(infeasibilityAutomata));
+		final var complAfa = new AfaComplementation<>(unionAfa, new IAfaComplementationStateFactory.Default<>());
+		return new AfaIntersection<>(new Nfa2Afa<>(program), complAfa, new IAfaIntersectionStateFactory.Default<>());
 	}
 
 	private IPreferenceOrderAutomaton<L, LockstepState> createOrderAutomaton(final IIcfg<IcfgLocation> rootNode) {
@@ -253,9 +258,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> ia = enhanceInterpolantAutomaton(
 				mPref.interpolantAutomatonEnhancement(), predicateUnifier, htc, mInterpolAutomaton);
 		mInfeasibilityAutomata.add(ia);
-		mAbstraction = new AfaIntersection<>(new Nfa2Afa<>(mProgram),
-				new Nfa2Afa<>(new NaiveUnionNwa<>(mInfeasibilityAutomata)),
-				new IAfaIntersectionStateFactory.Default<>());
+		mAbstraction = buildAbstraction(mProgram, mInfeasibilityAutomata);
 
 		// infeasible trace is not accepted by the new abstraction
 		// TODO actually check this (at least if asserts are enabled)
