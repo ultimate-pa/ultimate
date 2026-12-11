@@ -31,6 +31,7 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.c
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
@@ -53,6 +54,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutoma
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
 import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAFA;
+import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAFA.ReductionState;
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa.UnionState;
 import de.uni_freiburg.informatik.ultimate.automata.afa.Nfa2Afa;
@@ -190,14 +192,62 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 
 	@Override
 	protected List<?> getControlConfigurationsFromCounterexample(final IRun<L, ?> run) {
-		// TODO pick program automaton states from each conjunction state in the run
-		// TODO what else? sleep states? or only their letters? or even all reduction AFA states? ...
+
+		final List<Set<Pair<IPredicate, Set<L>>>> result = new ArrayList<>();
+
 		for (final var state : run.getStateSequence()) {
-			// TODO: Programmzustand extrahieren und zusammen mit sleepLetters speichern
+			final Set<IPredicate> programStates = new HashSet<>();
+			final Set<L> sleepLetters = new HashSet<>();
 
+			final Set<?> set = (Set<?>) state;
+			boolean isInitial = false;
+
+			// iterate over all states and collect the program states and sleep letters (or identify the inital config)
+			for (final var intersectionState : set) {
+				switch (intersectionState) {
+				case IntersectionState.Initial(): {
+					isInitial = true;
+					break;
+				}
+				case IntersectionState.Left(final var abstractionState): {
+					if (abstractionState instanceof IntersectionState.Left(final var programState)) {
+						programStates.add((IPredicate) programState);
+					}
+					break;
+				}
+				case IntersectionState.Right(final var reductionState): {
+					if (reductionState instanceof ReductionState.Sleep(final var independenceState, final var sleepLetter)) {
+						sleepLetters.add((L) sleepLetter);
+					}
+					break;
+				}
+				default:
+					throw new IllegalArgumentException("Unexpected value: " + intersectionState);
+				}
+			}
+
+			// construct the initial config
+			if (isInitial) {
+				final Set<Pair<IPredicate, Set<L>>> initialConfig = new HashSet<>();
+				for (final IPredicate initialState : mProgram.getInitialStates()) {
+					initialConfig.add(new Pair<>(initialState, Set.of()));
+				}
+				result.add(initialConfig);
+				continue;
+			}
+
+			// TODO: There should be exactly one program state (except for the initial config), right?
+			if (programStates.size() != 1) {
+				throw new IllegalStateException(
+						"Expected exactly one program state, but found " + programStates.size());
+			}
+
+			// construct config
+			final IPredicate programState = programStates.iterator().next();
+			result.add(Set.of(new Pair<>(programState, sleepLetters)));
 		}
-		throw new UnsupportedOperationException("not yet implemented");
 
+		return result;
 	}
 
 	@Override

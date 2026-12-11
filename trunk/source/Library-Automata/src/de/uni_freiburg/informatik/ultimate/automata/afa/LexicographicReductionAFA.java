@@ -283,7 +283,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 
 	// Note: The records below override hashCode such that different types of states with similar contents -- e.g. the
 	// states Sleep(q, a) and Wait(q, a) -- have (likely) different hash codes.
-	sealed interface ReductionState<L, S1, S2> {
+	public sealed interface ReductionState<L, S1, S2> {
 		record Initial<L, S1, S2>() implements ReductionState<L, S1, S2> {
 			@Override
 			public final int hashCode() {
