@@ -144,5 +144,36 @@ public class AfaComplementation<L, S, C> implements IAlternatingFiniteAutomaton<
 		C makeComplementationState(S state);
 
 		S getOriginal(C state);
+
+		class Default<S> implements IAfaComplementationStateFactory<S, ComplementState<S>> {
+			@Override
+			public ComplementState<S> makeInitial() {
+				return new ComplementState.Initial<>();
+			}
+
+			@Override
+			public ComplementState<S> makeComplementationState(final S state) {
+				return new ComplementState.Wrapped<>(state);
+			}
+
+			@Override
+			public S getOriginal(final ComplementState<S> state) {
+				return switch (state) {
+				case ComplementState.Initial() -> throw new IllegalArgumentException("no original state for initial");
+				case ComplementState.Wrapped(final S underlying) -> underlying;
+				};
+			}
+
+		}
+	}
+
+	public sealed interface ComplementState<S> {
+		public record Initial<S>() implements ComplementState<S> {
+			// simple record
+		}
+
+		public record Wrapped<S>(S state) implements ComplementState<S> {
+			// simple record
+		}
 	}
 }
