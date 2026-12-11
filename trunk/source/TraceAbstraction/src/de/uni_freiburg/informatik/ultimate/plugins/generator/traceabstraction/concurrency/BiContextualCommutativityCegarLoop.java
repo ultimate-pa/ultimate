@@ -377,6 +377,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		for (final AbstractInterpolantAutomaton<L> ia : mOnDemandItpAutomata) {
 			mCegarLoopBenchmark.reportInterpolantAutomatonStates(ia.size());
 		}
+		super.finish();
 	}
 
 	@Override
