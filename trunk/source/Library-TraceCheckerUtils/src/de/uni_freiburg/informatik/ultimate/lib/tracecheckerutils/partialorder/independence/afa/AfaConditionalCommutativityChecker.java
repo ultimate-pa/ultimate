@@ -30,7 +30,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.Set;
+import java.util.function.BiFunction;
 
 import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
@@ -49,6 +50,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.I
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.Counterexample;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 
 public class AfaConditionalCommutativityChecker<L extends IAction> {
 
@@ -58,11 +60,13 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 	private final TransFormulaSymmetricDifference<L> mDifference;
 	private final ISymmetricDifferenceActionFactory<L> mFactory;
 	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
-	private final Function<Counterexample<L>, IRefinementStrategy<L>> mBuildStrategy;
+	private final BiFunction<Counterexample<L>, Set<L>, IRefinementStrategy<L>> mBuildStrategy;
+	private final Set<L> mProgramAlphabet;
 
 	public AfaConditionalCommutativityChecker(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final ISymmetricDifferenceActionFactory<L> factory,
-			final Function<Counterexample<L>, IRefinementStrategy<L>> buildStrategy,
+			final BiFunction<Counterexample<L>, Set<L>, IRefinementStrategy<L>> buildStrategy,
+			final Set<L> programAlphabet,
 			final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> independenceRelation) {
 		mServices = services;
 		mManagedScript = mgdScript;
@@ -70,6 +74,7 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		mDifference = new TransFormulaSymmetricDifference<>(mServices, mManagedScript);
 		mFactory = factory;
 		mBuildStrategy = buildStrategy;
+		mProgramAlphabet = programAlphabet;
 		if (independenceRelation.isConditional()) {
 			throw new IllegalArgumentException("Expected an unconditional independence relation");
 		}
@@ -120,9 +125,10 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		modifiedControlConfigurations.remove(index + 1);
 
 		final Counterexample<L> ctex = new Counterexample<>(modifiedTrace, modifiedControlConfigurations);
+		final var alphabet = DataStructureUtils.union(mProgramAlphabet, Set.of(differenceLetter));
 
 		// Do the trace check
-		final IRefinementStrategy<L> strategy = mBuildStrategy.apply(ctex);
+		final IRefinementStrategy<L> strategy = mBuildStrategy.apply(ctex, alphabet);
 		final var afe = new AutomatonFreeRefinementEngine<>(mServices, mLogger, strategy);
 		final var result = afe.getResult();
 

@@ -35,11 +35,12 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
+import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.IRun;
 import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaComplementation;
@@ -62,6 +63,7 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLette
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomatonCache;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.ConstantDfsOrder;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.DepthFirstTraversal;
@@ -170,7 +172,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			setupCommutativityConditionSynthesis(final ISymmetricDifferenceActionFactory<L> factory,
 					final Class<L> transitionClazz) {
 
-		final Function<Counterexample<L>, IRefinementStrategy<L>> createStrategy;
+		final BiFunction<Counterexample<L>, Set<L>, IRefinementStrategy<L>> createStrategy;
 		{
 			final boolean computeCounterexampleExecution = false;
 			final TaCheckAndRefinementPreferences<L> taCheckAndRefinementPrefs =
@@ -180,20 +182,28 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			final var commutativityStrategyFactory = new StrategyFactory<>(mLogger, mPref, taCheckAndRefinementPrefs,
 					mIcfg, mPredicateFactory, mPredicateFactoryInterpolantAutomata, transitionClazz);
 
-			createStrategy = counterexample -> commutativityStrategyFactory.constructStrategy(mServices, counterexample,
-					mAbstraction, new SubtaskIterationIdentifier(mTaskIdentifier, getIteration()),
-					mStateFactoryForRefinement, getPreconditionProvider(), getPostconditionProvider());
+			createStrategy = (counterexample, alphabet) -> commutativityStrategyFactory.constructStrategy(mServices,
+					counterexample, createDummyAbstraction(alphabet),
+					new SubtaskIterationIdentifier(mTaskIdentifier, getIteration()), mStateFactoryForRefinement,
+					getPreconditionProvider(), getPostconditionProvider());
 		}
 
 		final var conComChecker = new AfaConditionalCommutativityChecker<>(mServices, mCsToolkit.getManagedScript(),
-				factory, createStrategy, mIndependenceRelation);
+				factory, createStrategy, mProgram.getAlphabet(), mIndependenceRelation);
 
-		final Function<Word<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
-				word -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, mProgram.getVpAlphabet(), word,
+		final BiFunction<Word<L>, VpAlphabet<L>, IIpAbStrategyModule<L>> createAutomatonBuilder =
+				(word, alphabet) -> new IpAbStrategyModuleStraightlineAll<>(mServices, mLogger, alphabet, word,
 						mStateFactoryForRefinement);
 
 		return new AfaConditionalCommutativityCounterexampleChecker<>(mServices, conComChecker, mOrderAutomaton,
-				createAutomatonBuilder, mIndependenceRelation);
+				createAutomatonBuilder, mIndependenceRelation, mProgram.getAlphabet());
+	}
+
+	private <L> IAutomaton<L, ?> createDummyAbstraction(final Set<L> alphabet) {
+		// TODO This is a horrible hack to smuggle the proper alphabet into the strategy factory.
+		// See if this can't be done in a nicer way - e.g. giving the alphabet directly (and optionally the abstraction)
+		return new NestedWordAutomatonCache<>(new AutomataLibraryServices(mServices), new VpAlphabet<>(alphabet),
+				mStateFactoryForRefinement);
 	}
 
 	@Override

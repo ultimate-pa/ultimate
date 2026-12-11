@@ -31,7 +31,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import java.util.function.Function;
+import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
@@ -44,6 +45,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.Wrapp
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.operations.Accepts;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingInternalTransition;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
@@ -67,21 +69,23 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtil
 public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction, S1, S2> {
 	private final ILogger mLogger;
 	private final AfaConditionalCommutativityChecker<L> mChecker;
-	private final Function<Word<L>, IIpAbStrategyModule<L>> mAutomatonBuilderFactory;
+	private final BiFunction<Word<L>, VpAlphabet<L>, IIpAbStrategyModule<L>> mAutomatonBuilderFactory;
 	private final IPreferenceOrderAutomaton<L, S2> mOrderAutomaton;
 	private final IIndependenceRelation<S1, L> mIndependenceRelation;
 	private final AutomataLibraryServices mAutomataServices;
+	private final Set<L> mProgramAlphabet;
 
 	public AfaConditionalCommutativityCounterexampleChecker(final IUltimateServiceProvider services,
 			final AfaConditionalCommutativityChecker<L> checker, final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
-			final Function<Word<L>, IIpAbStrategyModule<L>> automatonBuilderFactory,
-			final IIndependenceRelation<S1, L> independenceRelation) {
+			final BiFunction<Word<L>, VpAlphabet<L>, IIpAbStrategyModule<L>> automatonBuilderFactory,
+			final IIndependenceRelation<S1, L> independenceRelation, final Set<L> programAlphabet) {
 		mLogger = services.getLoggingService().getLogger(AfaConditionalCommutativityCounterexampleChecker.class);
 		mChecker = checker;
 		mOrderAutomaton = orderAutomaton;
 		mAutomatonBuilderFactory = automatonBuilderFactory;
 		mIndependenceRelation = independenceRelation;
 		mAutomataServices = new AutomataLibraryServices(services);
+		mProgramAlphabet = programAlphabet;
 	}
 
 	// TODO: what exactly do we have as an input here? A run? What kind of run? Do we need to implement a BddRun?
@@ -128,8 +132,8 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 					case SUCCESS:
 						mLogger.info("Successfully proved commutativity.Constructing proof automaton...");
 						// TODO: Maybe it's actually better to return an independence automaton
-						final var refinementResult =
-								buildAutomaton(checkResult.getTrace(), checkResult.getRefinementResult());
+						final var refinementResult = buildAutomaton(checkResult.getTrace(),
+								checkResult.getRefinementResult(), checkResult.getDifferenceLetter());
 
 						return new CommutativityProof<>(refinementResult, new IndependentPair<>(a, b),
 								checkResult.getDifferenceLetter());
@@ -224,7 +228,8 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	}
 
 	private IRefinementEngineResult<L, NestedWordAutomaton<L, IPredicate>> buildAutomaton(final Word<L> trace,
-			final IRefinementEngineResult<L, Collection<QualifiedTracePredicates>> refinementResult) {
+			final IRefinementEngineResult<L, Collection<QualifiedTracePredicates>> refinementResult,
+			final L differenceLetter) {
 		// The code below is copied from ConditionalCommutativityCounterexampleChecker to keep everything together for
 		// now. We should definitely think about refactoring at some point.
 		final var perfectIps = refinementResult.getInfeasibilityProof().stream()
@@ -232,7 +237,8 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 		final var imperfectIps = refinementResult.getInfeasibilityProof().stream().filter(qtp -> !qtp.isPerfect())
 				.collect(Collectors.toList());
 
-		final var automatonBuilder = mAutomatonBuilderFactory.apply(trace);
+		final var alphabet = new VpAlphabet<>(DataStructureUtils.union(mProgramAlphabet, Set.of(differenceLetter)));
+		final var automatonBuilder = mAutomatonBuilderFactory.apply(trace, alphabet);
 		try {
 			final var automatonResult = automatonBuilder.buildInterpolantAutomaton(perfectIps, imperfectIps);
 			return new BasicRefinementEngineResult<>(LBool.UNSAT, automatonResult.getAutomaton(), null, false,
