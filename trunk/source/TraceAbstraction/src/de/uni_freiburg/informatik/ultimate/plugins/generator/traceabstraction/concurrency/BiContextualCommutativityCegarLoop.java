@@ -105,11 +105,11 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> extends
 		BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, ComplementState<UnionState<IPredicate>>>>> {
 	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mProgram;
-	private final IIndependenceRelation<NaiveUnionNwa.UnionState<IPredicate>, L> mIndependenceRelation;
+	private final IIndependenceRelation<UnionState<IPredicate>, L> mIndependenceRelation;
 	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
 
 	private final VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
-	private final AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mConCounterexampleChecker;
+	private final AfaConditionalCommutativityCounterexampleChecker<L, UnionState<IPredicate>, LockstepState> mConCounterexampleChecker;
 
 	private final List<AbstractInterpolantAutomaton<L>> mOnDemandItpAutomata = new LinkedList<>();
 	private final List<INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate>> mIndependenceAutomata =
@@ -118,26 +118,32 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			new ArrayList<>();
 
 	private boolean mCounterexampleWasRedundant;
-	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, NaiveUnionNwa.UnionState<IPredicate>> mIndependenceAutomaton;
+	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, UnionState<IPredicate>> mIndependenceAutomaton;
 
 	private CommutativityProof<L> mIndependenceProof;
-	private LexicographicReductionAFA<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState> mReduction;
+	private LexicographicReductionAFA<L, UnionState<IPredicate>, LockstepState> mReduction;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
 			final CfgSmtToolkit csToolkit, final PredicateFactory predicateFactory, final TAPreferences taPrefs,
-			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services, final Class<L> transitionClazz,
+			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services,
+			final List<IRefinableIndependenceProvider<L>> independenceProviders, final Class<L> transitionClazz,
 			final PredicateFactoryRefinement stateFactoryForRefinement,
-			final ISymmetricDifferenceActionFactory<L> factory,
-			final IIndependenceRelation<IPredicate, L> independenceRelation) {
+			final ISymmetricDifferenceActionFactory<L> factory) {
 		super(name, buildAbstraction(program, Collections.emptyList()), rootNode, csToolkit, predicateFactory, taPrefs,
 				errorLocs, false, services, transitionClazz, stateFactoryForRefinement);
-
 		mProgram = program;
-		mIndependenceRelation = new ConditionTransformingIndependenceRelation<>(independenceRelation,
-				NaiveUnionNwa.UnionState<IPredicate>::state);
-		mOrderAutomaton = createOrderAutomaton(rootNode);
 
+		if (independenceProviders.size() != 1) {
+			throw new UnsupportedOperationException(
+					"Multiple independence relations are not supported with this CEGAR loop");
+		}
+		independenceProviders.get(0).initialize();
+		final var independenceRelation = independenceProviders.get(0).retrieveIndependence();
+		mIndependenceRelation =
+				new ConditionTransformingIndependenceRelation<>(independenceRelation, UnionState<IPredicate>::state);
+
+		mOrderAutomaton = createOrderAutomaton(rootNode);
 		mIndependenceAlphabet = IndependenceLetter.constructAlphabet(program.getAlphabet());
 		mConCounterexampleChecker = setupCommutativityConditionSynthesis(factory, transitionClazz);
 
@@ -160,7 +166,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 				mProgram.getVpAlphabet());
 	}
 
-	private AfaConditionalCommutativityCounterexampleChecker<L, NaiveUnionNwa.UnionState<IPredicate>, LockstepState>
+	private AfaConditionalCommutativityCounterexampleChecker<L, UnionState<IPredicate>, LockstepState>
 			setupCommutativityConditionSynthesis(final ISymmetricDifferenceActionFactory<L> factory,
 					final Class<L> transitionClazz) {
 

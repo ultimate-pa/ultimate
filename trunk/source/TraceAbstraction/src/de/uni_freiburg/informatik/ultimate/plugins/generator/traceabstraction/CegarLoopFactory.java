@@ -67,6 +67,7 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstract
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.petrinetlbe.PetriNetLargeBlockEncoding.IPLBECompositionFactory;
+import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.BiContextualCommutativityCegarLoop;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.CegarLoopForPetriNet;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.IndependenceProviderFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency.PartialOrderCegarLoop;
@@ -180,6 +181,7 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 						mIndependenceProviderFactory.createProviders(root, predicateFactory), mTransitionClazz,
 						stateFactoryForRefinement, mCopyFactory);
 				return new Pair<>(poCegar, null);
+
 			case PETRI_NET:
 				requireNoReuse("Petri net-based analysis");
 				requireNoWitnesses(witnessTransformer, "Petri net-based analysis");
@@ -187,7 +189,23 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 						createPetriAbstraction(services, predicateFactory, true, root, errorLocs), root, csToolkit,
 						predicateFactory, mPrefs, errorLocs, services, mTransitionClazz, stateFactoryForRefinement);
 				return new Pair<>(pnCegar, null);
-			default:
+
+			case PARTIAL_ORDER_AFA:
+				requireNoReuse("POR-based analysis");
+				requireNoWitnesses(witnessTransformer, "POR-based analysis");
+				if (mIndependenceProviderFactory == null) {
+					mIndependenceProviderFactory =
+							new IndependenceProviderFactory<>(mBaseServices, mPrefs, mCopyFactory);
+				}
+				final var bccCegar = new BiContextualCommutativityCegarLoop<>(name,
+						createPartialOrderAbstraction(services, predicateFactory, stateFactoryForRefinement, root,
+								errorLocs),
+						root, csToolkit, predicateFactory, mPrefs, errorLocs, services,
+						mIndependenceProviderFactory.createProviders(root, predicateFactory), mTransitionClazz,
+						stateFactoryForRefinement, mSymmetricDifferenceFactory);
+				return new Pair<>(bccCegar, null);
+
+			case FINITE_AUTOMATA:
 				// do nothing, and fall through to the code below
 			}
 		}
