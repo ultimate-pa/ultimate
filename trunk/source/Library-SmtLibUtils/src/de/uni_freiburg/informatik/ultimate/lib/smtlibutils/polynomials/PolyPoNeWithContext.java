@@ -30,11 +30,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Junction;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict.Kind;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
@@ -43,18 +40,20 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  * The context is collected in a separate {@link PolyPoNe}. Every new relation is first checked against it: a relation
  * the context already implies is not added, a relation that contradicts the context makes the result inconsistent.
  * <p>
- * Bitvector inequalities ({@link IBitvectorInequalityRelation}) are checked against the context read-only, see
- * {@link PolyPoNe#checkBvInequalityRel}, because they have no single polynomial term. For the same reason they are
- * never fused with relations of the context. See the class documentation of {@link PolyPoNe} for how bitvector
- * inequalities are compared.
+ * The context is only read: {@link PolyPoNe#checkPolyRel} is called in a read-only {@link CheckMode}. Instead of the
+ * new relation, we may add a different relation that is equivalent to it under the context. This is either the fusion
+ * with a relation of the context ({@link Kind#FUSIBLE}, e.g. {@code x >= 42} with context {@code x <= 42} becomes
+ * {@code x = 42}) or a fission ({@link Kind#FISSIONABLE}, e.g. {@code x > 42} with context {@code x >= 42} becomes
+ * {@code x != 42}). The result of a fusion is checked against the context again, because it may allow further fusions,
+ * but without fission, which could undo the fusion.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
 public class PolyPoNeWithContext extends PolyPoNe {
 	final PolyPoNe mContext;
 
-	PolyPoNeWithContext(final Script script, final Junction junction, final PolyPoNe context) {
-		super(script, junction);
+	PolyPoNeWithContext(final Script script, final PolyPoNe context) {
+		super(script);
 		if (context.isInconsistent()) {
 			throw new AssertionError("must not add inconsistent context");
 		}
@@ -69,7 +68,11 @@ public class PolyPoNeWithContext extends PolyPoNe {
 	}
 
 	private Term and(final Collection<Term> contextConjuncts, final List<Term> params) {
-		addContext(contextConjuncts);
+		mContext.add(contextConjuncts, false);
+		if (mContext.isInconsistent()) {
+			// The context is false, hence every result is correct.
+			return mScript.term("false");
+		}
 		return super.and(params);
 	}
 
@@ -82,110 +85,43 @@ public class PolyPoNeWithContext extends PolyPoNe {
 	}
 
 	private Term or(final Collection<Term> contextConjuncts, final List<Term> params) {
-		addContext(contextConjuncts);
+		mContext.add(contextConjuncts, false);
+		if (mContext.isInconsistent()) {
+			// The context is false, hence every result is correct.
+			return mScript.term("true");
+		}
 		return super.or(params);
 	}
 
-	/**
-	 * Same two attempts as in {@link PolyPoNe#add}: the shared factory first, then {@link IBitvectorInequalityRelation}
-	 * (which the shared factory does not build). Returns {@code null} if {@code param} is no polynomial relation.
-	 */
-	private IPolynomialRelation relationOf(final Term param) {
-		final IPolynomialRelation numericRel =
-				IPolynomialRelation.of(mScript, param, TransformInequality.STRICT2NONSTRICT);
-		return numericRel != null ? numericRel : IBitvectorInequalityRelation.of(mScript, param);
-	}
-
-	private boolean addContext(final Collection<Term> contextParams) {
-		for (final Term param : contextParams) {
-			final IPolynomialRelation polyRel = relationOf(param);
-			if (polyRel != null) {
-				final boolean isInconsistent = mContext.addPolyRel(mScript, polyRel, true);
-				if (isInconsistent) {
-					return true;
-				}
-			} else {
-				final boolean isInconsistent = mContext.addNonPolynomial(param);
-				if (isInconsistent) {
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
 	@Override
-	public final boolean addPolyRel(final Script script, final IPolynomialRelation polyRel,
-			final boolean removeExpliedPolyRels) {
+	public final boolean addPolyRel(final IPolynomialRelation polyRel) {
 		if (isInconsistent()) {
 			throw new AssertionError("must not add if already inconsistent");
 		}
 
-		final boolean isBv = polyRel instanceof IBitvectorInequalityRelation;
-		final Check check = isBv ? mContext.checkBvInequalityRel((IBitvectorInequalityRelation) polyRel)
-				: mContext.checkPolyRel(script, polyRel, false);
-		if (check == Check.MAYBE_USEFUL) {
-			// fusion with context needs getPolynomialTerm()
-			final IPolynomialRelation polyToAdd = isBv ? polyRel : tryToFuseWithContext(polyRel);
-			return super.addPolyRel(script, polyToAdd, removeExpliedPolyRels);
-		} else if (check == Check.REDUNDANT) {
-			return false;
-		} else if (check == Check.INCONSISTENT) {
-			return true;
-		} else {
-			throw new AssertionError("unknown value " + check);
+		IPolynomialRelation current = polyRel;
+		ParamVerdict verdict = mContext.checkPolyRel(current, CheckMode.READ_ONLY_WITH_FISSION);
+		// Repeat as long as the current relation can be fused with a relation of the context. Without fission, because
+		// the fused relation implies its partner and fission with that partner would undo the fusion (x = 42 with
+		// context x <= 42 would become x >= 42 again). This terminates: each fused relation implies its partner, hence
+		// every relation of the context is used for at most one fusion.
+		while (verdict.kind() == Kind.FUSIBLE) {
+			current = verdict.replacement();
+			verdict = mContext.checkPolyRel(current, CheckMode.READ_ONLY);
 		}
-	}
-
-	/**
-	 * If we can fuse this {@link IPolynomialRelation} with a {@link IPolynomialRelation} from the context we return the
-	 * result of the fusion. Otherwise, we return the input.
-	 */
-	public IPolynomialRelation tryToFuseWithContext(final IPolynomialRelation polyRel) {
-		if (!polyRel.getRelationSymbol().isConvexInequality()) {
-			// we can only fuse inequalities
-			return polyRel;
-		}
-		final IPolynomialRelation originalNonstrictInput;
-		// For disjunctions, we work with negated polynomial relations,
-		// hence we have to negate again to get the original input.
-		if (mJunction == Junction.OR) {
-			// Important: Integer relations in context are non-strict, we have to make this
-			// also non-strict for checking fusibility.
-			originalNonstrictInput = polyRel.negate().tryToConvertToEquivalentNonStrictRelation();
-		} else {
-			assert !polyRel.getRelationSymbol().isStrictRelation()
-					|| !SmtSortUtils.isIntSort(polyRel.getPolynomialTerm().getSort())
-					: "Inequalities in conjunctions are non-strict";
-			originalNonstrictInput = polyRel;
-		}
-		// Since context is a conjunction we always have to use Junction.AND
-		final IPolynomialRelation fusionPartner =
-				mContext.isFusibleWithExistingRelations(mScript, Junction.AND, originalNonstrictInput);
-		final IPolynomialRelation result;
-		if (fusionPartner == null) {
-			// no fusion possible
-			result = polyRel;
-		} else {
-			final IPolynomialRelation fused;
-			if (mJunction == Junction.OR) {
-				// For disjunctions we work with negated relations, hence we store
-				// RelationSymbol.DISTINCT although the final result will contain
-				// RelationSymbol.EQ
-				fused = IPolynomialRelation.of(originalNonstrictInput.getPolynomialTerm(), RelationSymbol.DISTINCT);
-			} else {
-				assert mJunction == Junction.AND;
-				fused = IPolynomialRelation.of(originalNonstrictInput.getPolynomialTerm(), RelationSymbol.EQ);
-			}
-			result = fused;
-		}
-		return result;
+		return switch (verdict.kind()) {
+		case MAYBE_USEFUL -> super.addPolyRel(current);
+		case FISSIONABLE -> super.addPolyRel(verdict.replacement());
+		case REDUNDANT -> false;
+		case INCONSISTENT -> true;
+		case FUSIBLE -> throw new AssertionError("the loop above ends only if the relation is not fusible");
+		};
 	}
 
 	@Override
-	protected Check checkNegative(final Term term) {
-		final Check contextCheck = mContext.checkNegative(term);
-		if (contextCheck != Check.MAYBE_USEFUL) {
+	protected ParamVerdict checkNegative(final Term term) {
+		final ParamVerdict contextCheck = mContext.checkNegative(term);
+		if (contextCheck.kind() != Kind.MAYBE_USEFUL) {
 			return contextCheck;
 		} else {
 			return super.checkNegative(term);
@@ -193,9 +129,9 @@ public class PolyPoNeWithContext extends PolyPoNe {
 	}
 
 	@Override
-	protected Check checkPositive(final Term term) {
-		final Check contextCheck = mContext.checkPositive(term);
-		if (contextCheck != Check.MAYBE_USEFUL) {
+	protected ParamVerdict checkPositive(final Term term) {
+		final ParamVerdict contextCheck = mContext.checkPositive(term);
+		if (contextCheck.kind() != Kind.MAYBE_USEFUL) {
 			return contextCheck;
 		} else {
 			return super.checkPositive(term);
