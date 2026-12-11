@@ -166,8 +166,8 @@ public final class PolynomialRelationUtils {
 	 * {@link IPolynomialRelation#constructAlternativeRepresentation()}) is tried as well. Since the alternative
 	 * representation is equivalent to {@code rhs}, its result applies to {@code rhs} unchanged.
 	 *
-	 * @return the relationship of {@code lhs} to {@code rhs}, {@link PolyRelComparisonResult#UNKNOWN} if no
-	 *         relationship was detected. An unknown result does not mean that there is no relationship.
+	 * @return the relationship of {@code lhs} to {@code rhs}, {@link EntailmentStatus#UNKNOWN} if no relationship was
+	 *         detected. An unknown result does not mean that there is no relationship.
 	 */
 	public static PolyRelComparisonResult compare(final IPolynomialRelation lhs, final IPolynomialRelation rhs) {
 		if (!lhs.getSort().equals(rhs.getSort())) {
@@ -185,8 +185,8 @@ public final class PolynomialRelationUtils {
 	 * Compares two relations as they are, i.e., without trying alternative representations (use {@link #compare} for
 	 * that).
 	 *
-	 * @return the relationship of {@code lhs} to {@code rhs}, {@link PolyRelComparisonResult#UNKNOWN} if no
-	 *         relationship was detected.
+	 * @return the relationship of {@code lhs} to {@code rhs}, {@link EntailmentStatus#UNKNOWN} if no relationship was
+	 *         detected.
 	 */
 	public static PolyRelComparisonResult compareRepresentations(final IPolynomialRelation lhs,
 			final IPolynomialRelation rhs) {
@@ -223,7 +223,7 @@ public final class PolynomialRelationUtils {
 	 * signedness) is an integer in the range of that signedness, every result that holds over the integers also holds
 	 * here. Hence we can use {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}.
 	 * Because we swap instead of negating, the constant {@code k} is passed unchanged and a fused constant {@code c}
-	 * directly means {@code P = c}. Returns {@link PolyRelComparisonResult#UNKNOWN} if the signedness differs or if the
+	 * directly means {@code P = c}. Returns {@link EntailmentStatus#UNKNOWN} if the signedness differs or if the
 	 * constants of the non-constant sides differ.
 	 */
 	private static PolyRelComparisonResult compareRepresentations(final BitvectorInequalityWithConstant lhs,
@@ -275,6 +275,13 @@ public final class PolynomialRelationUtils {
 		final RelationSymbol polyRelationSymbol = polyRel.getRelationSymbol();
 		if (polyRelationSymbol != RelationSymbol.EQ && polyRelationSymbol != RelationSymbol.DISTINCT) {
 			throw new AssertionError("expected equality or disequality, got " + polyRelationSymbol);
+		}
+		if (!polyRel.getPolynomialTerm().getAbstractVariable2Coefficient()
+				.equals(bvInequality.getLhs().getAbstractVariable2Coefficient())) {
+			// Different variables, or the same variables with different coefficients (e.g. negated). The alternative
+			// representation (see compare) covers the negated case.
+			return new PolynomialRelationUtils.PolyRelComparisonResult(PolynomialRelationUtils.EntailmentStatus.UNKNOWN,
+					null);
 		}
 		final BitvectorConstant rhsConstant = computeRhsConstantForLhs(bvInequality.getLhs(), polyRel);
 		if (rhsConstant == null) {
@@ -351,45 +358,17 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Converts a strict bound into its equivalent non-strict form (e.g. {@code x <u 9} behaves like {@code x <=u 8}).
-	 * Returns {@code null} if that conversion would underflow/overflow.
-	 */
-	static BitvectorConstant effectiveInclusiveBoundary(final BitvectorInequalityWithConstant rel) {
-		final BitvectorConstant constant = rel.getRhsAsConstant();
-		if (!rel.getRelationSymbol().isStrictRelation()) {
-			return constant;
-		}
-		final BvSignedness signedness = rel.getRelationSymbol().getSignedness();
-		final Sort sort = rel.getSort();
-		final int width = SmtSortUtils.getBitvectorLength(sort);
-		final BitvectorConstant one = BitvectorUtils.constructBitvectorConstant(BigInteger.ONE, sort);
-		if (rel.constantIsUpperBound()) {
-			// "x < c" -> "x <= c-1"; underflow if c is already the minimum
-			if (constant.equals(BitvectorConstant.minValue(width, signedness))) {
-				return null;
-			}
-			return BitvectorConstant.bvsub(constant, one);
-		} else {
-			// "c < x" -> "c+1 <= x"; overflow if c is already the maximum
-			if (constant.equals(BitvectorConstant.maxValue(width, signedness))) {
-				return null;
-			}
-			return BitvectorConstant.bvadd(constant, one);
-		}
-	}
-
-	/**
 	 * Rewrites the bitvector equality {@code Q = 0} (resp. disequality {@code Q != 0}) such that {@code lhsPolynomial}
 	 * {@code P} is on the left-hand side: returns the constant {@code r} such that {@code P = r} (resp. {@code P != r})
-	 * is equivalent to the given relation. Returns {@code null} if this is not possible, i.e., if the variables of
-	 * {@code P} and {@code Q} differ (also after negating the coefficients), if {@code P} has no variables, or if the
-	 * sort is not a bitvector sort. Let {@code c} be the constant part of a polynomial. With the same coefficients
-	 * {@code r = c(P) - c(Q)}, with negated coefficients {@code r = c(P) + c(Q)}. This is also correct if the numbers
-	 * wrap around, because adding a constant is invertible modulo 2^n. This does not hold for inequalities, which is
-	 * why {@code P} keeps its own constant.
+	 * is equivalent to the given relation. {@code P} and {@code Q} must have the same variable part, i.e., the same
+	 * variables with the same coefficients, otherwise an {@link AssertionError} is thrown. Returns {@code null} if
+	 * {@code P} has no variables or if the sort is not a bitvector sort. Let {@code c} be the constant part of a
+	 * polynomial, then {@code r = c(P) - c(Q)}. This is also correct if the numbers wrap around, because adding a
+	 * constant is invertible modulo 2^n. This does not hold for inequalities, which is why {@code P} keeps its own
+	 * constant.
 	 */
-	static BitvectorConstant computeRhsConstantForLhs(final AbstractGeneralizedAffineTerm<?> lhsPolynomial,
-			final IPolynomialRelation equalityOrDisequality) {
+	private static BitvectorConstant computeRhsConstantForLhs(final AbstractGeneralizedAffineTerm<?> lhsPolynomial,
+			final PolynomialRelation equalityOrDisequality) {
 		final Sort sort = lhsPolynomial.getSort();
 		final AbstractGeneralizedAffineTerm<?> relationTerm = equalityOrDisequality.getPolynomialTerm();
 		if (!SmtSortUtils.isBitvecSort(sort) || !sort.equals(relationTerm.getSort())) {
@@ -399,37 +378,14 @@ public final class PolynomialRelationUtils {
 			// a constant has no unknown value
 			return null;
 		}
+		if (!lhsPolynomial.getAbstractVariable2Coefficient().equals(relationTerm.getAbstractVariable2Coefficient())) {
+			throw new AssertionError("different variable parts: " + lhsPolynomial + " and " + relationTerm);
+		}
 		final BitvectorConstant expressionConstant =
 				BitvectorUtils.constructBitvectorConstant(lhsPolynomial.getConstant().numerator(), sort);
 		final BitvectorConstant relationConstant =
 				BitvectorUtils.constructBitvectorConstant(relationTerm.getConstant().numerator(), sort);
-		switch (variablePartSign(lhsPolynomial, relationTerm)) {
-		case 1:
-			return BitvectorConstant.bvsub(expressionConstant, relationConstant);
-		case -1:
-			return BitvectorConstant.bvadd(expressionConstant, relationConstant);
-		default:
-			return null;
-		}
-	}
-
-	/**
-	 * Compares the variable parts of two polynomials, the constants are ignored.
-	 *
-	 * @return 1 if {@code p} and {@code q} have the same variables with the same coefficients, -1 if they have the same
-	 *         variables and all coefficients of {@code q} are the negated coefficients of {@code p}, and 0 otherwise.
-	 */
-	private static int variablePartSign(final AbstractGeneralizedAffineTerm<?> p,
-			final AbstractGeneralizedAffineTerm<?> q) {
-		if (p.getAbstractVariable2Coefficient().equals(q.getAbstractVariable2Coefficient())) {
-			return 1;
-		}
-		final AbstractGeneralizedAffineTerm<?> negated =
-				(AbstractGeneralizedAffineTerm<?>) PolynomialTermOperations.mul(p, Rational.MONE);
-		if (negated.getAbstractVariable2Coefficient().equals(q.getAbstractVariable2Coefficient())) {
-			return -1;
-		}
-		return 0;
+		return BitvectorConstant.bvsub(expressionConstant, relationConstant);
 	}
 
 	/**

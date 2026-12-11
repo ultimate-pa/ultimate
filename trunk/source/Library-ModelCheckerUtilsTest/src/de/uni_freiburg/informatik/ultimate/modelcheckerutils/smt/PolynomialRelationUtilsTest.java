@@ -214,6 +214,13 @@ public class PolynomialRelationUtilsTest {
 					row("(distinct a (_ bv3 8))", "(bvule a (_ bv3 8))", FUSIBLE, "(bvult a (_ bv3 8))"),
 					row("(distinct a (_ bv3 8))", "(bvuge a (_ bv3 8))", FUSIBLE, "(bvugt a (_ bv3 8))"),
 					row("(distinct a (_ bv3 8))", "(bvugt a (_ bv3 8))", EXPLIES, null),
+					// the excluded value is inside the range of the bound, but not its boundary
+					row("(distinct a (_ bv1 8))", "(bvule a (_ bv3 8))", NONE, null),
+
+					// bounds on the bitwise complement, compared via the alternative representation
+					row("(= a (_ bv200 8))", "(bvule (bvnot a) (_ bv100 8))", IMPLIES, null),
+					row("(= a (_ bv5 8))", "(bvule (bvnot a) (_ bv100 8))", INCONSISTENT, null),
+					row("(distinct a (_ bv1 8))", "(bvule (bvnot a) (_ bv100 8))", EXPLIES, null),
 
 					// relations that collapse at the sort boundary
 					row("(bvule a (_ bv0 8))", "(bvule a (_ bv5 8))", IMPLIES, null),
@@ -241,7 +248,10 @@ public class PolynomialRelationUtilsTest {
 			row("(<= x 5)", "(bvule a (_ bv5 8))", NONE, null),
 			row("(bvule w (_ bv5 16))", "(bvule a (_ bv5 8))", NONE, null),
 			row("(= w (_ bv5 16))", "(= a (_ bv5 8))", NONE, null),
-			row("(bvult a b)", "(bvule a (_ bv5 8))", NONE, null), row("(= a (_ bv5 8))", "(bvult a b)", NONE, null) };
+			row("(bvult a b)", "(bvule a (_ bv5 8))", NONE, null), row("(= a (_ bv5 8))", "(bvult a b)", NONE, null),
+			// different variables
+			row("(= a (_ bv5 8))", "(bvule b (_ bv3 8))", NONE, null),
+			row("(distinct a (_ bv1 8))", "(bvule b (_ bv3 8))", NONE, null) };
 
 	// --- setup ---
 

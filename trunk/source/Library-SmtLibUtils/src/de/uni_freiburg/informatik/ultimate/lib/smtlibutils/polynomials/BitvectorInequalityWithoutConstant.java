@@ -38,9 +38,21 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  */
 public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityRelation {
 
+	enum Side {
+		LHS, RHS
+	}
+
 	private final RelationSymbol mRelationSymbol;
 	private final AbstractGeneralizedAffineTerm<?> mLhs;
 	private final AbstractGeneralizedAffineTerm<?> mRhs;
+
+	/**
+	 * Side that is used as key for storing the relation in a map whose keys are {@link AbstractGeneralizedAffineTerm}s,
+	 * see {@link #getKeySide()}. Which side is chosen is arbitrary, but the choice has to be symmetric: it may only
+	 * depend on the two sides, not on which of them is the left-hand side. This ensures that a relation and its
+	 * negation (which swaps the sides, see {@link #negate()}) are stored under the same key and hence get compared.
+	 */
+	private final Side mKey;
 
 	/**
 	 * Expects the canonical form, see {@link IBitvectorInequalityRelation}. Use
@@ -53,6 +65,17 @@ public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityR
 		mLhs = lhs;
 		mRhs = rhs;
 		assert !lhs.isConstant() && !rhs.isConstant() : "no side may be constant";
+		// Symmetric choice of the key side, see mKey.
+		final int lhsHashCode = lhs.hashCode();
+		final int rhsHashCode = rhs.hashCode();
+		if (lhsHashCode > rhsHashCode) {
+			mKey = Side.LHS;
+		} else if (lhsHashCode < rhsHashCode) {
+			mKey = Side.RHS;
+		} else {
+			// If both hash codes are equal, we take the lexicographic order of the string representations.
+			mKey = lhs.toString().compareTo(rhs.toString()) > 0 ? Side.LHS : Side.RHS;
+		}
 	}
 
 	@Override
@@ -70,6 +93,13 @@ public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityR
 		return mRhs;
 	}
 
+	public AbstractGeneralizedAffineTerm<?> getKeySide() {
+		return switch (mKey) {
+		case LHS -> mLhs;
+		case RHS -> mRhs;
+		};
+	}
+
 	/**
 	 * Negating one of the 4 "less" symbols gives a "greater" symbol. We mirror it and swap the sides to stay in
 	 * canonical form: the negation of {@code x <u y} is {@code x >=u y}, which is stored as {@code y <=u x}.
@@ -80,8 +110,8 @@ public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityR
 	}
 
 	/**
-	 * {@code lhs op rhs} becomes {@code complement(rhs) op complement(lhs)}. The symbol does not change, so the
-	 * result is in canonical form.
+	 * {@code lhs op rhs} becomes {@code complement(rhs) op complement(lhs)}. The symbol does not change, so the result
+	 * is in canonical form.
 	 */
 	@Override
 	public BitvectorInequalityWithoutConstant constructAlternativeRepresentation() {
