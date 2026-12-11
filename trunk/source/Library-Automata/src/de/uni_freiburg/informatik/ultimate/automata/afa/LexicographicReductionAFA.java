@@ -37,6 +37,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+import com.github.javabdd.BDD;
+
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.IndependentPair;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter.WrappedLetter;
 import de.uni_freiburg.informatik.ultimate.automata.afa.LexicographicReductionAFA.ReductionState;
@@ -132,7 +134,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	}
 
 	@Override
-	public Bdd getSuccessors(final ReductionState<L, S1, S2> state, final L letter,
+	public BDD getSuccessors(final ReductionState<L, S1, S2> state, final L letter,
 			final BddFactory<ReductionState<L, S1, S2>> bddFactory) {
 		switch (state) {
 		case final ReductionState.Initial<L, S1, S2> initial: {
@@ -150,21 +152,21 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		case ReductionState.Track(final S1 independenceState, final S2 orderState):
 			// /\ { track(q', q'') | independenceState --(letter)--> q' /\ orderState --(letter)--> q'' }
 			final S2 orderSucc = getUniqueOrderSuccessor(orderState, letter);
-			final Bdd trackConjunction = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
+			final BDD trackConjunction = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
 					.map(q -> new ReductionState.Track<>(q, orderSucc)));
 
-			Bdd smallerLetterConjunction = bddFactory.getTrue();
+			BDD smallerLetterConjunction = bddFactory.getTrue();
 
 			for (final L letter2 : mAlphabet) {
 				if (mOrderAutomaton.getOrder().getOrder(orderState).compare(letter2, letter) < 0) {
 					// /\ { sleep(q', letter2) | independenceState --(letter)--> q' }
-					final Bdd putTosleepDisjunct =
+					final BDD putTosleepDisjunct =
 							conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
 									.map(q -> new ReductionState.Sleep<>(q, letter2)));
 
 					// /\ { wait(q', letter2) | independenceState --(letter/letter2)--> q' }
 					// unless letter and letter2 are independent under mIndependenceRelation
-					final Bdd dependenceDisjunct;
+					final BDD dependenceDisjunct;
 					if (isIndependent(independenceState, letter, letter2)) {
 						dependenceDisjunct = bddFactory.getFalse();
 					} else {
@@ -185,12 +187,12 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			}
 
 			// /\ { sleep(q', sleepLetter) | independenceState --(letter)--> q' }
-			final Bdd stayAsleepDisjunct = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
+			final BDD stayAsleepDisjunct = conjunction(bddFactory, getWrappedSuccessors(independenceState, letter, true)
 					.map(q -> new ReductionState.Sleep<>(q, sleepLetter)));
 
 			// /\ { wait(q', sleepLetter) | independenceState --(letter/sleepLetter)--> q' }
 			// unless letter and sleepLetter are independent under mIndependenceRelation
-			final Bdd dependenceDisjunct;
+			final BDD dependenceDisjunct;
 			if (isIndependent(independenceState, letter, sleepLetter)) {
 				dependenceDisjunct = bddFactory.getFalse();
 			} else {
@@ -255,7 +257,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		return StreamSupport.stream(items.spliterator(), false);
 	}
 
-	private Bdd conjunction(final BddFactory<ReductionState<L, S1, S2>> bddFactory,
+	private BDD conjunction(final BddFactory<ReductionState<L, S1, S2>> bddFactory,
 			final Stream<? extends ReductionState<L, S1, S2>> conjuncts) {
 		return conjuncts.map(this::unify).map(bddFactory::variable).collect(bddFactory.toConjunction());
 	}

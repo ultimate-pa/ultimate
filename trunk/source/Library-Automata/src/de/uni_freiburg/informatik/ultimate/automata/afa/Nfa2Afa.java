@@ -29,6 +29,8 @@ package de.uni_freiburg.informatik.ultimate.automata.afa;
 import java.util.Set;
 import java.util.stream.StreamSupport;
 
+import com.github.javabdd.BDD;
+
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomataUtils;
 
@@ -79,7 +81,7 @@ public class Nfa2Afa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	}
 
 	@Override
-	public Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
+	public BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
 		return StreamSupport.stream(mNFA.internalSuccessors(state, letter).spliterator(), false)
 				.map(transition -> bddFactory.variable(transition.getSucc())).collect(bddFactory.toDisjunction());
 	}

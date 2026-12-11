@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.StreamSupport;
 
+import com.github.javabdd.BDD;
+
 /**
  * Represents an AFA that recognizes the complement of a given AFA's language.
  *
@@ -125,17 +127,29 @@ public class AfaComplementation<L, S, C> implements IAlternatingFiniteAutomaton<
 	}
 
 	@Override
-	public Bdd getSuccessors(final C state, final L letter, final BddFactory<C> bddFactory) {
+	public BDD getSuccessors(final C state, final L letter, final BddFactory<C> bddFactory) {
 		final var renamedFactory = bddFactory.withRenaming(mStateFactory::makeComplementationState);
 		if (mAdditionalInitialState && mInitialState.equals(state)) {
 			// The operand has a disjunction of multiple (or 0) initial states.
 			// By dualization, this becomes a conjunction of the dualizations of each initial state's successor formula.
 			// (In the case of 0 initial states, the empty conjunction is true, so all words are accepted.)
 			return StreamSupport.stream(mOperand.getInitialStates().spliterator(), false)
-					.map(initial -> mOperand.getSuccessors(initial, letter, renamedFactory).dual())
+					.map(initial -> dual(mOperand.getSuccessors(initial, letter, renamedFactory)))
 					.collect(bddFactory.toConjunction());
 		}
-		return mOperand.getSuccessors(mStateFactory.getOriginal(state), letter, renamedFactory).dual();
+		return dual(mOperand.getSuccessors(mStateFactory.getOriginal(state), letter, renamedFactory));
+	}
+
+	private static BDD dual(final BDD operand) {
+		final var factory = operand.getFactory();
+
+		// build a substitution that replaces every variable in the operand's support by its negation
+		final var complementLiterals = factory.makePair();
+		for (final int variable : operand.support().toArray()) {
+			complementLiterals.set(variable, factory.nithVar(variable));
+		}
+
+		return operand.veccompose(complementLiterals).not();
 	}
 
 	public interface IAfaComplementationStateFactory<S, C> {

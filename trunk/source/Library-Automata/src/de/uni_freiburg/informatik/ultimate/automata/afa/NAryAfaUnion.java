@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.SequencedSet;
 import java.util.Set;
 
+import com.github.javabdd.BDD;
+
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 /**
@@ -106,7 +108,7 @@ public class NAryAfaUnion<L, S, U> implements IAlternatingFiniteAutomaton<L, U> 
 	}
 
 	@Override
-	public Bdd getSuccessors(final U state, final L letter, final BddFactory<U> bddFactory) {
+	public BDD getSuccessors(final U state, final L letter, final BddFactory<U> bddFactory) {
 		final int tag = mStateFactory.getTagFromUnion(state);
 		final S originalState = mStateFactory.getStateFromUnion(state);
 		final var renamingFactory = bddFactory.withRenaming((final S s) -> mStateFactory.tagUnionState(s, tag));

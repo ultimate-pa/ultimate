@@ -31,6 +31,9 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.StreamSupport;
 
+import com.github.javabdd.BDD;
+import com.github.javabdd.JFactory;
+
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingCallTransition;
@@ -62,7 +65,7 @@ public class AfaNondeterminization<L, S, Q> implements INwaOutgoingLetterAndTran
 	}
 
 	private static <S> BddFactory<S> createBddFactory() {
-		final var manager = new BddManager();
+		final var manager = JFactory.init(1000, 50); // TODO choose good values
 		return new BddFactory<>(manager, new SimpleBddSignature<>(manager));
 	}
 
@@ -132,7 +135,7 @@ public class AfaNondeterminization<L, S, Q> implements INwaOutgoingLetterAndTran
 
 	@Override
 	public Iterable<OutgoingInternalTransition<L, Q>> internalSuccessors(final Q state, final L letter) {
-		final Bdd successorConjunction = mStateFactory.getConjuncts(state).stream()
+		final BDD successorConjunction = mStateFactory.getConjuncts(state).stream()
 				.map(conjunct -> mAfa.getSuccessors(conjunct, letter, mBddFactory))
 				.collect(mBddFactory.toConjunction());
 

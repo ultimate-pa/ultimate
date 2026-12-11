@@ -28,6 +28,8 @@ package de.uni_freiburg.informatik.ultimate.automata.afa;
 
 import java.util.Set;
 
+import com.github.javabdd.BDD;
+
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
 import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
@@ -40,7 +42,7 @@ public interface IAlternatingFiniteAutomaton<L, S> extends IAutomaton<L, S> {
 
 	boolean isFinal(final S state);
 
-	Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory);
+	BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory);
 
 	Set<L> letters(final S state);
 

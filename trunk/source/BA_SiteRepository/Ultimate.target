@@ -77,6 +77,12 @@
 				    <version>3.6.1</version>
 				    <type>jar</type>
 				</dependency>
+                <dependency>
+                    <groupId>com.github.com-github-javabdd</groupId>
+                    <artifactId>com.github.javabdd</artifactId>
+                    <version>10.0.1</version>
+                    <type>jar</type>
+                </dependency>
             </dependencies>
         </location>
     </locations>

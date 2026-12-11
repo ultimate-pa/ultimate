@@ -28,6 +28,8 @@ package de.uni_freiburg.informatik.ultimate.automata.afa;
 
 import java.util.Objects;
 
+import com.github.javabdd.BDDFactory;
+
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BidirectionalMap;
 
 /**
@@ -38,16 +40,16 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BidirectionalMap;
  */
 public class SimpleBddSignature<V> implements IBddSignature<V> {
 	private final BidirectionalMap<V, Integer> mVariableIndices = new BidirectionalMap<>();
-	private final BddManager mManager;
+	private final BDDFactory mManager;
 
-	public SimpleBddSignature(final BddManager manager) {
+	public SimpleBddSignature(final BDDFactory manager) {
 		mManager = manager;
 	}
 
 	@Override
 	public int getVariableIndex(final V variable) {
 		Objects.requireNonNull(variable, "Variable must not be null");
-		return mVariableIndices.computeIfAbsent(variable, v -> mManager.getFreshVariable());
+		return mVariableIndices.computeIfAbsent(variable, v -> getFreshVariable());
 	}
 
 	@Override
@@ -61,5 +63,11 @@ public class SimpleBddSignature<V> implements IBddSignature<V> {
 			return mVariableIndices.inverse().get(variableIndex);
 		}
 		throw new IllegalArgumentException("Unknown variable index: " + variableIndex);
+	}
+
+	private int getFreshVariable() {
+		final int variable = mManager.varNum();
+		mManager.setVarNum(variable + 1);
+		return variable;
 	}
 }

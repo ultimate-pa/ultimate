@@ -26,10 +26,19 @@
  */
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
+import java.util.Arrays;
 import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Function;
 import java.util.stream.Collector;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
+
+import com.github.javabdd.BDD;
+import com.github.javabdd.BDDFactory;
+import com.github.javabdd.JFactory;
 
 /**
  * Used for construction of BDDs representing boolean formulas over a given type of variables.
@@ -38,42 +47,62 @@ import java.util.stream.Stream;
  *            the type of variables
  */
 public class BddFactory<V> {
-	private final BddManager mManager;
+	private final BDDFactory mManager;
 	private final IBddSignature<V> mSignature;
 
-	public BddFactory(final BddManager manager, final IBddSignature<V> signature) {
+	public BddFactory(final BDDFactory manager, final IBddSignature<V> signature) {
 		mManager = manager;
 		mSignature = signature;
 	}
 
 	public static <V> BddFactory<V> create() {
-		final var manager = new BddManager();
+		final var manager = JFactory.init(1000, 50); // TODO are these values good?
 		return new BddFactory<>(manager, new SimpleBddSignature<>(manager));
 	}
 
-	public Bdd variable(final V variable) {
-		return mManager.variable(mSignature.getVariableIndex(variable));
+	public BDD variable(final V variable) {
+		return mManager.ithVar(mSignature.getVariableIndex(variable));
 	}
 
-	public Bdd getTrue() {
-		return mManager.getTrue();
+	public BDD getTrue() {
+		return mManager.one();
 	}
 
-	public Bdd getFalse() {
-		return mManager.getFalse();
+	public BDD getFalse() {
+		return mManager.zero();
 	}
 
-	public Collector<Bdd, ?, Bdd> toConjunction() {
-		return Collector.of(mManager::getTrue, mManager::and, mManager::and);
+	public Collector<BDD, ?, BDD> toConjunction() {
+		return Collector.of(mManager::one, BDD::andWith, BDD::andWith);
 	}
 
-	public Collector<Bdd, ?, Bdd> toDisjunction() {
-		return Collector.of(mManager::getFalse, mManager::or, mManager::or);
+	public Collector<BDD, ?, BDD> toDisjunction() {
+		return Collector.of(mManager::zero, BDD::orWith, BDD::orWith);
 	}
 
 	// TODO in general, must return a stream of cubes (literals may be negated)
-	public Stream<Set<V>> primeImplicants(final Bdd bdd) {
-		throw new UnsupportedOperationException("not yet implemented");
+	public Stream<Set<V>> primeImplicants(final BDD bdd) {
+		final int[] relevantVariables = bdd.support().toArray();
+		return streamAssignments(bdd).map(assignment -> convertAssignment(assignment, relevantVariables));
+	}
+
+	private static Stream<byte[]> streamAssignments(final BDD bdd) {
+		return StreamSupport.stream(Spliterators.spliteratorUnknownSize(bdd.allsat(), Spliterator.ORDERED), false);
+	}
+
+	private Set<V> convertAssignment(final byte[] assignment, final int[] relevantVariables) {
+		return Arrays.stream(relevantVariables).filter(variable -> evaluateAssignment(assignment, variable))
+				.mapToObj(mSignature::getVariableName).collect(Collectors.toSet());
+	}
+
+	private static boolean evaluateAssignment(final byte[] assignment, final int variable) {
+		final byte value = assignment[variable];
+		return switch (value) {
+		case -1 -> false;
+		case 0 -> throw new IllegalStateException("positive formula assumption violated");
+		case 1 -> true;
+		default -> throw new IllegalStateException("unexpected value in assignment");
+		};
 	}
 
 	public <W> BddFactory<W> withRenaming(final Function<W, V> renamer) {

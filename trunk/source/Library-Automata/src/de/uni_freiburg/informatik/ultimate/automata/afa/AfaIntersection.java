@@ -31,6 +31,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+import com.github.javabdd.BDD;
+
 /**
  * Implements an intersection operation for two AFAs. The intersection AFA is represented simply by the disjoint union
  * of the two state spaces, together with a dedicated new initial state.
@@ -114,7 +116,7 @@ public class AfaIntersection<L, S1, S2, S> implements IAlternatingFiniteAutomato
 	}
 
 	@Override
-	public Bdd getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
+	public BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
 		return switch (mStateFactory.deconstruct(state)) {
 		case IntersectionState.Initial() -> getInitialSuccessors(letter, bddFactory);
 		case IntersectionState.Left(final S1 leftState) ->
@@ -133,7 +135,7 @@ public class AfaIntersection<L, S1, S2, S> implements IAlternatingFiniteAutomato
 		return leftLetters.filter(rightSet::contains).collect(Collectors.toSet());
 	}
 
-	private Bdd getInitialSuccessors(final L letter, final BddFactory<S> bddFactory) {
+	private BDD getInitialSuccessors(final L letter, final BddFactory<S> bddFactory) {
 		final var leftFactory = bddFactory.withRenaming(mStateFactory::makeLeft);
 		final var leftSuccessors = stream(mLeftOperand.getInitialStates())
 				.map(s -> mLeftOperand.getSuccessors(s, letter, leftFactory)).collect(leftFactory.toDisjunction());
