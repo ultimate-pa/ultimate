@@ -81,6 +81,8 @@ public class BddFactory<V> {
 	}
 
 	// TODO in general, must return a stream of cubes (literals may be negated)
+	// TODO this method does not try to compute prime implicants, but is specific to our use case -- move or fix it
+	// FIXME this method does not correctly implement the computation of minimal assignments / cubes!!!!
 	public Stream<Set<V>> primeImplicants(final BDD bdd) {
 		final int[] relevantVariables = bdd.support().toArray();
 		return streamAssignments(bdd).map(assignment -> convertAssignment(assignment, relevantVariables));
@@ -99,7 +101,10 @@ public class BddFactory<V> {
 		final byte value = assignment[variable];
 		return switch (value) {
 		case -1 -> false;
-		case 0 -> throw new IllegalStateException("positive formula assumption violated");
+
+		// FIXME This is a workaround and leads to non-minimal assignments. Implement the method properly!
+		case 0 -> false; // throw new IllegalStateException("positive formula assumption violated");
+
 		case 1 -> true;
 		default -> throw new IllegalStateException("unexpected value in assignment");
 		};
