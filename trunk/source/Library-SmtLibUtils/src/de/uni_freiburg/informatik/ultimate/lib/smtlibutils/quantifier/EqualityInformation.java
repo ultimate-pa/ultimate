@@ -33,7 +33,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.BinaryEqualityRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
@@ -152,7 +151,7 @@ public class EqualityInformation {
 	}
 
 	public static EqualityInformation getEqinfo(final Script script, final Term givenTerm,
-			final IPolynomialRelation polyRel, final Term forbiddenTerm, final int i) {
+			final PolynomialRelation polyRel, final Term forbiddenTerm, final int i) {
 		if (polyRel.isVariable(givenTerm)) {
 			Term equalTerm;
 			final SolvedBinaryRelation sbr = polyRel.solveForSubject(script, givenTerm);

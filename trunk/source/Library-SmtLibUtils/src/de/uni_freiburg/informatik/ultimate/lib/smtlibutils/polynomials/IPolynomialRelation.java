@@ -33,7 +33,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.IBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
-import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -156,15 +155,7 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 
 	boolean isAffine();
 
-	boolean isVariable(Term var);
-
 	IPolynomialRelation negate();
-
-	/**
-	 * Not supported by {@link IBitvectorInequalityRelation}: multiplying both sides of a bitvector inequality is not
-	 * equivalent under wraparound, see {@link IBitvectorInequalityRelation#constructAlternativeRepresentation()}.
-	 */
-	IPolynomialRelation mul(Script script, Rational r);
 
 	/**
 	 * Returns an equivalent relation that is written differently, e.g., {@code -x + 5 >= 0} for {@code x - 5 <= 0}.
@@ -172,9 +163,5 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	 * differently, see {@link PolynomialRelationUtils#compare}.
 	 */
 	IPolynomialRelation constructAlternativeRepresentation();
-
-	SolvedBinaryRelation isSimpleEquality(Script script);
-
-	IPolynomialRelation tryToConvertToEquivalentNonStrictRelation();
 
 }

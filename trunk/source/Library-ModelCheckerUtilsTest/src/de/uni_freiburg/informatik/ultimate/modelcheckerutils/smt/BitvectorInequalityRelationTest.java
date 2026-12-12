@@ -45,7 +45,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IBitvecto
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Logics;
-import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -161,18 +160,6 @@ public class BitvectorInequalityRelationTest {
 	}
 
 	@Test
-	public void isVariableDistinguishesOccurringFromForeignVariables() {
-		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y", "z") };
-		declare(funDecls);
-		final Term input = parse("(bvult x y)");
-		final Term foreignVar = parse("z");
-		final IBitvectorInequalityRelation relation = bvRelationOf(input);
-		Assert.assertTrue(relation.isVariable(parse("x")));
-		Assert.assertTrue(relation.isVariable(parse("y")));
-		Assert.assertFalse(relation.isVariable(foreignVar));
-	}
-
-	@Test
 	public void negateTwiceReturnsToCanonicalForm() {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") };
 		declare(funDecls);
@@ -180,15 +167,6 @@ public class BitvectorInequalityRelationTest {
 		final IBitvectorInequalityRelation relation = bvRelationOf(input);
 		final IBitvectorInequalityRelation doubleNegated = relation.negate().negate();
 		MatcherAssert.assertThat(doubleNegated.toTerm(mScript), IsEqual.equalTo(relation.toTerm(mScript)));
-	}
-
-	@Test
-	public void isSimpleEqualityIsAlwaysNull() {
-		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") };
-		declare(funDecls);
-		final Term input = parse("(bvult x y)");
-		final IBitvectorInequalityRelation relation = bvRelationOf(input);
-		Assert.assertNull(relation.isSimpleEquality(mScript));
 	}
 
 	@Test
@@ -332,14 +310,6 @@ public class BitvectorInequalityRelationTest {
 		Assert.assertEquals(formula, expectedSymbol, solved.getRelationSymbol());
 		assertEquivalent(formula, parse(formula), solved.toTerm(mScript));
 		return solved;
-	}
-
-	@Test(expected = UnsupportedOperationException.class)
-	public void mulIsNotSupported() {
-		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") };
-		declare(funDecls);
-		final IBitvectorInequalityRelation relation = bvRelationOf(parse("(bvslt x y)"));
-		relation.mul(mScript, Rational.MONE);
 	}
 
 	@Test
@@ -710,25 +680,5 @@ public class BitvectorInequalityRelationTest {
 		final IBitvectorInequalityRelation relation = bvRelationOf(parse("(bvsgt (bvadd x y) x)"));
 		Assert.assertEquals(relation.getClass(), relation.negate().getClass());
 		Assert.assertEquals(relation.getClass(), relation.constructAlternativeRepresentation().getClass());
-	}
-
-	@Test
-	public void unsupportedOperationsThrow() {
-		declare(new FunDecl[] { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") });
-		for (final String formula : new String[] { "(bvult x y)", "(bvult x (_ bv5 8))" }) {
-			final IBitvectorInequalityRelation relation = bvRelationOf(parse(formula));
-			assertThrowsUnsupported(formula + " tryToConvertToEquivalentNonStrictRelation",
-					relation::tryToConvertToEquivalentNonStrictRelation);
-			assertThrowsUnsupported(formula + " mul", () -> relation.mul(mScript, Rational.MONE));
-		}
-	}
-
-	private static void assertThrowsUnsupported(final String message, final Runnable runnable) {
-		try {
-			runnable.run();
-			Assert.fail(message + " did not throw");
-		} catch (final UnsupportedOperationException e) {
-			// expected
-		}
 	}
 }
