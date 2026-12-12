@@ -33,6 +33,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
  * Values of this enum represent the relation symbol of some binary relations.
@@ -49,10 +50,6 @@ public enum RelationSymbol {
 
 	RelationSymbol(final String stringRepresentation) {
 		mStringRepresentation = stringRepresentation;
-	}
-
-	public enum BvSignedness {
-		SIGNED, UNSIGNED
 	}
 
 	@Override
@@ -318,6 +315,20 @@ public enum RelationSymbol {
 		}
 		return false;
 	}
+	
+	/**
+	 * @return true iff this is a "greater" relation symbol, i.e., one of GEQ, GREATER, BVUGE, BVUGT, BVSGE, BVSGT.
+	 */
+	public boolean isSomeGreaterRelationSymbol() {
+		return isRelationSymbolGE() || isRelationSymbolGT();
+	}
+	
+	/**
+	 * @return true iff this is a "less" relation symbol, i.e., one of LEQ, LESS, BVULE, BVULT, BVSLE, BVSLT.
+	 */
+	public boolean isSomeLessRelationSymbol() {
+		return isRelationSymbolLE() || isRelationSymbolLT();
+	}
 
 	public boolean isStrictRelation() {
 		switch (this) {
@@ -434,27 +445,27 @@ public enum RelationSymbol {
 	/**
 	 * Let `ψ ▷ 0` be a polynomial relation whose sort is `Int`. Which offset δ do we have to add such that the relation
 	 * `ψ + δ ▶ 0` in which ▶is the non-strict version of ▷(if available) is equivalent to the original relation.
+	 * Warning: Such a transformation is not sound for bitvectors.
 	 */
 	public Rational getOffsetForStrictToNonstrictTransformation() {
 		switch (this) {
 		case LESS:
+		case BVULT:
+		case BVSLT:
 			return Rational.ONE;
 		case GREATER:
+		case BVUGT:
+		case BVSGT:
 			return Rational.MONE;
 		case EQ:
 		case DISTINCT:
 		case LEQ:
 		case GEQ:
-			return Rational.ZERO;
 		case BVULE:
 		case BVUGE:
 		case BVSGE:
 		case BVSLE:
-		case BVULT:
-		case BVUGT:
-		case BVSLT:
-		case BVSGT:
-			throw new AssertionError("Strict to non-strict transformation not available for bitvectors");
+			return Rational.ZERO;
 		default:
 			throw new AssertionError("unknown RelationSymbol " + this);
 		}

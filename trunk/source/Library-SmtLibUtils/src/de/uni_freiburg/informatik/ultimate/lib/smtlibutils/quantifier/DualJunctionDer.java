@@ -45,6 +45,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Binary
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.Case;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation.Xnf;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
@@ -65,7 +66,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
  * ∀x. x≠t ∨ φ(x)   ⟿⟿⟿      φ[x-->t]
  * </pre>
  *
- * If relations do not have the form x=t (resp. x≠t) we use our {@link PolynomialRelation}s and
+ * If relations do not have the form x=t (resp. x≠t) we use our {@link IPolynomialRelation}s and
  * {@link SolvedBinaryRelation}s and try to bring them into this form.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)

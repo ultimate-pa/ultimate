@@ -32,69 +32,191 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Junction;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AbstractGeneralizedAffineTerm.ComparisonResult;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict.Kind;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.EntailmentStatus;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.PolyRelComparisonResult;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRelation;
 
 /**
- * Internal data structure that we use to construct simplified conjunctions and disjunction. We distinguish three kinds
+ * Internal data structure that we use to construct simplified conjunctions and disjunctions. We distinguish three kinds
  * of parameters of the disjunction/conjunction.
- * <li>polynomial parameter: params that can be converted into a {@link PolynomialRelation}
- * <li>negative parameters: params that cannot be converted into a {@link PolynomialRelation} and are negated
- * <li>negative parameters: all other params.
+ * <ul>
+ * <li>polynomial parameter: params that can be converted into a {@link IPolynomialRelation}
+ * <li>negative parameters: params that cannot be converted into a {@link IPolynomialRelation} and are negated
+ * <li>positive parameters: all other params.
+ * </ul>
  *
  * Based on a pairwise comparison of params, we decide whether a parameter is redundant and can be omitted or whether
  * the result for two parameters is already the absorbing element of the operation.
  *
- * For disjunctions we store negated versions of the {@link PolynomialRelation}s, apply the rules for conjunctions, and
- * negate all {@link PolynomialRelation} before computing the result.
+ * For disjunctions we store negated versions of the {@link IPolynomialRelation}s, apply the rules for conjunctions, and
+ * negate all {@link IPolynomialRelation} before computing the result.
+ * <p>
+ * <b>Store.</b> All {@link IPolynomialRelation}s are kept in one store. A relation is stored under the variable part of
+ * its polynomial, i.e., the variables with their coefficients but without the constant. For a
+ * {@link BitvectorInequalityWithConstant} the polynomial is the non-constant side (the key of {@code x + y + 2 <=u 5}
+ * is {@code x + y}). For a {@link BitvectorInequalityWithoutConstant} it is one of its sides, see
+ * {@link BitvectorInequalityWithoutConstant#getKeySide()}. A new relation is only compared with the stored relations
+ * under the same key, see {@link PolynomialRelationUtils#compareRepresentations}. Because two relations can be equal
+ * but written differently, {@link #checkPolyRel} also compares the alternative representation of the new relation (see
+ * {@link IPolynomialRelation#constructAlternativeRepresentation()}), which may have a different key. For a
+ * {@link PolynomialRelation} this is the multiple with {@code -1}. For a bitvector inequality it is the relation about
+ * the bitwise complement, e.g. {@code (bvnot x) <=u 100} means {@code x >=u 155}, which contradicts a stored
+ * {@code x <=u 5}.
+ * <p>
+ * If the new relation and a stored one can be replaced by a single relation (fusion, e.g. {@code x <= 42} and
+ * {@code x >= 42} become {@code x = 42}), the stored one is removed and the result of the fusion is added like a new
+ * relation, because it may allow further fusions, see {@link ParamVerdict.Kind#FUSIBLE}.
+ * <p>
+ * <b>Bitvector inequalities.</b> Bitvector inequalities ({@code bvult}, {@code bvule}, {@code bvslt}, {@code bvsle} and
+ * their "greater" counterparts) cannot be a {@link PolynomialRelation}, see {@link IBitvectorInequalityRelation}.
+ * {@link #add} therefore first asks the shared factory {@code IPolynomialRelation.of} and, if that returns
+ * {@code null}, the factory {@link IBitvectorInequalityRelation#of}.
+ * <p>
+ * Two bounds with a constant on the same expression are compared as integer bounds in their signedness ({@code x <u 9}
+ * behaves like {@code x <=u 8}). Bounds with different signedness are not compared. The same holds for bounds whose
+ * non-constant sides differ in their constant, e.g. {@code x + 1 <=u 5} and {@code x <=u 5}, which are unrelated
+ * because of wraparound. Two bounds in the same direction: the tighter one wins, the looser one is dropped or not
+ * added. Two bounds in opposite directions: if no value is left between them, the conjunction is inconsistent.
+ * Examples:
+ * <ul>
+ * <li>{@code x <=u 7 and x <u 9} gives {@code x <=u 7}
+ * <li>{@code x >=u 10 and x <=u 5} is inconsistent, i.e. {@code false}
+ * <li>{@code x <=u 5 and x >=u 5} is fused to {@code x = 5}
+ * </ul>
+ * Bounds also interact with equalities and disequalities about the same expression:
+ * <ul>
+ * <li>An equality that fixes the value of the non-constant side (for example {@code x = c}, or {@code x + y = 7} for a
+ * bound on {@code x + y + 2}) makes a bound redundant if that value satisfies it and inconsistent if not. This works in
+ * both orders: an equality that is added after a bound drops the bound or makes the conjunction inconsistent.
+ * <li>A disequality such as {@code x != c} together with a bound whose effective boundary is {@code c} gives a tighter
+ * bound: {@code x != 3 and x <=u 3} is {@code x <=u 2}, {@code x != 3 and x <u 4} is {@code x <u 3}. If no value is
+ * left, the conjunction is inconsistent.
+ * </ul>
+ * Bitvector inequalities without a constant, e.g. {@code x <=u y}, are only compared with inequalities that have the
+ * same two sides: {@code x <=u y and y <=u x} is fused to {@code x = y}, {@code x <u y and y <=u x} is inconsistent.
+ * <p>
+ * Disjunctions use these rules on the negated relations: {@code x <=u 10 or x >=u 5} is {@code true}, because
+ * {@code x >u 10 and x <u 5} leaves no value. {@link PolyPoNeWithContext} compares a new relation with the relations of
+ * its context in the same way, but read-only.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
 public class PolyPoNe {
 
-	protected enum Check {
-		REDUNDANT, INCONSISTENT, MAYBE_USEFUL
+	/**
+	 * Result of comparing a new parameter with the parameters that are already stored. For disjunctions, the new
+	 * parameter and the stored parameters are negated (see class documentation), hence the following always refers to
+	 * the conjunction of the stored parameters.
+	 *
+	 * @param kind
+	 *            never {@code null}
+	 * @param replacement
+	 *            the relation that can be stored instead of the new parameter. Non-null iff {@code kind} is
+	 *            {@link Kind#FUSIBLE} or {@link Kind#FISSIONABLE}.
+	 */
+	protected record ParamVerdict(Kind kind, IPolynomialRelation replacement) {
+
+		protected enum Kind {
+			/**
+			 * The new parameter is implied by the stored parameters and can be omitted.
+			 */
+			REDUNDANT,
+			/**
+			 * The new parameter contradicts the stored parameters. The result is the absorbing element of the junction.
+			 */
+			INCONSISTENT,
+			/**
+			 * The new parameter can be fused with a stored one: the {@link ParamVerdict#replacement()} is equivalent to
+			 * the conjunction of both, e.g., {@code x >= 42} with stored {@code x <= 42} becomes {@code x = 42}. The
+			 * stored one is implied by the replacement and can be removed. The replacement is stronger than the new
+			 * parameter and may allow further fusions, hence it should be checked again.
+			 */
+			FUSIBLE,
+			/**
+			 * Fission, the inverse of fusion: the new parameter can be replaced by the weaker relation
+			 * {@link ParamVerdict#replacement()} whose conjunction with a stored one is equivalent to the new
+			 * parameter, e.g., {@code x > 42} with stored {@code x >= 42} becomes {@code x != 42}. The stored one has
+			 * to be kept.
+			 */
+			FISSIONABLE,
+			/**
+			 * None of the above was detected. The new parameter has to be stored.
+			 */
+			MAYBE_USEFUL
+		}
+
+		protected ParamVerdict {
+			Objects.requireNonNull(kind);
+			if ((kind == Kind.FUSIBLE || kind == Kind.FISSIONABLE) != (replacement != null)) {
+				throw new IllegalArgumentException("replacement must be non-null iff kind is FUSIBLE or FISSIONABLE");
+			}
+		}
+
+		protected ParamVerdict(final Kind kind) {
+			this(kind, null);
+		}
+	}
+
+	/**
+	 * Defines how {@link #checkPolyRel} treats the stored relations.
+	 */
+	protected enum CheckMode {
+		/**
+		 * Stored relations that are implied by the new relation and the partner of a fusion are removed. No fission,
+		 * because fission needs the stored relation.
+		 */
+		STORE,
+		/**
+		 * The stored relations are only read, e.g., for the context of {@link PolyPoNeWithContext}.
+		 */
+		READ_ONLY,
+		/**
+		 * Like {@link #READ_ONLY}, but the result may also be {@link Kind#FISSIONABLE}.
+		 */
+		READ_ONLY_WITH_FISSION
 	}
 
 	protected final Script mScript;
-	protected final Junction mJunction;
+	private final PolynomialRelationStore mPolyRelStore = new PolynomialRelationStore();
 	private final Set<Term> mPositive = new HashSet<>();
 	private final Set<Term> mNegative = new HashSet<>();
-	private final HashRelation<Map<?, Rational>, PolynomialRelation> mPolyRels = new HashRelation<>();
+
 	private boolean mInconsistent = false;
 
-	PolyPoNe(final Script script, final Junction junction) {
+	public PolyPoNe(final Script script) {
 		mScript = script;
-		mJunction = junction;
 	}
 
 	public boolean isInconsistent() {
 		return mInconsistent;
 	}
 
-	void add(final Collection<Term> params, final boolean negate) {
+	public void add(final Collection<Term> params, final boolean negate) {
 		for (final Term param : params) {
-			// TODO 20201123 Matthias: For bitvectors distinct and equality are polynomial,
-			// the other inequalities not, hence distinct and equality should also be added
-			// as nonPoly. Add another data structure for binary relations
-			final PolynomialRelation polyPolyRel;
-			if (negate) {
-				polyPolyRel = PolynomialRelation.of(mScript, param, TransformInequality.NONSTRICT2STRICT);
-			} else {
-				polyPolyRel = PolynomialRelation.of(mScript, param, TransformInequality.STRICT2NONSTRICT);
+			// Integer inequalities are stored non-strict. For disjunctions we store the negated relation, hence we make
+			// the relation strict before we negate it.
+			final TransformInequality transform =
+					negate ? TransformInequality.NONSTRICT2STRICT : TransformInequality.STRICT2NONSTRICT;
+			IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, param, transform);
+			if (polyRel == null) {
+				// The shared factory never builds a BitvectorInequalityRelation (subtracting both sides is unsound for
+				// bitvector inequalities), so PolyPoNe builds it itself. Moving this into the shared factory would
+				// change the behavior for every other caller of IPolynomialRelation.of.
+				polyRel = IBitvectorInequalityRelation.of(mScript, param);
 			}
-			if (polyPolyRel != null) {
-				final PolynomialRelation addedRel = negate ? polyPolyRel.negate() : polyPolyRel;
-				final boolean isInconsistent = addPolyRel(mScript, addedRel, true);
+			if (polyRel != null) {
+				final IPolynomialRelation addedRel = negate ? polyRel.negate() : polyRel;
+				final boolean isInconsistent = addPolyRel(addedRel);
 				if (isInconsistent) {
 					mInconsistent = true;
 					return;
@@ -110,125 +232,128 @@ public class PolyPoNe {
 		}
 	}
 
-	Term and(final List<Term> params) {
+	public Term and(final List<Term> params) {
 		add(params, false);
 		return and();
 	}
 
-	Term or(final List<Term> params) {
+	public Term or(final List<Term> params) {
 		add(params, true);
 		return or();
 	}
 
-	protected final Check checkPolyRel(final Script script, final PolynomialRelation newPolyRel,
-			final boolean removeExpliedPolyRels) {
-		final Check res1 = compareToExistingRepresentations(newPolyRel, removeExpliedPolyRels);
-		if (res1 == Check.INCONSISTENT || res1 == Check.REDUNDANT) {
-			return res1;
-		}
-		assert res1 == null;
-		final PolynomialRelation alternativeRepresentation = newPolyRel.mul(mScript, Rational.MONE);
-		final Check res2 = compareToExistingRepresentations(alternativeRepresentation, removeExpliedPolyRels);
-		if (res2 == Check.INCONSISTENT || res2 == Check.REDUNDANT) {
-			return res2;
-		}
-		assert res2 == null;
-		return Check.MAYBE_USEFUL;
-	}
-
-	private Check compareToExistingRepresentations(final PolynomialRelation newPolyRel,
-			final boolean removeExpliedPolyRels) {
-		final Set<PolynomialRelation> existingPolyRels =
-				mPolyRels.getImage(newPolyRel.getPolynomialTerm().getAbstractVariable2Coefficient());
-		final List<PolynomialRelation> existingThatExplyNew = new ArrayList<>();
-		for (final PolynomialRelation existingPolyRel : existingPolyRels) {
-			final ComparisonResult comp =
-					AbstractGeneralizedAffineTerm.compareRepresentation(existingPolyRel, newPolyRel);
-			if (comp != null) {
-				switch (comp) {
-				case IMPLIES:
-				case EQUIVALENT:
-					return Check.REDUNDANT;
-				case EXPLIES:
-					if (removeExpliedPolyRels) {
-						existingThatExplyNew.add(existingPolyRel);
-					}
-					break;
-				case INCONSISTENT:
-					return Check.INCONSISTENT;
-				default:
-					throw new AssertionError("unknown value " + comp);
-				}
-			}
-		}
-		if (removeExpliedPolyRels) {
-			// remove all existing relations that exply the new relation (i.e., all that are
-			// implied by the new relation)
-			for (final PolynomialRelation existing : existingThatExplyNew) {
-				final boolean modified =
-						mPolyRels.removePair(existing.getPolynomialTerm().getAbstractVariable2Coefficient(), existing);
-				assert modified : "nothing removed";
-			}
-		}
-		return null;
-	}
-
-	protected PolynomialRelation isFusibleWithExistingRelations(final Script script, final Junction junction,
-			final PolynomialRelation newPolyRel) {
-		final PolynomialRelation res1 = isFusibleWithExistingRepresentation(junction, newPolyRel);
+	/**
+	 * Compares a new relation with the stored relations. Depending on the {@link CheckMode}, the store is modified.
+	 */
+	protected final ParamVerdict checkPolyRel(final IPolynomialRelation newPolyRel, final CheckMode mode) {
+		final ParamVerdict res1 = compareToExistingRepresentations(newPolyRel, mode);
 		if (res1 != null) {
 			return res1;
 		}
-		final PolynomialRelation alternativeRepresentation = newPolyRel.mul(mScript, Rational.MONE);
-		final PolynomialRelation res2 = isFusibleWithExistingRepresentation(junction, alternativeRepresentation);
+		final IPolynomialRelation alternativeRepresentation = newPolyRel.constructAlternativeRepresentation();
+		final ParamVerdict res2 = compareToExistingRepresentations(alternativeRepresentation, mode);
 		if (res2 != null) {
 			return res2;
 		}
-		return null;
+		return new ParamVerdict(Kind.MAYBE_USEFUL);
 	}
 
-	private PolynomialRelation isFusibleWithExistingRepresentation(final Junction junction,
-			final PolynomialRelation newPolyRel) {
-		final Set<PolynomialRelation> existingPolyRels =
-				mPolyRels.getImage(newPolyRel.getPolynomialTerm().getAbstractVariable2Coefficient());
-		for (final PolynomialRelation existingPolyRel : existingPolyRels) {
-			final boolean res =
-					AbstractGeneralizedAffineTerm.areRepresentationsFusible(junction, existingPolyRel, newPolyRel);
-			if (res) {
-				return existingPolyRel;
+	private ParamVerdict compareToExistingRepresentations(final IPolynomialRelation newPolyRel, final CheckMode mode) {
+		final boolean removeExpliedPolyRels = mode == CheckMode.STORE;
+		final boolean allowFission = mode == CheckMode.READ_ONLY_WITH_FISSION;
+		final Set<IPolynomialRelation> existingPolyRels = mPolyRelStore.getRelationsWithSameKey(newPolyRel);
+		final List<IPolynomialRelation> existingPolyRelsToRemove = new ArrayList<>();
+		// If several stored relations allow a fusion or fission, each one alone gives a sound replacement. This happens
+		// e.g. for x >= 4 and the stored relations x >= 3 (fission to x != 3) and x <= 4 (fusion to x = 4). We take
+		// the first fusion, and a fission only if there is no fusion.
+		IPolynomialRelation fusion = null;
+		IPolynomialRelation fusionPartner = null;
+		IPolynomialRelation fission = null;
+		for (final IPolynomialRelation existingPolyRel : existingPolyRels) {
+			final PolyRelComparisonResult comp =
+					PolynomialRelationUtils.compareRepresentations(existingPolyRel, newPolyRel);
+			switch (comp.entailmentStatus()) {
+			case IMPLIES:
+			case EQUIVALENT:
+				return new ParamVerdict(Kind.REDUNDANT);
+			case EXPLIES:
+				if (removeExpliedPolyRels) {
+					existingPolyRelsToRemove.add(existingPolyRel);
+				} else if (allowFission && fission == null) {
+					fission = tryFission(existingPolyRel, newPolyRel);
+				}
+				break;
+			case INCONSISTENT:
+				return new ParamVerdict(Kind.INCONSISTENT);
+			case FUSIBLE:
+				if (fusion == null) {
+					fusion = comp.fusedRelation();
+					fusionPartner = existingPolyRel;
+				}
+				break;
+			case UNKNOWN:
+				break;
+			default:
+				throw new AssertionError("unknown value " + comp);
 			}
+		}
+		if (removeExpliedPolyRels) {
+			// The fusion partner is implied by the fused relation, the other relations by the new relation.
+			if (fusionPartner != null) {
+				existingPolyRelsToRemove.add(fusionPartner);
+			}
+			for (final IPolynomialRelation existing : existingPolyRelsToRemove) {
+				final boolean modified = mPolyRelStore.remove(existing);
+				assert modified : "nothing removed";
+			}
+		}
+		if (fusion != null) {
+			return new ParamVerdict(Kind.FUSIBLE, fusion);
+		}
+		if (fission != null) {
+			return new ParamVerdict(Kind.FISSIONABLE, fission);
 		}
 		return null;
 	}
 
-	protected boolean addPolyRel(final Script script, final PolynomialRelation polyRel,
-			final boolean removeExpliedPolyRels) {
+	/**
+	 * Fission is the inverse of fusion. Let {@code existing} be a stored relation and {@code newRel} a new relation
+	 * that implies {@code existing}. Returns a relation {@code Q} that is different from {@code newRel} such that
+	 * {@code Q ∧ existing} is equivalent to {@code newRel}, or {@code null} if no such relation was found. Example: for
+	 * {@code existing} {@code x >= 42} and {@code newRel} {@code x > 42} the result is {@code x != 42}.
+	 * <p>
+	 * The result is the weakest such relation, namely {@code existing → newRel}. We compute it as
+	 * {@code ¬(¬newRel ∧ existing)}, where the conjunction has to be a fusion.
+	 */
+	private static IPolynomialRelation tryFission(final IPolynomialRelation existing,
+			final IPolynomialRelation newRel) {
+		final PolyRelComparisonResult comp = PolynomialRelationUtils.compareRepresentations(newRel.negate(), existing);
+		if (comp.entailmentStatus() == EntailmentStatus.FUSIBLE) {
+			return comp.fusedRelation().negate();
+		}
+		return null;
+	}
+
+	public boolean addPolyRel(final IPolynomialRelation polyRel) {
 		if (mInconsistent) {
 			throw new AssertionError("must not add if already inconsistent");
 		}
 
-		final Check check = checkPolyRel(script, polyRel, removeExpliedPolyRels);
-		if (check == Check.MAYBE_USEFUL) {
-			if (polyRel.getRelationSymbol().isConvexInequality()) {
-				final PolynomialRelation fusionPartner = isFusibleWithExistingRelations(mScript, Junction.AND, polyRel);
-				if (fusionPartner != null) {
-					mPolyRels.removePair(fusionPartner.getPolynomialTerm().getAbstractVariable2Coefficient(),
-							fusionPartner);
-					final PolynomialRelation fusion =
-							PolynomialRelation.of(polyRel.getPolynomialTerm(), RelationSymbol.EQ);
-					mPolyRels.addPair(fusion.getPolynomialTerm().getAbstractVariable2Coefficient(), fusion);
-					return false;
-				}
-			}
-			mPolyRels.addPair(polyRel.getPolynomialTerm().getAbstractVariable2Coefficient(), polyRel);
-			return false;
-		} else if (check == Check.REDUNDANT) {
-			return false;
-		} else if (check == Check.INCONSISTENT) {
-			return true;
-		} else {
-			throw new AssertionError("unknown value " + check);
+		final ParamVerdict verdict = checkPolyRel(polyRel, CheckMode.STORE);
+		return switch (verdict.kind()) {
+		case MAYBE_USEFUL -> {
+			mPolyRelStore.add(polyRel);
+			yield false;
 		}
+		// The fusion partner has already been removed from the store. The fused relation may allow further fusions,
+		// e.g. x <= 5 and a stored x != 5 give x <= 4, which can be fused with a stored x != 4. Hence we add it like a
+		// new relation. This terminates because the store shrinks with every fusion. Note that this call is virtual:
+		// in a PolyPoNeWithContext, the fused relation is also checked against the context again.
+		case FUSIBLE -> addPolyRel(verdict.replacement());
+		case REDUNDANT -> false;
+		case INCONSISTENT -> true;
+		case FISSIONABLE -> throw new AssertionError("no fission in mode " + CheckMode.STORE);
+		};
 	}
 
 	protected final boolean addNonPolynomial(final Term nonPolynomial) {
@@ -245,70 +370,56 @@ public class PolyPoNe {
 		return result;
 	}
 
-	protected Check checkNegative(final Term term) {
-		Check result;
+	protected ParamVerdict checkNegative(final Term term) {
+		ParamVerdict result;
 		if (mNegative.contains(term)) {
 			assert (!mPositive.contains(term));
-			result = Check.REDUNDANT;
+			result = new ParamVerdict(Kind.REDUNDANT);
 		} else if (mPositive.contains(term)) {
-			result = Check.INCONSISTENT;
+			result = new ParamVerdict(Kind.INCONSISTENT);
 		} else {
-			result = Check.MAYBE_USEFUL;
+			result = new ParamVerdict(Kind.MAYBE_USEFUL);
 		}
 		return result;
 	}
 
-	private final boolean addNegative(final Term term) {
-		final Check check = checkNegative(term);
-		boolean result;
-		switch (check) {
-		case INCONSISTENT:
-			result = true;
-			break;
-		case MAYBE_USEFUL:
+	private boolean addNegative(final Term term) {
+		final ParamVerdict verdict = checkNegative(term);
+		return switch (verdict.kind()) {
+		case MAYBE_USEFUL -> {
 			mNegative.add(term);
-			result = false;
-			break;
-		case REDUNDANT:
-			result = false;
-			break;
-		default:
-			throw new AssertionError("unknown value " + check);
+			yield false;
 		}
-		return result;
+		case REDUNDANT -> false;
+		case INCONSISTENT -> true;
+		case FUSIBLE, FISSIONABLE -> throw new AssertionError("non-polynomial parameters cannot be fused or split");
+		};
 	}
 
-	protected Check checkPositive(final Term term) {
-		Check result;
+	protected ParamVerdict checkPositive(final Term term) {
+		ParamVerdict result;
 		if (mPositive.contains(term)) {
 			assert (!mNegative.contains(term));
-			result = Check.REDUNDANT;
+			result = new ParamVerdict(Kind.REDUNDANT);
 		} else if (mNegative.contains(term)) {
-			result = Check.INCONSISTENT;
+			result = new ParamVerdict(Kind.INCONSISTENT);
 		} else {
-			result = Check.MAYBE_USEFUL;
+			result = new ParamVerdict(Kind.MAYBE_USEFUL);
 		}
 		return result;
 	}
 
-	private final boolean addPositive(final Term term) {
-		final Check check = checkPositive(term);
-		boolean result;
-		switch (check) {
-		case INCONSISTENT:
-			result = true;
-			break;
-		case MAYBE_USEFUL:
+	private boolean addPositive(final Term term) {
+		final ParamVerdict verdict = checkPositive(term);
+		return switch (verdict.kind()) {
+		case MAYBE_USEFUL -> {
 			mPositive.add(term);
-			result = false;
-			break;
-		case REDUNDANT:
-			result = false;
-			break;
-		default:
-			throw new AssertionError("unknown value " + check);
+			yield false;
 		}
-		return result;
+		case REDUNDANT -> false;
+		case INCONSISTENT -> true;
+		case FUSIBLE, FISSIONABLE -> throw new AssertionError("non-polynomial parameters cannot be fused or split");
+		};
 	}
 
 	public final Term and() {
@@ -316,8 +427,8 @@ public class PolyPoNe {
 			return mScript.term("false");
 		}
 		final List<Term> params = new ArrayList<>();
-		for (final Entry<Map<?, Rational>, PolynomialRelation> pair : mPolyRels.getSetOfPairs()) {
-			params.add(pair.getValue().toTerm(mScript));
+		for (final IPolynomialRelation polyRel : mPolyRelStore.getRelations()) {
+			params.add(polyRel.toTerm(mScript));
 		}
 		params.addAll(mPositive);
 		for (final Term term : mNegative) {
@@ -331,14 +442,62 @@ public class PolyPoNe {
 			return mScript.term("true");
 		}
 		final List<Term> params = new ArrayList<>();
-		for (final Entry<Map<?, Rational>, PolynomialRelation> pair : mPolyRels.getSetOfPairs()) {
-			params.add(pair.getValue().negate().toTerm(mScript));
+		for (final IPolynomialRelation polyRel : mPolyRelStore.getRelations()) {
+			params.add(polyRel.negate().toTerm(mScript));
 		}
 		for (final Term term : mPositive) {
 			params.add(SmtUtils.not(mScript, term));
 		}
 		params.addAll(mNegative);
 		return SmtUtils.orWithExtendedLocalSimplification(mScript, true, params);
+	}
+
+	/**
+	 * Stores {@link IPolynomialRelation}s such that the stored relations that are worth comparing with a given relation
+	 * can be found quickly. Relations are grouped by {@link #key}.
+	 */
+	private static final class PolynomialRelationStore {
+		private final HashRelation<Map<?, Rational>, IPolynomialRelation> mKey2Relations = new HashRelation<>();
+
+		/**
+		 * The variable part of the polynomial of {@code rel}, i.e., the variables with their coefficients but without
+		 * the constant. For a {@link BitvectorInequalityWithConstant} this polynomial is the non-constant side, for a
+		 * {@link BitvectorInequalityWithoutConstant} the side chosen by
+		 * {@link BitvectorInequalityWithoutConstant#getKeySide()}.
+		 */
+		private static Map<?, Rational> key(final IPolynomialRelation rel) {
+			final AbstractGeneralizedAffineTerm<?> polynomial = switch (rel) {
+			case PolynomialRelation polynomialRel -> polynomialRel.getPolynomialTerm();
+			case BitvectorInequalityWithConstant bvInequalityRel -> bvInequalityRel.getLhs();
+			case BitvectorInequalityWithoutConstant bvInequalityRel -> bvInequalityRel.getKeySide();
+			default -> throw new IllegalArgumentException("Unexpected value: " + rel);
+			};
+			return polynomial.getAbstractVariable2Coefficient();
+		}
+
+		void add(final IPolynomialRelation rel) {
+			mKey2Relations.addPair(key(rel), rel);
+		}
+
+		boolean remove(final IPolynomialRelation rel) {
+			return mKey2Relations.removePair(key(rel), rel);
+		}
+
+		/**
+		 * @return all stored relations with the same {@link #key} as {@code rel}. This is a live view, hence the store
+		 *         must not be modified while iterating over the result.
+		 */
+		Set<IPolynomialRelation> getRelationsWithSameKey(final IPolynomialRelation rel) {
+			return mKey2Relations.getImage(key(rel));
+		}
+
+		List<IPolynomialRelation> getRelations() {
+			final List<IPolynomialRelation> result = new ArrayList<>();
+			for (final Entry<Map<?, Rational>, IPolynomialRelation> pair : mKey2Relations) {
+				result.add(pair.getValue());
+			}
+			return result;
+		}
 	}
 
 }

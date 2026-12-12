@@ -43,9 +43,12 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AbstractGeneralizedAffineTerm;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation.Xnf;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.EntailmentStatus;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.PolyRelComparisonResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.solverbuilder.LoggingScriptForMainTrackBenchmarks;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
@@ -83,6 +86,12 @@ public class PolynomialRelationTest {
 	private static final String DEFAULT_SOLVER_COMMAND = null;
 
 	private static final boolean USE_QUANTIFIER_ELIMINATION_TO_SIMPLIFY_INPUT_OF_EQUIVALENCE_CHECK = false;
+
+	/**
+	 * If true, the results of {@link PolynomialRelationUtils#compare} are additionally checked by an SMT solver. Useful
+	 * during development, set to false to make the comparison tests faster.
+	 */
+	private static final boolean CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER = true;
 
 	private final IUltimateServiceProvider mServices = UltimateMocks.createUltimateServiceProviderMock(LogLevel.INFO);
 	private final ILogger mLogger = mServices.getLoggingService().getLogger("myLogger");
@@ -599,7 +608,7 @@ public class PolynomialRelationTest {
 		mScript = script;
 		final Term subject = TermParseUtils.parseTerm(mScript, "x");
 		final MultiCaseSolvedBinaryRelation sbr =
-				PolynomialRelation.of(mScript, TermParseUtils.parseTerm(mScript, inputAsString)).solveForSubject(
+				IPolynomialRelation.of(mScript, TermParseUtils.parseTerm(mScript, inputAsString)).solveForSubject(
 						new ManagedScript(mServices, script), subject, Xnf.DNF, Collections.emptySet(), true);
 		Assert.assertNull(sbr);
 	}
@@ -627,7 +636,7 @@ public class PolynomialRelationTest {
 		}
 		mScript = script;
 		final Term inputAsTerm = TermParseUtils.parseTerm(mScript, inputAsString);
-		final PolynomialRelation polyRel = PolynomialRelation.of(mScript, inputAsTerm);
+		final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, inputAsTerm);
 		Assert.assertTrue(polyRel != null);
 		final Term result = polyRel.toTerm(script);
 		mLogger.info("Result: " + result);
@@ -646,20 +655,20 @@ public class PolynomialRelationTest {
 		mScript = script;
 		final Term inputAsTerm = TermParseUtils.parseTerm(script, inputAsString);
 		final Term subject = TermParseUtils.parseTerm(script, "x");
-		final SolvedBinaryRelation sbr = PolynomialRelation.of(mScript, inputAsTerm).solveForSubject(mScript, subject);
+		final SolvedBinaryRelation sbr = IPolynomialRelation.of(mScript, inputAsTerm).solveForSubject(mScript, subject);
 		Assert.assertNull("Solvable, but unsolvable expected", sbr);
 		testMultiCaseSolveForSubject(inputAsTerm, subject, Xnf.DNF);
 		testMultiCaseSolveForSubject(inputAsTerm, subject, Xnf.CNF);
 	}
 
 	private void testSingleCaseSolveForSubject(final Term inputAsTerm, final Term x) {
-		final SolvedBinaryRelation sbr = PolynomialRelation.of(mScript, inputAsTerm).solveForSubject(mScript, x);
+		final SolvedBinaryRelation sbr = IPolynomialRelation.of(mScript, inputAsTerm).solveForSubject(mScript, x);
 		mScript.echo(new QuotedObject("Checking if input and output of solveForSubject are equivalent"));
 		Assert.assertTrue(SmtUtils.areFormulasEquivalent(sbr.toTerm(mScript), inputAsTerm, mScript));
 	}
 
 	private void testMultiCaseSolveForSubject(final Term inputAsTerm, final Term x, final Xnf xnf) {
-		final MultiCaseSolvedBinaryRelation mcsbr = PolynomialRelation.of(mScript, inputAsTerm)
+		final MultiCaseSolvedBinaryRelation mcsbr = IPolynomialRelation.of(mScript, inputAsTerm)
 				.solveForSubject(new ManagedScript(mServices, mScript), x, xnf, Collections.emptySet(), true);
 		mScript.echo(new QuotedObject("Checking if input and output of multiCaseSolveForSubject are equivalent"));
 		final Term solvedAsTerm = mcsbr.toTerm(mScript);
@@ -1091,6 +1100,74 @@ public class PolynomialRelationTest {
 		final String inputSTR = "(> (+ (* 6 x) (* 8 y)) 9)";
 		final String expectedResultAsString = "(< 4 (+ (* 3 x) (* y 4)))";
 		testNormalForm(SOLVER_COMMAND_Z3, inputSTR, expectedResultAsString, funDecls);
+	}
+
+	/**
+	 * Converts both terms to {@link IPolynomialRelation}s, calls
+	 * {@link PolynomialRelationUtils#compare(IPolynomialRelation, IPolynomialRelation)} and checks that the result is
+	 * the expected one (and that the comparison in the other direction gives the switched result). Additionally, if the
+	 * result is not {@code null}, an SMT solver checks that the claimed relationship between the two terms really
+	 * holds.
+	 */
+	private void testCompareRepresentation(final String solverCommand, final String lhsAsString,
+			final String rhsAsString, final PolyRelComparisonResult expected, final FunDecl... funDecls) {
+		final Script script = createSolver(solverCommand);
+		script.setLogic(Logics.ALL);
+		for (final FunDecl funDecl : funDecls) {
+			funDecl.declareFuns(script);
+		}
+		mScript = script;
+		final Term lhsTerm = TermParseUtils.parseTerm(mScript, lhsAsString);
+		final Term rhsTerm = TermParseUtils.parseTerm(mScript, rhsAsString);
+		final IPolynomialRelation lhs = IPolynomialRelation.of(mScript, lhsTerm);
+		final IPolynomialRelation rhs = IPolynomialRelation.of(mScript, rhsTerm);
+		Assert.assertNotNull("not a polynomial relation: " + lhsAsString, lhs);
+		Assert.assertNotNull("not a polynomial relation: " + rhsAsString, rhs);
+		final PolyRelComparisonResult result = PolynomialRelationUtils.compare(lhs, rhs);
+		Assert.assertEquals("unexpected comparison result", expected, result);
+		final PolyRelComparisonResult otherDirection = PolynomialRelationUtils.compare(rhs, lhs);
+		Assert.assertEquals("comparison in other direction does not match", result.reverseDirection(), otherDirection);
+		if (!CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER) {
+			return;
+		}
+		final boolean implies = isUnsat(SmtUtils.and(mScript, lhsTerm, SmtUtils.not(mScript, rhsTerm)));
+		final boolean explies = isUnsat(SmtUtils.and(mScript, rhsTerm, SmtUtils.not(mScript, lhsTerm)));
+		if (result.entailmentStatus() == EntailmentStatus.FUSIBLE) {
+			// The fused relation itself is not checked here, only that the conjunction is satisfiable.
+			Assert.assertFalse("terms are inconsistent", isUnsat(SmtUtils.and(mScript, lhsTerm, rhsTerm)));
+		}
+		switch (result.entailmentStatus()) {
+		case FUSIBLE:
+		case UNKNOWN:
+			// Nothing is claimed, the relations may still be related.
+			break;
+		case INCONSISTENT:
+			Assert.assertTrue("terms are not inconsistent", isUnsat(SmtUtils.and(mScript, lhsTerm, rhsTerm)));
+			break;
+		case IMPLIES:
+			Assert.assertTrue("lhs does not imply rhs", implies);
+			break;
+		case EXPLIES:
+			Assert.assertTrue("rhs does not imply lhs", explies);
+			break;
+		case EQUIVALENT:
+			Assert.assertTrue("terms are not equivalent", implies && explies);
+			break;
+		default:
+			throw new AssertionError("unknown value " + result);
+		}
+	}
+
+	private boolean isUnsat(final Term term) {
+		mScript.push(1);
+		try {
+			mScript.assertTerm(term);
+			final LBool lbool = mScript.checkSat();
+			Assert.assertNotEquals("Insufficient resources to check soundness", LBool.UNKNOWN, lbool);
+			return lbool == LBool.UNSAT;
+		} finally {
+			mScript.pop(1);
+		}
 	}
 
 }

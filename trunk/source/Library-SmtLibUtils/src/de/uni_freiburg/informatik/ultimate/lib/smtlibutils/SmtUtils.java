@@ -54,7 +54,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndex;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.BinaryNumericRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol.BvSignedness;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.CnfTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.DnfTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer;
@@ -66,7 +65,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AffineSub
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AffineTerm;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AffineTermTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialTerm;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialTermTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStore3;
@@ -95,6 +94,7 @@ import de.uni_freiburg.informatik.ultimate.util.CoreUtil;
 import de.uni_freiburg.informatik.ultimate.util.DebugMessage;
 import de.uni_freiburg.informatik.ultimate.util.ReflectionUtil;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
@@ -730,7 +730,7 @@ public final class SmtUtils {
 					return SmtUtils.binaryEquality(script, appTerm.getParameters()[0], appTerm.getParameters()[1]);
 				}
 				if (funcName.equals("<") || funcName.equals("<=") || funcName.equals(">") || funcName.equals(">=")) {
-					final PolynomialRelation polyRel = PolynomialRelation.of(script, term);
+					final IPolynomialRelation polyRel = IPolynomialRelation.of(script, term);
 					return polyRel.negate().toTerm(script);
 				}
 			}
@@ -819,7 +819,7 @@ public final class SmtUtils {
 		if (!SmtSortUtils.isBitvecSort(rhs.getSort())) {
 			throw new UnsupportedOperationException("need BitVec sort");
 		}
-		return PolynomialRelation.of(script, RelationSymbol.EQ, lhs, rhs).toTerm(script);
+		return IPolynomialRelation.of(script, RelationSymbol.EQ, lhs, rhs).toTerm(script);
 	}
 
 	/**
@@ -833,7 +833,7 @@ public final class SmtUtils {
 		if (!rhs.getSort().isNumericSort()) {
 			throw new UnsupportedOperationException("need numeric sort");
 		}
-		return PolynomialRelation.of(script, RelationSymbol.EQ, lhs, rhs).toTerm(script);
+		return IPolynomialRelation.of(script, RelationSymbol.EQ, lhs, rhs).toTerm(script);
 	}
 
 	/**
@@ -1464,7 +1464,7 @@ public final class SmtUtils {
 			}
 		}
 		if (SmtSortUtils.isNumericSort(lhs.getSort())) {
-			return PolynomialRelation.of(script, RelationSymbol.convert(functionSymbol), lhs, rhs).toTerm(script);
+			return IPolynomialRelation.of(script, RelationSymbol.convert(functionSymbol), lhs, rhs).toTerm(script);
 		} else {
 			assert SmtSortUtils.isBitvecSort(lhs.getSort());
 			// TODO 20220908 Matthias: Minor improvements still possible. E.g., everything
@@ -2798,14 +2798,6 @@ public final class SmtUtils {
 		final BigInteger minusOne = BigInteger.valueOf(2).pow(vecSize).subtract(BigInteger.ONE);
 		final Rational rationalMinusOne = Rational.valueOf(minusOne, BigInteger.ONE);
 		return number.equals(rationalMinusOne);
-	}
-
-	public BigInteger computeSmallestRepresentableBitvector(final Sort bv, final BvSignedness signedness) {
-		return null;
-	}
-
-	public BigInteger computeLargestRepresentableBitvector(final Sort bv, final BvSignedness signedness) {
-		return null;
 	}
 
 	public static boolean isAbsorbingElement(final String booleanConnective, final Term term) {

@@ -49,9 +49,9 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.ExtendedSimp
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.StatisticsScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.UnfTransformer;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.logic.FormulaUnLet;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
 import de.uni_freiburg.informatik.ultimate.logic.Logics;
@@ -78,7 +78,7 @@ public class SimplificationTest {
 	private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt";
 	// private static final String SOLVER_COMMAND = "z3 SMTLIB2_COMPLIANT=true -t:12000 -memory:2024 -smt2 -in";
 	// private static final String SOLVER_COMMAND = "INTERNAL_SMTINTERPOL:10000";
-	
+
 	/**
 	 * Do not only run the formula simplification but the quantifier elimination with SIMPLIFY_DDA2.
 	 * 
@@ -135,7 +135,7 @@ public class SimplificationTest {
 	public void ddaExample6() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x"), };
 		final String formulaAsString = "(and (distinct x 1) (or (<= x 0) (> x 2) (= x 1)))";
-		final String expectedResultAsString = "(and (not (= x 1)) (or (< 2 x) (< x 1)))";
+		final String expectedResultAsString = "(and (not (= x 1)) (not (= 2 x)))";
 		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
@@ -218,7 +218,7 @@ public class SimplificationTest {
 		final FunDecl[] funDecls =
 				{ new FunDecl(SmtSortUtils::getRealSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "A"), };
 		final String formulaAsString = "(and (not (= x 7.0)) (<= x 7.0))";
-		final String expectedResultAsString = "(and (not (= x 7.0)) (<= x 7.0))";
+		final String expectedResultAsString = "(< x 7.0)";
 		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
@@ -258,7 +258,7 @@ public class SimplificationTest {
 		final FunDecl[] funDecls =
 				{ new FunDecl(SmtSortUtils::getRealSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "A"), };
 		final String formulaAsString = "(and (not (= x 7.0)) (>= x 7.0))";
-		final String expectedResultAsString = "(and (not (= 7.0 x)) (<= 7.0 x))";
+		final String expectedResultAsString = "(< 7.0 x)";
 		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
@@ -815,7 +815,7 @@ public class SimplificationTest {
 	}
 
 	@Test
-	public void fusionByConextForDisjunction() {
+	public void fusionByContextForDisjunction() {
 		final FunDecl[] funDecls =
 				{ new FunDecl(SmtSortUtils::getIntSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "B") };
 		final String formulaAsString = "(and (>= x 42) (or B (<= x 42)))";
@@ -824,8 +824,48 @@ public class SimplificationTest {
 				mLogger, mMgdScript, mCsvWriter);
 	}
 
+	/**
+	 * In the context {@code x >= 42}, the disjunct {@code x > 42} can be weakened to {@code x != 42}.
+	 */
 	@Test
-	public void fusionByConextForConjunction() {
+	public void fissionByContextForDisjunction() {
+		final FunDecl[] funDecls =
+				{ new FunDecl(SmtSortUtils::getIntSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "B") };
+		final String formulaAsString = "(and (>= x 42) (or B (> x 42)))";
+		final String simplified = "(and (<= 42 x) (or B (not (= 42 x))))";
+		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
+				mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * In the context {@code x >= 42}, the conjunct {@code x > 42} can be weakened to {@code x != 42}.
+	 */
+	@Test
+	public void fissionByContextForConjunction() {
+		final FunDecl[] funDecls =
+				{ new FunDecl(SmtSortUtils::getIntSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "B") };
+		final String formulaAsString = "(or (< x 42) (and B (> x 42)))";
+		final String simplified = "(or (and B (not (= 42 x))) (< x 42))";
+		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
+				mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Each fusion moves the upper bound to a value that is excluded by a disequality, so the result of a fusion can be
+	 * fused again: {@code x <= 5} and {@code x != 5} give {@code x <= 4}, with {@code x != 4} this gives
+	 * {@code x <= 3}, and with {@code x >= 3} this gives {@code x = 3}.
+	 */
+	@Test
+	public void chainedFusion() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
+		final String formulaAsString = "(and (not (= x 5)) (not (= x 4)) (>= x 3) (<= x 5))";
+		final String simplified = "(= 3 x)";
+		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
+				mLogger, mMgdScript, mCsvWriter);
+	}
+
+	@Test
+	public void fusionByContextForConjunction() {
 		final FunDecl[] funDecls =
 				{ new FunDecl(SmtSortUtils::getIntSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "B") };
 		final String formulaAsString = "(or (< x 42) (and B (<= x 42)))";
@@ -1358,6 +1398,16 @@ public class SimplificationTest {
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
 
+	@Test
+	public void bitvectorInequality() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort32, "x"),
+				new FunDecl(QuantifierEliminationTest::getBitvectorSort32, "y"), };
+		final String formulaAsString = "(and (= (bvadd x y) (_ bv7 32)) (bvsle (bvadd x y) (_ bv13 32)))";
+		final String simplified = "(= (_ bv7 32) (bvadd x y))";
+		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
+				mLogger, mMgdScript, mCsvWriter);
+	}
+
 	static void runSimplificationTest(final FunDecl[] funDecls, final String eliminationInputAsString,
 			final String expectedResultAsString, final SimplificationTechnique simplificationTechnique,
 			final IUltimateServiceProvider services, final ILogger logger, final ManagedScript mgdScript,
@@ -1379,7 +1429,7 @@ public class SimplificationTest {
 			Assert.assertTrue("Elimination output is not quantifier-free ", resultIsQuantifierFree);
 		} else {
 			final ExtendedSimplificationResult esr =
-				SmtUtils.simplifyWithStatistics(mgdScript, unf, services, simplificationTechnique);
+					SmtUtils.simplifyWithStatistics(mgdScript, unf, services, simplificationTechnique);
 			result = esr.getSimplifiedTerm();
 			logger.info("Simplified result: " + esr.getSimplifiedTerm());
 			logger.info(esr.buildSizeReductionMessage());
