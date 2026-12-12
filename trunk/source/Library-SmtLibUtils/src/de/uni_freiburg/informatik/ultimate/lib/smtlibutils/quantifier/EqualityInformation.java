@@ -34,6 +34,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Binary
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -137,7 +138,7 @@ public class EqualityInformation {
 				// not even binary equality relation that contains givenTerm
 				continue;
 			}
-			final IPolynomialRelation polyRel = IPolynomialRelation.of(script, context[i]);
+			final PolynomialRelation polyRel = PolynomialRelation.of(script, context[i]);
 			if (polyRel == null) {
 				continue;
 			}
@@ -189,7 +190,7 @@ public class EqualityInformation {
 		final Set<Term> equivalentTerms = new HashSet<>();
 		final Set<Term> disjointTerms = new HashSet<>();
 		for (int i = 0; i < context.length; i++) {
-			final IPolynomialRelation polyRel = IPolynomialRelation.of(script, context[i]);
+			final PolynomialRelation polyRel = PolynomialRelation.of(script, context[i]);
 			if (polyRel == null) {
 				continue;
 			}
