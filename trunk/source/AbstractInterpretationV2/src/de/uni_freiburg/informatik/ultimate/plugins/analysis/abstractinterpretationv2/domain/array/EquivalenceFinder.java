@@ -9,7 +9,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AffineTerm;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
@@ -19,7 +18,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
 
 public class EquivalenceFinder {
 	private final Script mScript;
-	private final Set<IPolynomialRelation> mRelations;
+	private final Set<PolynomialRelation> mRelations;
 
 	public EquivalenceFinder(final Term term, final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mScript = mgdScript.getScript();
@@ -29,7 +28,7 @@ public class EquivalenceFinder {
 
 	public UnionFind<Term> getEquivalences(final Set<? extends Term> neededEquivalenceClasses) {
 		final UnionFind<Term> result = new UnionFind<>();
-		for (final IPolynomialRelation relation : mRelations) {
+		for (final PolynomialRelation relation : mRelations) {
 			for (final Term var : neededEquivalenceClasses) {
 				final SolvedBinaryRelation sbr = relation.solveForSubject(mScript, var);
 				if (sbr == null) {
@@ -45,8 +44,8 @@ public class EquivalenceFinder {
 		return result;
 	}
 
-	private Set<IPolynomialRelation> getEquivalenceRelations(final Term term) {
-		final Set<IPolynomialRelation> result = new HashSet<>();
+	private Set<PolynomialRelation> getEquivalenceRelations(final Term term) {
+		final Set<PolynomialRelation> result = new HashSet<>();
 		final Set<AffineTerm> leqTerms = new HashSet<>();
 		for (final Term conjunct : SmtUtils.getConjuncts(term)) {
 			final PolynomialRelation polyRel =
@@ -67,7 +66,7 @@ public class EquivalenceFinder {
 				final AffineTerm negative = symbol == RelationSymbol.LEQ ? affine2 : affine1;
 				if (leqTerms.contains(negative)) {
 					leqTerms.remove(negative);
-					result.add(IPolynomialRelation.of(positive, RelationSymbol.EQ));
+					result.add(PolynomialRelation.of(positive, RelationSymbol.EQ));
 				} else {
 					leqTerms.add(positive);
 				}
