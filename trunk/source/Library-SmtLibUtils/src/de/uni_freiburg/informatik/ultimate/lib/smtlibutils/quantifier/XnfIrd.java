@@ -154,7 +154,8 @@ public class XnfIrd extends XjunctPartialQuantifierElimination {
 				case BVSLT:
 				case BVSGE:
 				case BVSGT:
-					throw new AssertionError("cannot have been transformed to PolynomialRelation");
+					// bitvector bounds are not trivially satisfiable (e.g., x <u a requires a != 0), leave them to TIR
+					return null;
 				default:
 					throw new AssertionError("unknown functionSymbol");
 				}

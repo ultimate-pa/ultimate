@@ -26,7 +26,6 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
@@ -126,15 +125,6 @@ public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityR
 	@Override
 	public Term toTerm(final Script script) {
 		return getRelationSymbol().constructTerm(script, getLhs().toTerm(script), getRhs().toTerm(script));
-	}
-
-	/**
-	 * Solving for a subject would mean moving terms across the relation, which is unsound for bitvectors under
-	 * wraparound, so this is not attempted.
-	 */
-	@Override
-	public SolvedBinaryRelation solveForSubject(final Script script, final Term subject) {
-		return null;
 	}
 
 }

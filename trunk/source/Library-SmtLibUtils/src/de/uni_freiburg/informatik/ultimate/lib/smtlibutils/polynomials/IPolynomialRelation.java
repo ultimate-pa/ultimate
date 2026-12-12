@@ -52,7 +52,7 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
  * terms, never combined via subtraction. Needed for bitvector inequalities, where reducing to a single term compared
  * against zero is unsound under two's-complement wraparound.
  * </ul>
- * </p>
+ * The factories {@code of} choose the implementation.
  *
  * @author Leonard Fichtner
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
@@ -68,25 +68,43 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	}
 
 	// --- static factories ---
-	// The factories build a PolynomialRelation. They return null for bitvector inequalities on purpose: subtracting
-	// both sides is unsound under wraparound. PolyPoNe builds a BitvectorInequalityRelation itself, see
-	// BitvectorInequalityRelation.of.
 
-	static IPolynomialRelation of(final AbstractGeneralizedAffineTerm<?> agat, final RelationSymbol relationSymbol) {
-		return PolynomialRelation.of(agat, relationSymbol);
-	}
-
+	/**
+	 * Like {@link #of(Script, Term, TransformInequality)} without a transformation of inequalities.
+	 */
 	static IPolynomialRelation of(final Script script, final Term term) {
-		return PolynomialRelation.of(script, term);
+		return of(script, term, TransformInequality.NO_TRANFORMATION);
 	}
 
+	/**
+	 * @return an {@link IBitvectorInequalityRelation} for a bitvector inequality and a {@link PolynomialRelation}
+	 *         otherwise (a bitvector inequality whose constant is the minimum or maximum of the sort collapses to a
+	 *         {@link PolynomialRelation}, see {@link IBitvectorInequalityRelation#of(Script, Term)}), or {@code null}
+	 *         if {@code term} is not a binary relation or a side is not a polynomial. Callers that need a
+	 *         {@link PolynomialRelation} (e.g., for {@code getPolynomialTerm}) use
+	 *         {@link PolynomialRelation#of(Script, Term, TransformInequality)}, which returns {@code null} for
+	 *         bitvector inequalities. The transformation of inequalities only applies to Int relations, it is ignored
+	 *         for bitvector inequalities.
+	 */
 	static IPolynomialRelation of(final Script script, final Term term, final TransformInequality transformInequality) {
+		// IBitvectorInequalityRelation.of returns null without converting the sides if term is not a bitvector
+		// inequality, PolynomialRelation.of returns null for bitvector inequalities.
+		final IPolynomialRelation bvInequality = IBitvectorInequalityRelation.of(script, term);
+		if (bvInequality != null) {
+			return bvInequality;
+		}
 		return PolynomialRelation.of(script, term, transformInequality);
 	}
 
 	static IPolynomialRelation of(final Script script, final RelationSymbol relationSymbol, final Term lhs,
 			final Term rhs) {
-		return PolynomialRelation.of(script, relationSymbol, lhs, rhs);
+		final IPolynomialTerm lhsPoly = PolynomialTermTransformer.convert(script, lhs);
+		final IPolynomialTerm rhsPoly = PolynomialTermTransformer.convert(script, rhs);
+		if (lhsPoly == null || rhsPoly == null) {
+			throw new AssertionError("lhs or rhs not suitable for polynomial");
+		}
+		return IPolynomialRelation.of(TransformInequality.NO_TRANFORMATION, relationSymbol,
+				(AbstractGeneralizedAffineTerm<?>) lhsPoly, (AbstractGeneralizedAffineTerm<?>) rhsPoly);
 	}
 
 	static IPolynomialRelation of(final TransformInequality transformInequality, final RelationSymbol relationSymbol,
@@ -121,15 +139,6 @@ public interface IPolynomialRelation extends IBinaryRelation, ITermProvider {
 	 * @return the sort of the terms that are related, e.g., Int, Real, or a bitvector sort (not Bool).
 	 */
 	Sort getSort();
-
-	/**
-	 * @return the single polynomial term &psi; such that &psi; &#9657; 0 is equivalent to this relation. Only
-	 *         {@link PolynomialRelation} has such a term, {@link IBitvectorInequalityRelation} throws an
-	 *         {@link UnsupportedOperationException}. Kept on this interface because
-	 *         {@link ExplicitLhsPolynomialRelation} and {@link PolyPoNeWithContext} call it on values typed as
-	 *         {@link IPolynomialRelation}.
-	 */
-	AbstractGeneralizedAffineTerm<?> getPolynomialTerm();
 
 	@Override
 	Term toTerm(Script script);

@@ -52,10 +52,12 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Relati
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AbstractGeneralizedAffineTerm;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.ExplicitLhsPolynomialRelation;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialTerm;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.Monomial;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IBitvectorInequalityRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialTerm;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.Monomial;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialTermTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionTir.TirPossibility.CostEstimation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionTir.TirPossibility.Difficulty;
@@ -78,8 +80,10 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
  * inequalities (for integers), apply distributivity to move the ∨-operator out and and apply the transformation above
  * to each disjunct. If relations do not have the form t ≤ x we use our {@link IPolynomialRelation}s and
  * {@link SolvedBinaryRelation}s and try to bring them into this form. For universal quantification we apply the dual
- * transformation. For each sort we deviate slightly from the general explanation above. Our transformation is very
- * similar to the "Omega Test" explained the following paper.
+ * transformation. For each sort we deviate slightly from the general explanation above. For bitvector inequalities we
+ * never move terms from one side of the relation to the other (unsound under wraparound), hence x has to be one side
+ * of the relation or its bitwise complement, see {@link IBitvectorInequalityRelation#solveForSubject(Script, Term)}.
+ * Our transformation is very similar to the "Omega Test" explained the following paper.
  *
  * <pre>
  * 2003TPHOLs - Norrish - Complete Integer Decision Procedures as Derived Rules in HOL
@@ -276,22 +280,18 @@ public class DualJunctionTir extends DualJunctionQuantifierElimination {
 			}
 		}
 		for (final Term t : withEliminatee) {
-			final IPolynomialRelation polyRel = IPolynomialRelation.of(script, t, tfi);
+			final IPolynomialRelation rel = IPolynomialRelation.of(script, t, tfi);
 			final ExplicitLhsPolynomialRelation elpr;
-			if (polyRel == null) {
-				final BinaryNumericRelation bnr = BinaryNumericRelation.convert(t);
-				if (bnr == null) {
-					return null;
-				}
-				final SolvedBinaryRelation sbr = bnr.solveForSubject(script, eliminatee);
+			if (rel instanceof IBitvectorInequalityRelation) {
+				// Terms are never moved across a bitvector inequality (unsound under wraparound), hence the eliminatee
+				// has to be one side of the relation or its complement, see
+				// IBitvectorInequalityRelation#solveForSubject.
+				final SolvedBinaryRelation sbr = rel.solveForSubject(script, eliminatee);
 				if (sbr == null) {
 					return null;
 				}
-				// convert sbr to elpr
-				final IPolynomialTerm polyRhs = PolynomialTermTransformer.convert(script, sbr.getRightHandSide());
-				elpr = new ExplicitLhsPolynomialRelation(sbr.getRelationSymbol(), Rational.ONE,
-						new Monomial(sbr.getLeftHandSide(), Rational.ONE), polyRhs);
-			} else {
+				elpr = toExplicitLhsPolynomialRelation(script, sbr);
+			} else if (rel instanceof PolynomialRelation polyRel) {
 				elpr = ExplicitLhsPolynomialRelation.moveMonomialToLhs(script, eliminatee, polyRel);
 				if (elpr == null) {
 					return null;
@@ -304,6 +304,18 @@ public class DualJunctionTir extends DualJunctionQuantifierElimination {
 								.isBvMinusOneButNotOne(elpr.getLhsCoefficient(), elpr.getLhsMonomial().getSort()))) {
 					return null;
 				}
+			} else {
+				assert rel == null : "unknown kind of relation " + rel;
+				// The sides are not polynomials, the eliminatee has to be one side of the relation.
+				final BinaryNumericRelation bnr = BinaryNumericRelation.convert(t);
+				if (bnr == null) {
+					return null;
+				}
+				final SolvedBinaryRelation sbr = bnr.solveForSubject(script, eliminatee);
+				if (sbr == null) {
+					return null;
+				}
+				elpr = toExplicitLhsPolynomialRelation(script, sbr);
 			}
 			switch (elpr.getRelationSymbol()) {
 			case GEQ:
@@ -405,6 +417,16 @@ public class DualJunctionTir extends DualJunctionQuantifierElimination {
 			result.addAntiDerRelation(lower, upper);
 		}
 		return result;
+	}
+
+	/**
+	 * Converts {@code x ▷ t} to the {@link ExplicitLhsPolynomialRelation} {@code 1·x ▷ t}.
+	 */
+	private static ExplicitLhsPolynomialRelation toExplicitLhsPolynomialRelation(final Script script,
+			final SolvedBinaryRelation sbr) {
+		final IPolynomialTerm polyRhs = PolynomialTermTransformer.convert(script, sbr.getRightHandSide());
+		return new ExplicitLhsPolynomialRelation(sbr.getRelationSymbol(), Rational.ONE,
+				new Monomial(sbr.getLeftHandSide(), Rational.ONE), polyRhs);
 	}
 
 	/**

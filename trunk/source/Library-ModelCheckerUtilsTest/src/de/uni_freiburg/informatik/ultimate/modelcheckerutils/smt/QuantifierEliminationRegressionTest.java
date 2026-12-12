@@ -1344,6 +1344,151 @@ public class QuantifierEliminationRegressionTest {
 	}
 
 	/**
+	 * The eliminatee is one side of each (normalized) bitvector inequality, the other side is compound.
+	 */
+	@Test
+	public void bvTirSubjectIsOneSide() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule x (bvadd hi (_ bv1 8))) (bvuge x lo)))";
+		final String expectedResult = "(bvule lo (bvadd hi (_ bv1 8)))";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * (bvnot x) reverses the order, hence (bvule (bvnot x) hi) is a lower bound (bvule (bvnot hi) x).
+	 */
+	@Test
+	public void bvTirBvnot() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule (bvnot x) hi) (bvule x lo)))";
+		final String expectedResult = "(bvule (bvnot hi) lo)";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Soundness: the offset must not be moved to the other side, (bvule (bvadd x 1) hi) and (bvule x (bvadd hi 255))
+	 * differ for x = 255 and for hi = 0.
+	 */
+	@Test
+	public void bvTirOffsetIsNotMoved() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule (bvadd x (_ bv1 8)) hi) (bvule lo x)))";
+		final String expectedResult = inputSTR;
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, false, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * IRD must not crash on a bitvector bound that can be solved for the eliminatee.
+	 */
+	@Test
+	public void bvIrdBareUpperBound() {
+		final FunDecl[] funDecls = { };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (bvule x (_ bv3 8)))";
+		final String expectedResult = "true";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Syntactically, the eliminatee is not a side of the first relation, but it is after normalization.
+	 */
+	@Test
+	public void bvTirSubjectIsOneSideAfterNormalization() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule (bvadd x (_ bv0 8)) hi) (bvule lo (bvadd (_ bv3 8) x (_ bv253 8)))))";
+		final String expectedResult = "(bvule lo hi)";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Like {@link #bvTirBvnot()} but signed, (bvnot x) reverses the signed order as well.
+	 */
+	@Test
+	public void bvTirBvnotSigned() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvsle (bvnot x) hi) (bvsle x lo)))";
+		final String expectedResult = "(bvsle (bvnot hi) lo)";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * (bvult (bvnot x) 5) is the lower bound (bvugt x 250).
+	 */
+	@Test
+	public void bvTirBvnotWithConstant() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvult (bvnot x) (_ bv5 8)) (bvule x lo)))";
+		final String expectedResult = "(bvult (_ bv250 8) lo)";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Both bounds are bounds of (bvnot x): (bvnot hi) <=u x <=u (bvnot lo).
+	 */
+	@Test
+	public void bvTirBvnotInBothBounds() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule (bvnot x) hi) (bvule lo (bvnot x))))";
+		final String expectedResult = "(bvule lo hi)";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Dual of {@link #bvTirBvnot()}.
+	 */
+	@Test
+	public void bvTirBvnotForall() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(forall ((x (_ BitVec 8))) (or (bvugt (bvnot x) hi) (bvugt x lo)))";
+		final String expectedResult = "(bvult lo (bvnot hi))";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Bitvector bounds of (bvnot x) together with a disequality that TIR splits into two strict bounds.
+	 */
+	@Test
+	public void bvTirBvnotAndDisequality() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi", "a") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule (bvnot x) hi) (bvule x lo) (not (= x a))))";
+		final String expectedResult = "(and (bvule (bvnot hi) lo) (or (bvult (bvnot hi) a) (bvult a lo)))";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Soundness: (bvneg x) does not reverse the order (bvneg 0 is 0), hence (bvule (bvneg x) hi) is not a lower bound
+	 * of x.
+	 */
+	@Test
+	public void bvTirBvnegIsNotMoved() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule (bvneg x) hi) (bvule x lo)))";
+		final String expectedResult = inputSTR;
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, false, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Soundness: the eliminatee occurs on both sides of the first relation, it is no bound of x.
+	 */
+	@Test
+	public void bvTirEliminateeOnBothSides() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo", "hi") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule x (bvadd x hi)) (bvule lo x)))";
+		final String expectedResult = inputSTR;
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, false, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * (bvule x 0) collapses to the equality (= x 0).
+	 */
+	@Test
+	public void bvBoundAtSortBoundaryBecomesEquality() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "lo") };
+		final String inputSTR = "(exists ((x (_ BitVec 8))) (and (bvule x (_ bv0 8)) (bvule lo x)))";
+		final String expectedResult = "(= lo (_ bv0 8))";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, inputSTR, expectedResult, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
 	 * Check that we do not accidentally divide by two in the first conjunct.
 	 */
 	@Test

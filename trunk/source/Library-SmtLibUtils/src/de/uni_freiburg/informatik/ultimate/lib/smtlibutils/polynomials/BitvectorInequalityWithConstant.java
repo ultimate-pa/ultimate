@@ -30,7 +30,6 @@ import java.math.BigInteger;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
@@ -51,8 +50,8 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * ({@code x >=u 5}), see {@link #constantIsUpperBound()}. {@link #toTerm(Script)} writes a lower bound with the mirrored
  * "less" symbol and the constant first ({@code 5 <=u x}), so the four "greater" symbols never occur in terms.
  * <p>
- * If the polynomial is a bare variable (coefficient 1, no offset, see {@link #isBareVariableVsBareConstant()}),
- * the relation can in addition be solved for its variable ({@link #solveForSubject(Script, Term)}).
+ * If the polynomial is a variable or its complement, the relation can in addition be solved for this variable, see
+ * {@link IBitvectorInequalityRelation#solveForSubject(Script, Term)}.
  *
  * @author Roman Vintonyak
  */
@@ -141,20 +140,12 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	}
 
 	/**
-	 * @return true iff the non-constant side of this relation is a bare variable (coefficient 1, no offset). Only for
-	 *         this shape can the relation be solved for the variable.
+	 * @return true iff the non-constant side of this relation is a bare variable (coefficient 1, no offset).
 	 */
 	public boolean isBareVariableVsBareConstant() {
 		return mLhs.getConstant().equals(Rational.ZERO)
 				&& mLhs.getAbstractVariable2Coefficient().size() == 1
 				&& mLhs.getAbstractVariable2Coefficient().values().iterator().next().equals(Rational.ONE);
-	}
-
-	/**
-	 * Only meaningful if {@link #isBareVariableVsBareConstant()} is true.
-	 */
-	Term getBareVariableTerm(final Script script) {
-		return mLhs.getAbstractVariableAsTerm2Coefficient(script).keySet().iterator().next();
 	}
 
 	private Term getConstantTerm(final Script script) {
@@ -291,22 +282,6 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * Only handles the case where {@code subject} is already alone on the left-hand side (see
-	 * {@link #isBareVariableVsBareConstant()}) - there is nothing to move or compute in that case, the answer is just
-	 * the stored fields read back out. Returns {@code null} for anything else (a compound side, or another variable).
-	 * Solving for a subject inside a bitvector expression would mean moving terms across the relation, which is
-	 * unsound for bitvectors under wraparound, so it is not attempted.
-	 */
-	@Override
-	public SolvedBinaryRelation solveForSubject(final Script script, final Term subject) {
-		if (!isBareVariableVsBareConstant() || !subject.equals(getBareVariableTerm(script))) {
-			// Wrong shape, or the subject is not the variable of this relation.
-			return null;
-		}
-		return new SolvedBinaryRelation(subject, getConstantTerm(script), mRelationSymbol);
 	}
 
 }

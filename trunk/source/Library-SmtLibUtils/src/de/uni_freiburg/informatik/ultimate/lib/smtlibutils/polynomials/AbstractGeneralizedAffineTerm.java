@@ -39,9 +39,7 @@ import java.util.function.Predicate;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Junction;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SubtermPropertyChecker;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
@@ -769,74 +767,6 @@ public abstract class AbstractGeneralizedAffineTerm<AVAR> extends Term implement
 			result = Equivalence.INCOMPARABLE;
 		}
 		return result;
-	}
-
-
-
-	public static boolean areRepresentationsFusible(final Junction junction, final IPolynomialRelation lhs,
-			final IPolynomialRelation rhs) {
-		if (!lhs.getPolynomialTerm().getSort().equals(rhs.getPolynomialTerm().getSort())) {
-			throw new AssertionError("Cannot compare polynomials of different sorts");
-		}
-		final AbstractGeneralizedAffineTerm<?> lhsTerm = lhs.getPolynomialTerm();
-		final AbstractGeneralizedAffineTerm<?> rhsTerm = rhs.getPolynomialTerm();
-		if (!lhsTerm.getAbstractVariable2Coefficient().equals(rhsTerm.getAbstractVariable2Coefficient())) {
-			throw new AssertionError("incomparable");
-		}
-		if (!lhs.getRelationSymbol().isConvexInequality() && !rhs.getRelationSymbol().isConvexInequality()) {
-			return false;
-		}
-		final RelationSymbol lhsRelationSymbol;
-		final RelationSymbol rhsRelationSymbol;
-		final Rational lhsConstant;
-		final Rational rhsConstant;
-		if (SmtSortUtils.isIntSort(lhs.getPolynomialTerm().getSort())) {
-			lhsRelationSymbol = lhs.getRelationSymbol().getCorrespondingNonStrictRelationSymbol();
-			rhsRelationSymbol = rhs.getRelationSymbol().getCorrespondingNonStrictRelationSymbol();
-			lhsConstant = lhs.getPolynomialTerm().getConstant()
-					.add(lhs.getRelationSymbol().getOffsetForStrictToNonstrictTransformation());
-			rhsConstant = rhs.getPolynomialTerm().getConstant()
-					.add(rhs.getRelationSymbol().getOffsetForStrictToNonstrictTransformation());
-		} else {
-			lhsRelationSymbol = lhs.getRelationSymbol();
-			rhsRelationSymbol = rhs.getRelationSymbol();
-			lhsConstant = lhs.getPolynomialTerm().getConstant();
-			rhsConstant = rhs.getPolynomialTerm().getConstant();
-		}
-		return areRepresentationsFusibleHelper(junction, lhsRelationSymbol, rhsRelationSymbol, lhsConstant,
-				rhsConstant);
-	}
-
-	/**
-	 */
-	private static boolean areRepresentationsFusibleHelper(final Junction junction,
-			final RelationSymbol lhsRelationSymbol, final RelationSymbol rhsRelationSymbol, final Rational lhsConstant,
-			final Rational rhsConstant) {
-		if (!lhsRelationSymbol.isConvexInequality() || !rhsRelationSymbol.isConvexInequality()) {
-			return false;
-		}
-		switch (junction) {
-		case AND:
-			if (lhsRelationSymbol.equals(RelationSymbol.LEQ) && rhsRelationSymbol.equals(RelationSymbol.GEQ)
-					|| lhsRelationSymbol.equals(RelationSymbol.GEQ) && rhsRelationSymbol.equals(RelationSymbol.LEQ)) {
-				if (rhsConstant.equals(lhsConstant)) {
-					return true;
-				}
-			}
-			return false;
-		case OR:
-			if (lhsRelationSymbol.equals(RelationSymbol.LESS) && rhsRelationSymbol.equals(RelationSymbol.GREATER)
-					|| lhsRelationSymbol.equals(RelationSymbol.GREATER)
-							&& rhsRelationSymbol.equals(RelationSymbol.LESS)) {
-				if (rhsConstant.equals(lhsConstant)) {
-					return true;
-				}
-			}
-			return false;
-		default:
-			throw new AssertionError();
-
-		}
 	}
 
 	/**
