@@ -36,50 +36,59 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.IInt
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.ThreadAnalyzer;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 
-public final class OuterInterferenceFixpoint<G> {
+/**
+ * Computes the outer fixpoint of thread-modular Sifa. In each iteration, all thread procedures are analyzed under the
+ * same set of interferences. The fixpoint is reached when the interferences extracted from the resulting invariants are
+ * subsumed by the current set of interferences.
+ */
+public final class ThreadModularFixpoint<G> {
 	private final ILogger mLogger;
 	private final GroupedInterferenceFactory<G> mInterferenceFactory;
-	private final ThreadAnalyzer mThreadAnalysis;
-	private final InterferenceFixpoint mInterferences;
-	private final Invariants mInvariants;
+	private final ThreadAnalyzer mThreadAnalyzer;
+	private final InterferenceIterationState mInterferences;
+	private final ThreadExitInvariantSnapshot mExitInvariantSnapshot;
 
-	public OuterInterferenceFixpoint(final ILogger logger, final IDomain domain,
+	public ThreadModularFixpoint(final ILogger logger, final IDomain domain,
 			final GroupedInterferenceFactory<G> interferenceFactory, final int wideningThreshold,
-			final ThreadAnalyzer threadAnalysis) {
+			final ThreadAnalyzer threadAnalyzer) {
 		mLogger = logger;
 		mInterferenceFactory = interferenceFactory;
-		mThreadAnalysis = threadAnalysis;
-		mInterferences = new InterferenceFixpoint(domain, wideningThreshold);
-		mInvariants = new Invariants(domain, threadAnalysis.getJoinedExitLocations());
+		mThreadAnalyzer = threadAnalyzer;
+		mInterferences = new InterferenceIterationState(domain, wideningThreshold);
+		mExitInvariantSnapshot = new ThreadExitInvariantSnapshot(domain, threadAnalyzer.getJoinCandidateExits());
 	}
 
 	public Map<IcfgLocation, IPredicate> compute() {
 		final Map<IcfgLocation, IPredicate> locationInvariants = new LinkedHashMap<>();
-		boolean rerunWithStableInterferences = false;
-
+		boolean recheckingJoins = false;
 		for (int iteration = 1;; iteration++) {
 			mLogger.info("Iteration %d", iteration);
-			mInvariants.rememberCurrentStates(locationInvariants);
-
-			final var groupedInterferences = mInterferenceFactory.createInterferenceGroups();
-			for (final String threadId : mThreadAnalysis.getThreadIds()) {
-				final Map<IcfgLocation, IPredicate> threadStates =
-						mThreadAnalysis.analyzeThread(threadId, mInterferences.current(), locationInvariants);
-				mInterferenceFactory.addThreadInterferences(groupedInterferences, threadId, threadStates);
-			}
-			final IInterferenceSet extractedInterferences =
-					mInterferenceFactory.buildInterferenceSet(groupedInterferences);
-
-			if (mInterferences.isStable(extractedInterferences)) {
-				if (rerunWithStableInterferences || mInvariants.areUnchanged(locationInvariants)) {
-					mThreadAnalysis.refineWithPublishedStates(mInterferences.current(), locationInvariants);
-					return locationInvariants;
-				}
-				rerunWithStableInterferences = true;
+			mExitInvariantSnapshot.capture(locationInvariants);
+			final IInterferenceSet extracted = analyzeThreads(locationInvariants);
+			if (!mInterferences.subsumes(extracted)) {
+				mInterferences.update(extracted, iteration);
+				recheckingJoins = false;
 				continue;
 			}
-			rerunWithStableInterferences = false;
-			mInterferences.advance(extractedInterferences, iteration);
+
+			// If we analyze the joining thread first, the join may use the exit invariant from the previous
+			// iteration. If that invariant has changed, we repeat the analysis once with the same interferences.
+			if (!recheckingJoins && !mExitInvariantSnapshot.matches(locationInvariants)) {
+				recheckingJoins = true;
+				continue;
+			}
+			mThreadAnalyzer.refineWithPublishedStates(mInterferences.current(), locationInvariants);
+			return locationInvariants;
 		}
+	}
+
+	private IInterferenceSet analyzeThreads(final Map<IcfgLocation, IPredicate> locationInvariants) {
+		final G groups = mInterferenceFactory.createInterferenceGroups();
+		for (final String procedure : mThreadAnalyzer.getThreadProcedureNames()) {
+			final Map<IcfgLocation, IPredicate> threadInvariants =
+					mThreadAnalyzer.analyzeThread(procedure, mInterferences.current(), locationInvariants);
+			mInterferenceFactory.addThreadInterferences(groups, procedure, threadInvariants);
+		}
+		return mInterferenceFactory.buildInterferenceSet(groups);
 	}
 }

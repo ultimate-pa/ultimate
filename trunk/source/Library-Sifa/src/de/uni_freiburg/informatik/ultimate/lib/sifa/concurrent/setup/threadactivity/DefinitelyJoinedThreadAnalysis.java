@@ -40,29 +40,37 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgEdge;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 
+/**
+ * Determines which threads have been joined on every path to a location. We can then exclude their interference at that
+ * location. At control-flow merges, we take the intersection of the incoming sets of definitely joined threads. If a
+ * new instance of a thread is forked, we remove that thread from the set.
+ */
 final class DefinitelyJoinedThreadAnalysis {
 
 	private DefinitelyJoinedThreadAnalysis() {
 	}
 
 	static Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String>
-			computeTrackedJoins(final ThreadForkGraph forkGraph, final Set<String> selfForkingThreads) {
+			computeTrackedJoins(final ThreadForkGraph forkGraph, final Set<String> proceduresWithMultipleInstances) {
 		final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> candidates =
-				new LinkedHashMap<>(forkGraph.getMatchedJoins());
+				new LinkedHashMap<>(forkGraph.getJoinCandidates());
 		final Map<String, Integer> joinCount = new HashMap<>();
-		candidates.values().forEach(threadId -> joinCount.merge(threadId, 1, Integer::sum));
-		candidates.entrySet().removeIf(entry -> forkGraph.getForksForThread(entry.getValue()).size() != 1
-				|| joinCount.getOrDefault(entry.getValue(), 0) != 1 || selfForkingThreads.contains(entry.getValue()));
+		candidates.values().forEach(threadProcedureName -> joinCount.merge(threadProcedureName, 1, Integer::sum));
+		// We require a single fork statement, a single matching join and at most one active instance.
+		candidates.entrySet()
+				.removeIf(entry -> forkGraph.getForksForThread(entry.getValue()).size() != 1
+						|| joinCount.getOrDefault(entry.getValue(), 0) != 1
+						|| proceduresWithMultipleInstances.contains(entry.getValue()));
 		return Map.copyOf(candidates);
 	}
 
 	static Map<IcfgLocation, Set<String>> computeDefinitelyJoinedByLocation(final IIcfg<IcfgLocation> icfg,
-			final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedThreadByJoin) {
+			final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedProcedureByJoin) {
 		final Map<IcfgLocation, Set<String>> definitelyJoinedByLocation = new HashMap<>();
 		final ArrayDeque<IcfgLocation> pendingLocations = new ArrayDeque<>();
-		for (final IcfgLocation entry : icfg.getProcedureEntryNodes().values()) {
-			definitelyJoinedByLocation.put(entry, new HashSet<>());
-			pendingLocations.add(entry);
+		for (final IcfgLocation initialLocation : icfg.getProcedureEntryNodes().values()) {
+			definitelyJoinedByLocation.put(initialLocation, new HashSet<>());
+			pendingLocations.add(initialLocation);
 		}
 
 		while (!pendingLocations.isEmpty()) {
@@ -78,22 +86,22 @@ final class DefinitelyJoinedThreadAnalysis {
 					continue;
 				}
 
-				final Set<String> joinedAfterEdge = updatedJoinedSet(joinedAtSource, edge, joinedThreadByJoin);
-				propagateMust(definitelyJoinedByLocation, pendingLocations, target, joinedAfterEdge);
+				final Set<String> joinedAfterEdge = updatedJoinedSet(joinedAtSource, edge, joinedProcedureByJoin);
+				propagate(definitelyJoinedByLocation, pendingLocations, target, joinedAfterEdge);
 			}
 		}
 
-		final Map<IcfgLocation, Set<String>> finalized = new HashMap<>();
+		final Map<IcfgLocation, Set<String>> result = new HashMap<>();
 		for (final var entry : definitelyJoinedByLocation.entrySet()) {
 			if (!entry.getValue().isEmpty()) {
-				finalized.put(entry.getKey(), Set.copyOf(entry.getValue()));
+				result.put(entry.getKey(), Set.copyOf(entry.getValue()));
 			}
 		}
-		return Map.copyOf(finalized);
+		return Map.copyOf(result);
 	}
 
 	private static Set<String> updatedJoinedSet(final Set<String> before, final IcfgEdge edge,
-			final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedThreadByJoin) {
+			final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedProcedureByJoin) {
 		Set<String> result = before;
 		if (edge instanceof final IIcfgForkTransitionThreadCurrent<?> fork
 				&& before.contains(fork.getNameOfForkedProcedure())) {
@@ -101,29 +109,29 @@ final class DefinitelyJoinedThreadAnalysis {
 			result.remove(fork.getNameOfForkedProcedure());
 		}
 		if (edge instanceof final IIcfgJoinTransitionThreadCurrent<?> join) {
-			final String joinedThread = joinedThreadByJoin.get(join);
-			if (joinedThread != null && !result.contains(joinedThread)) {
+			final String joinedProcedureName = joinedProcedureByJoin.get(join);
+			if (joinedProcedureName != null && !result.contains(joinedProcedureName)) {
 				if (result == before) {
 					result = new HashSet<>(before);
 				}
-				result.add(joinedThread);
+				result.add(joinedProcedureName);
 			}
 		}
 		return result;
 	}
 
-	private static void propagateMust(final Map<IcfgLocation, Set<String>> factsByLocation,
-			final ArrayDeque<IcfgLocation> worklist, final IcfgLocation target, final Set<String> transferredFacts) {
-		final Set<String> existing = factsByLocation.get(target);
+	private static void propagate(final Map<IcfgLocation, Set<String>> definitelyJoinedByLocation,
+			final ArrayDeque<IcfgLocation> worklist, final IcfgLocation target, final Set<String> joinedAfterEdge) {
+		final Set<String> existing = definitelyJoinedByLocation.get(target);
 		if (existing == null) {
-			factsByLocation.put(target, new HashSet<>(transferredFacts));
+			definitelyJoinedByLocation.put(target, new HashSet<>(joinedAfterEdge));
 			worklist.add(target);
 			return;
 		}
 		final Set<String> intersection = new HashSet<>(existing);
-		intersection.retainAll(transferredFacts);
+		intersection.retainAll(joinedAfterEdge);
 		if (!existing.equals(intersection)) {
-			factsByLocation.put(target, intersection);
+			definitelyJoinedByLocation.put(target, intersection);
 			worklist.add(target);
 		}
 	}

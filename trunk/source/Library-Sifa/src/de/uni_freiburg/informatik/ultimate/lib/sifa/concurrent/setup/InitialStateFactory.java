@@ -41,6 +41,10 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.Inte
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.threadactivity.ThreadForkGraph;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 
+/**
+ * Computes the possible initial states of each thread. For a forked thread, we use the invariant at the source location
+ * of the fork transition. If the same thread procedure is forked at several locations, we join the resulting states.
+ */
 public final class InitialStateFactory {
 
 	private final SymbolicTools mTools;
@@ -59,13 +63,13 @@ public final class InitialStateFactory {
 		mLocationStateUpdater = locationStateUpdater;
 	}
 
-	public IPredicate getInitialStatePredicate(final String threadId,
-			final Map<IcfgLocation, IPredicate> locationPredicates, final IDomain domain) {
-		if (threadId.equals(ThreadForkGraph.MAIN_THREAD)) {
+	public IPredicate getInitialState(final String threadProcedureName,
+			final Map<IcfgLocation, IPredicate> locationInvariants, final IDomain domain) {
+		if (threadProcedureName.equals(ThreadForkGraph.MAIN_THREAD)) {
 			return getMainThreadInitialState();
 		}
 
-		final Set<IPredicate> forkStates = collectForkStates(threadId, locationPredicates);
+		final Set<IPredicate> forkStates = collectForkStates(threadProcedureName, locationInvariants);
 		if (forkStates.isEmpty()) {
 			return mTools.bottom();
 		}
@@ -86,11 +90,12 @@ public final class InitialStateFactory {
 	/*
 	 * Collects the possible initial states of a thread from the fork transitions that can create it.
 	 */
-	private Set<IPredicate> collectForkStates(final String threadId,
-			final Map<IcfgLocation, IPredicate> locationPredicates) {
+	private Set<IPredicate> collectForkStates(final String threadProcedureName,
+			final Map<IcfgLocation, IPredicate> locationInvariants) {
 		final Set<IPredicate> states = new LinkedHashSet<>();
-		for (final IIcfgForkTransitionThreadCurrent<IcfgLocation> fork : mForkGraph.getForksForThread(threadId)) {
-			final IPredicate forkState = locationPredicates.get(fork.getSource());
+		for (final IIcfgForkTransitionThreadCurrent<IcfgLocation> fork : mForkGraph
+				.getForksForThread(threadProcedureName)) {
+			final IPredicate forkState = locationInvariants.get(fork.getSource());
 			if (forkState == null) {
 				continue;
 			}
@@ -110,13 +115,13 @@ public final class InitialStateFactory {
 		if (mGhostVariables == null) {
 			return sharedForkState;
 		}
-		final String forkedThreadId = fork.getNameOfForkedProcedure();
-		final String forkingTid = fork.getSource().getProcedure();
-		final IcfgLocation forkedEntry = mGhostVariables.getEntryLocation(forkedThreadId);
+		final String forkedProcedureName = fork.getNameOfForkedProcedure();
+		final String forkingProcedureName = fork.getSource().getProcedure();
+		final IcfgLocation forkedInitialLocation = mGhostVariables.getInitialLocation(forkedProcedureName);
 
 		final IPredicate updated =
-				mLocationStateUpdater.addLocationUpdate(sharedForkState, forkingTid, fork.getTarget());
-		return mLocationStateUpdater.addLocationUpdate(updated, forkedThreadId, forkedEntry);
+				mLocationStateUpdater.updateLocation(sharedForkState, forkingProcedureName, fork.getTarget());
+		return mLocationStateUpdater.updateLocation(updated, forkedProcedureName, forkedInitialLocation);
 	}
 
 	private IPredicate projectToSharedState(final IPredicate predicate) {

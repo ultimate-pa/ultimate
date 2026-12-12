@@ -69,10 +69,13 @@ public final class PostStateInterferenceFactory
 	@Override
 	protected void addEdgeInterference(
 			final Map<InterferenceContext, GroupedInterference<IPredicate>> groupedInterferences,
-			final TranslatedEdgeInterference edge, final Map<IcfgLocation, IPredicate> threadStates) {
-		final IPredicate targetState = threadStates.get(edge.target());
-		final IPredicate postState = targetState == null ? computeEdgeLocalPostState(edge, threadStates)
-				: mTranslator.projectPreStateToSharedState(targetState);
+			final TranslatedEdgeInterference edge, final Map<IcfgLocation, IPredicate> threadInvariants) {
+		// Sifa computes invariants only at locations of interest. If the target location is not among them,
+		// we compute the post-state from the source invariant and the transformula of the edge.
+		final IPredicate targetInvariant = threadInvariants.get(edge.target());
+		final IPredicate postState =
+				targetInvariant == null ? computePostStateFromSourceInvariant(edge, threadInvariants)
+						: mTranslator.projectToSharedState(targetInvariant);
 		if (InterferenceUtils.isNullOrFalse(postState)) {
 			return;
 		}
@@ -95,16 +98,15 @@ public final class PostStateInterferenceFactory
 				: new PostStateInterference(groupedInterferences.values(), mSourcesBeforeForkByThread);
 	}
 
-	private IPredicate computeEdgeLocalPostState(final TranslatedEdgeInterference edge,
-			final Map<IcfgLocation, IPredicate> threadStates) {
-		final IPredicate relationalInterference = relationalInterferenceOf(edge, threadStates);
-		if (relationalInterference == null) {
+	private IPredicate computePostStateFromSourceInvariant(final TranslatedEdgeInterference edge,
+			final Map<IcfgLocation, IPredicate> threadInvariants) {
+		final IPredicate relation = relationalInterferenceOf(edge, threadInvariants);
+		if (relation == null) {
 			return mFalsePredicate;
 		}
-		if (SmtUtils.isTrueLiteral(relationalInterference.getFormula())
-				|| SmtUtils.isFalseLiteral(relationalInterference.getFormula())) {
-			return relationalInterference;
+		if (SmtUtils.isTrueLiteral(relation.getFormula()) || SmtUtils.isFalseLiteral(relation.getFormula())) {
+			return relation;
 		}
-		return unconditionalPostStateOf(relationalInterference);
+		return unconditionalPostStateOf(relation);
 	}
 }

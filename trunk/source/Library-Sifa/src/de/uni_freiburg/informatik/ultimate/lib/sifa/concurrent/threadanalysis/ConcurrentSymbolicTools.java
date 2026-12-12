@@ -44,7 +44,7 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.ghostvariables.Gh
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.ghostvariables.GhostVariableManager;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.IInterferenceSet;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.MustLocksetAnalysis;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.publish.PublishOnAcquire;
+import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.publication.MutexPublication;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.PrimedDefaultIcfgSymbolTable;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.InitialStateFactory;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings;
@@ -55,6 +55,10 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 
+/**
+ * Extends {@link SymbolicTools} to account for interferences from other threads. We compute the interference closure at
+ * the initial location of each thread, after forks and joins, and after transitions that access global variables.
+ */
 public class ConcurrentSymbolicTools extends SymbolicTools {
 
 	private final ILogger mLogger;
@@ -64,7 +68,7 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 	private final JoinHandler mJoinHandler;
 	private final GhostVariableManager mGhostVariables;
 	private final MustLocksetAnalysis mLocksetInfo;
-	private final PublishOnAcquire mPublishOnAcquire;
+	private final MutexPublication mMutexPublication;
 	private final ThreadActivityPreanalysis mThreadActivityPreanalysis;
 	private final GhostLocationStateUpdater mLocationStateUpdater;
 	private ThreadAnalysisContext mThreadContext;
@@ -87,8 +91,9 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 				new InitialStateFactory(this, services, forkGraph, ghostVariables, mLocationStateUpdater);
 		mJoinHandler =
 				new JoinHandler(this, services, icfg, ghostVariables, mLocationStateUpdater, activityPreanalysis);
-		mPublishOnAcquire = new PublishOnAcquire(services, icfg,
-				settings.publishOnAcquire() ? locksetInfo : MustLocksetAnalysis.disabled(), activityPreanalysis, this);
+		mMutexPublication = new MutexPublication(services, icfg,
+				settings.useMutexPublication() ? locksetInfo : MustLocksetAnalysis.disabled(), activityPreanalysis,
+				this);
 	}
 
 	public ThreadModularSifaSettings getSettings() {
@@ -99,17 +104,9 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 		return mThreadActivityPreanalysis;
 	}
 
-	public void rememberThreadLocationState(final IcfgLocation location, final IPredicate state) {
-		mThreadContext.observedStateRecorder().recordObservedState(location, state);
-	}
-
-	public Map<IcfgLocation, IPredicate> getObservedThreadLocationStates() {
-		return mThreadContext.observedStateRecorder().getObservedStates();
-	}
-
-	public void configureForThread(final String threadId, final IInterferenceSet interference,
-			final Map<IcfgLocation, IPredicate> locationPredicates, final IDomain domain) {
-		mThreadContext = new ThreadAnalysisContext(threadId, interference, domain, locationPredicates, mGhostVariables,
+	public void configureForThread(final String threadProcedureName, final IInterferenceSet interference,
+			final Map<IcfgLocation, IPredicate> locationInvariants, final IDomain domain) {
+		mThreadContext = new ThreadAnalysisContext(threadProcedureName, interference, domain, locationInvariants,
 				mThreadActivityPreanalysis);
 	}
 
@@ -119,11 +116,10 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 
 	@Override
 	public IPredicate post(final IPredicate input, final IIcfgTransition<IcfgLocation> transition) {
-		mThreadContext.observedStateRecorder().recordTransitionInputState(transition, input);
 		final IPredicate spResult = super.post(input, transition);
 		final IPredicate joinProjected = mJoinHandler.projectJoinAssignedVars(spResult, transition);
-		final IPredicate acquired = mPublishOnAcquire.applyAtAcquire(joinProjected, transition);
-		return updateGhostvarsAndApplyInterferences(acquired, transition);
+		final IPredicate acquired = mMutexPublication.refineAtAcquire(joinProjected, transition);
+		return updateLocationsAndApplyInterferences(acquired, transition);
 	}
 
 	public IPredicate postWithoutInterference(final IPredicate input, final IIcfgTransition<IcfgLocation> transition) {
@@ -131,11 +127,11 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 	}
 
 	public boolean collectPublishedStates(final Map<IcfgLocation, IPredicate> invariants, final IDomain domain) {
-		return mPublishOnAcquire.collectPublishedStates(invariants, domain);
+		return mMutexPublication.collectPublishedStates(invariants, domain);
 	}
 
-	public Set<IcfgLocation> getPublishSources(final String threadId) {
-		return mPublishOnAcquire.getPublishSources(threadId);
+	public Set<IcfgLocation> getPublicationSources(final String threadProcedureName) {
+		return mMutexPublication.getPublicationSources(threadProcedureName);
 	}
 
 	@Override
@@ -155,19 +151,24 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 				+ returnTransition.getSource() + "). Enable procedure inlining or restrict to fork/join concurrency.");
 	}
 
+	/**
+	 * Accounts for other threads taking any number of steps while this thread stays at the given location. This
+	 * corresponds to an interference self-loop without adding an edge to the ICFG.
+	 */
 	public IPredicate applyInterferences(final IPredicate state, final IcfgLocation location) {
 		if (interferenceCannotChangeState(state)) {
 			return state;
 		}
-		final Set<String> activeThreadIds =
+		final Set<String> activeProcedureNames =
 				mThreadContext.activeInterferenceThreadsAt(location, mThreadActivityPreanalysis);
-		if (activeThreadIds.isEmpty()) {
+		if (activeProcedureNames.isEmpty()) {
 			return state;
 		}
-		final Set<IProgramVar> observerLockset =
+		final Set<IProgramVar> analyzedThreadLockset =
 				mSettings.locksetAwareInterference() ? mLocksetInfo.mustLocksetAt(location) : Set.of();
-		return mThreadContext.interference().applyUntilFixpoint(state, mThreadContext.threadId(), activeThreadIds,
-				observerLockset, mThreadContext.domain(), mSettings.innerWideningThreshold(), mStats);
+		return mThreadContext.interference().closeUnderInterference(state, mThreadContext.threadProcedureName(),
+				activeProcedureNames, analyzedThreadLockset, mThreadContext.domain(),
+				mSettings.innerWideningThreshold(), mStats);
 	}
 
 	private boolean interferenceCannotChangeState(final IPredicate state) {
@@ -176,15 +177,15 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 				|| SmtUtils.isFalseLiteral(state.getFormula());
 	}
 
-	private IPredicate updateGhostvarsAndApplyInterferences(final IPredicate state,
+	private IPredicate updateLocationsAndApplyInterferences(final IPredicate state,
 			final IIcfgTransition<IcfgLocation> transition) {
-		IPredicate updated = addLocationUpdate(state, transition);
+		IPredicate updated = updateLocation(state, transition);
 		if (mLocationStateUpdater.isEnabled() && transition instanceof final IIcfgForkTransitionThreadCurrent<?> fork) {
-			updated = mLocationStateUpdater.addLocationUpdate(updated, fork.getNameOfForkedProcedure(),
-					mGhostVariables.getEntryLocation(fork.getNameOfForkedProcedure()));
+			updated = mLocationStateUpdater.updateLocation(updated, fork.getNameOfForkedProcedure(),
+					mGhostVariables.getInitialLocation(fork.getNameOfForkedProcedure()));
 		}
 		updated =
-				mJoinHandler.refineWithJoinedThreadExitState(updated, transition, mThreadContext.locationPredicates());
+				mJoinHandler.refineWithJoinedThreadExitState(updated, transition, mThreadContext.locationInvariants());
 		if (isThreadLocalTransition(transition)) {
 			return updated;
 		}
@@ -204,13 +205,14 @@ public class ConcurrentSymbolicTools extends SymbolicTools {
 				&& tf.getOutVars().keySet().stream().noneMatch(v -> v.isGlobal());
 	}
 
-	private IPredicate addLocationUpdate(final IPredicate postState, final IIcfgTransition<IcfgLocation> transition) {
-		return mLocationStateUpdater.addLocationUpdate(postState, mThreadContext.threadId(), transition.getTarget());
+	private IPredicate updateLocation(final IPredicate postState, final IIcfgTransition<IcfgLocation> transition) {
+		return mLocationStateUpdater.updateLocation(postState, mThreadContext.threadProcedureName(),
+				transition.getTarget());
 	}
 
-	public IPredicate getInitialStatePredicate() {
-		return mInitialStateFactory.getInitialStatePredicate(mThreadContext.threadId(),
-				mThreadContext.locationPredicates(), mThreadContext.domain());
+	public IPredicate getInitialState() {
+		return mInitialStateFactory.getInitialState(mThreadContext.threadProcedureName(),
+				mThreadContext.locationInvariants(), mThreadContext.domain());
 	}
 
 }

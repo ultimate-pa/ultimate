@@ -23,7 +23,7 @@
  * licensors of the ULTIMATE Library-Sifa plug-in grant you additional permission
  * to convey the resulting work.
  */
-package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.publish;
+package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.publication;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -53,40 +53,38 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
 /**
- * Computes which values global variables protected by a mutex can have when a thread acquires that mutex. We use state
- * invariants from the completed interference fixpoint at thread creation and after unlocks to compute one invariant per
- * mutex. A final analysis of each thread uses this invariant to rule out impossible values at lock acquisitions. The
- * following statements are then analyzed with these more precise states.
+ * Computes which values the protected global variables may have when a thread acquires a mutex. To do so, we consider
+ * the values of these variables when threads release the mutex and when the only running thread forks another thread.
  */
-public final class PublishOnAcquire {
+public final class MutexPublication {
 
-	private record Publication(Set<IProgramVar> protectedGlobals, Set<IcfgEdge> publishEdges) {
+	private record Publication(Set<IProgramVar> protectedGlobals, Set<IcfgEdge> publicationEdges) {
 	}
 
 	private final IUltimateServiceProvider mServices;
-	private final MustLocksetAnalysis mLocks;
+	private final MustLocksetAnalysis mLocksetInfo;
 	private final ConcurrentSymbolicTools mTools;
 	private final Map<IProgramVar, Publication> mPublications = new LinkedHashMap<>();
 	private final Map<IProgramVar, IPredicate> mPublishedStates = new LinkedHashMap<>();
 
-	public PublishOnAcquire(final IUltimateServiceProvider services, final IIcfg<IcfgLocation> icfg,
-			final MustLocksetAnalysis locks, final ThreadActivityPreanalysis activity,
+	public MutexPublication(final IUltimateServiceProvider services, final IIcfg<IcfgLocation> icfg,
+			final MustLocksetAnalysis locksetInfo, final ThreadActivityPreanalysis activity,
 			final ConcurrentSymbolicTools tools) {
 		mServices = services;
-		mLocks = locks;
+		mLocksetInfo = locksetInfo;
 		mTools = tools;
-		if (locks.getLockVars().isEmpty()) {
+		if (locksetInfo.getLockVars().isEmpty()) {
 			return;
 		}
 		final List<IcfgEdge> edges =
 				IcfgUtils.getAllLocations(icfg).flatMap(location -> location.getOutgoingEdges().stream()).toList();
 		final Set<IProgramVar> globals = new LinkedHashSet<>(icfg.getCfgSmtToolkit().getSymbolTable().getGlobals());
-		globals.removeAll(locks.getLockVars());
-		for (final IProgramVar lock : locks.getLockVars()) {
+		globals.removeAll(locksetInfo.getLockVars());
+		for (final IProgramVar lock : locksetInfo.getLockVars()) {
 			final Set<IProgramVar> protectedGlobals = findProtectedGlobals(lock, globals, edges, activity);
-			final Set<IcfgEdge> publishEdges = findPublishEdges(lock, edges, activity);
-			if (!protectedGlobals.isEmpty() && !publishEdges.isEmpty()) {
-				mPublications.put(lock, new Publication(protectedGlobals, publishEdges));
+			final Set<IcfgEdge> publicationEdges = findPublicationEdges(lock, edges, activity);
+			if (!protectedGlobals.isEmpty() && !publicationEdges.isEmpty()) {
+				mPublications.put(lock, new Publication(protectedGlobals, publicationEdges));
 			}
 		}
 	}
@@ -96,7 +94,7 @@ public final class PublishOnAcquire {
 		final Set<IProgramVar> protectedGlobals = new LinkedHashSet<>(globals);
 		for (final IcfgEdge edge : edges) {
 			final IcfgLocation source = edge.getSource();
-			if (activity.hasOtherActiveThreadsAt(source) && !mLocks.mustLocksetAt(source).contains(lock)) {
+			if (activity.mayHaveOtherActiveThreadsAt(source) && !mLocksetInfo.mustLocksetAt(source).contains(lock)) {
 				protectedGlobals.removeAll(InterferenceUtils.getChangedGlobals(edge.getTransformula(),
 						InterferenceUtils.getAdditionalChangedGlobals(edge)));
 			}
@@ -104,40 +102,41 @@ public final class PublishOnAcquire {
 		return protectedGlobals;
 	}
 
-	private Set<IcfgEdge> findPublishEdges(final IProgramVar lock, final List<IcfgEdge> edges,
+	private Set<IcfgEdge> findPublicationEdges(final IProgramVar lock, final List<IcfgEdge> edges,
 			final ThreadActivityPreanalysis activity) {
-		final Set<IcfgEdge> publishEdges = new LinkedHashSet<>();
+		final Set<IcfgEdge> publicationEdges = new LinkedHashSet<>();
 		for (final IcfgEdge edge : edges) {
-			final boolean startsThread = !activity.hasOtherActiveThreadsAt(edge.getSource())
+			final boolean startsThread = !activity.mayHaveOtherActiveThreadsAt(edge.getSource())
 					&& edge instanceof IIcfgForkTransitionThreadCurrent<?>;
-			final boolean heldBefore = mLocks.mustLocksetAt(edge.getSource()).contains(lock);
-			final boolean heldAfter = mLocks.mustLocksetAt(edge.getTarget()).contains(lock);
-			// An initially unlocked mutex can be acquired before any thread has unlocked it.
-			// We therefore include the global variable values when the only running thread creates another thread.
+			final boolean heldBefore = mLocksetInfo.mustLocksetAt(edge.getSource()).contains(lock);
+			final boolean heldAfter = mLocksetInfo.mustLocksetAt(edge.getTarget()).contains(lock);
+			// Suppose x is initialized to 0 before the fork and every thread sets x to 1 before releasing the mutex.
+			// If we only considered mutex releases, we would miss that the first thread to acquire the mutex
+			// may see x == 0.
 			if (startsThread || heldBefore && !heldAfter) {
-				publishEdges.add(edge);
+				publicationEdges.add(edge);
 			}
 		}
-		return publishEdges;
+		return publicationEdges;
 	}
 
-	public Set<IcfgLocation> getPublishSources(final String threadId) {
-		return mPublications.values().stream().flatMap(publication -> publication.publishEdges().stream())
-				.map(IcfgEdge::getSource).filter(source -> source.getProcedure().equals(threadId))
+	public Set<IcfgLocation> getPublicationSources(final String threadProcedureName) {
+		return mPublications.values().stream().flatMap(publication -> publication.publicationEdges().stream())
+				.map(IcfgEdge::getSource).filter(source -> source.getProcedure().equals(threadProcedureName))
 				.collect(Collectors.toSet());
 	}
 
 	/**
-	 * Computes the invariants for mutex acquisitions from the state invariants of the completed interference fixpoint.
-	 * If a required state invariant is missing, we cannot rule out any values for the protected global variables.
+	 * For each mutex, we join the states after the corresponding forks and releases. We keep only information about the
+	 * global variables protected by that mutex.
 	 */
 	public boolean collectPublishedStates(final Map<IcfgLocation, IPredicate> invariants, final IDomain domain) {
 		for (final var entry : mPublications.entrySet()) {
 			IPredicate publishedState = mTools.bottom();
-			for (final IcfgEdge edge : entry.getValue().publishEdges()) {
-				final IPredicate sourceState = invariants.get(edge.getSource());
+			for (final IcfgEdge edge : entry.getValue().publicationEdges()) {
+				final IPredicate sourceInvariant = invariants.get(edge.getSource());
 				final IPredicate postState =
-						sourceState == null ? mTools.top() : mTools.postWithoutInterference(sourceState, edge);
+						sourceInvariant == null ? mTools.top() : mTools.postWithoutInterference(sourceInvariant, edge);
 				publishedState = domain.join(publishedState,
 						projectToProtectedGlobals(postState, entry.getValue().protectedGlobals()));
 			}
@@ -148,12 +147,12 @@ public final class PublishOnAcquire {
 		return !mPublishedStates.isEmpty();
 	}
 
-	public IPredicate applyAtAcquire(final IPredicate state, final IIcfgTransition<IcfgLocation> transition) {
+	public IPredicate refineAtAcquire(final IPredicate state, final IIcfgTransition<IcfgLocation> transition) {
 		IPredicate result = state;
 		for (final var entry : mPublishedStates.entrySet()) {
 			final IProgramVar lock = entry.getKey();
-			if (mLocks.mustLocksetAt(transition.getTarget()).contains(lock)
-					&& !mLocks.mustLocksetAt(transition.getSource()).contains(lock)) {
+			if (mLocksetInfo.mustLocksetAt(transition.getTarget()).contains(lock)
+					&& !mLocksetInfo.mustLocksetAt(transition.getSource()).contains(lock)) {
 				result = mTools.and(result, entry.getValue());
 			}
 		}

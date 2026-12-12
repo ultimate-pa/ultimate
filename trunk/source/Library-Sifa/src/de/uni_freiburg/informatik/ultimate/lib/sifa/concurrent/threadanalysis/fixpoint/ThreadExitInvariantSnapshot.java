@@ -33,28 +33,29 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 
-final class Invariants {
+/** Stores the exit invariants of threads that may be joined so we can compare them before and after an iteration. */
+final class ThreadExitInvariantSnapshot {
 	private final IDomain mDomain;
-	private final Set<IcfgLocation> mLocations;
-	private Map<IcfgLocation, IPredicate> mRememberedStates = Map.of();
+	private final Set<IcfgLocation> mExitLocations;
+	private Map<IcfgLocation, IPredicate> mPreviousExitInvariants = Map.of();
 
-	Invariants(final IDomain domain, final Set<IcfgLocation> locations) {
+	ThreadExitInvariantSnapshot(final IDomain domain, final Set<IcfgLocation> exitLocations) {
 		mDomain = domain;
-		mLocations = locations;
+		mExitLocations = exitLocations;
 	}
 
-	void rememberCurrentStates(final Map<IcfgLocation, IPredicate> locationInvariants) {
-		if (mLocations.isEmpty()) {
+	void capture(final Map<IcfgLocation, IPredicate> locationInvariants) {
+		if (mExitLocations.isEmpty()) {
 			return;
 		}
-		mRememberedStates = new LinkedHashMap<>(mLocations.size() * 2);
-		for (final IcfgLocation location : mLocations) {
-			mRememberedStates.put(location, locationInvariants.get(location));
+		mPreviousExitInvariants = new LinkedHashMap<>(mExitLocations.size() * 2);
+		for (final IcfgLocation location : mExitLocations) {
+			mPreviousExitInvariants.put(location, locationInvariants.get(location));
 		}
 	}
 
-	boolean areUnchanged(final Map<IcfgLocation, IPredicate> locationInvariants) {
-		for (final var entry : mRememberedStates.entrySet()) {
+	boolean matches(final Map<IcfgLocation, IPredicate> locationInvariants) {
+		for (final var entry : mPreviousExitInvariants.entrySet()) {
 			final IPredicate before = entry.getValue();
 			final IPredicate after = locationInvariants.get(entry.getKey());
 			if (before == after) {

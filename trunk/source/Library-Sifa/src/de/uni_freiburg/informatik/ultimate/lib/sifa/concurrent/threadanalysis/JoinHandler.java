@@ -50,7 +50,11 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
-class JoinHandler {
+/**
+ * A join can only succeed once the joined thread has reached its exit location. If we can uniquely identify the joined
+ * thread, we use its exit invariant to refine the post-state of the join.
+ */
+final class JoinHandler {
 
 	private final SymbolicTools mTools;
 	private final IUltimateServiceProvider mServices;
@@ -76,33 +80,34 @@ class JoinHandler {
 	}
 
 	IPredicate refineWithJoinedThreadExitState(final IPredicate state, final IIcfgTransition<IcfgLocation> transition,
-			final Map<IcfgLocation, IPredicate> locationPredicates) {
+			final Map<IcfgLocation, IPredicate> locationInvariants) {
 		if (!(transition instanceof final IIcfgJoinTransitionThreadCurrent<?> join)) {
 			return state;
 		}
-		final String joinedThread =
-				mActivityPreanalysis.getJoinedThreadForJoin((IIcfgJoinTransitionThreadCurrent<IcfgLocation>) join);
-		if (joinedThread == null) {
+		final String joinedProcedureName =
+				mActivityPreanalysis.getJoinedProcedureName((IIcfgJoinTransitionThreadCurrent<IcfgLocation>) join);
+		if (joinedProcedureName == null) {
 			return state;
 		}
-		final IcfgLocation exitLoc = mIcfg.getProcedureExitNodes().get(joinedThread);
+		final IcfgLocation exitLoc = mIcfg.getProcedureExitNodes().get(joinedProcedureName);
 		if (exitLoc == null) {
 			return state;
 		}
-		final IPredicate globalizedExit = globalExitState(locationPredicates, exitLoc, joinedThread, join);
-		if (globalizedExit == null) {
+		final IPredicate sharedExit = sharedExitInvariant(locationInvariants, exitLoc, joinedProcedureName, join);
+		if (sharedExit == null) {
 			return state;
 		}
-		return intersectStateAndExitLocationState(state, joinedThread, exitLoc, globalizedExit);
+		return intersectWithExitInvariant(state, joinedProcedureName, exitLoc, sharedExit);
 	}
 
-	private IPredicate globalExitState(final Map<IcfgLocation, IPredicate> locationPredicates,
-			final IcfgLocation exitLoc, final String joinedThread, final IIcfgJoinTransitionThreadCurrent<?> join) {
-		final IPredicate exitState = locationPredicates.get(exitLoc);
-		if (exitState == null || isBooleanLiteral(exitState)) {
+	private IPredicate sharedExitInvariant(final Map<IcfgLocation, IPredicate> locationInvariants,
+			final IcfgLocation exitLoc, final String joinedProcedureName,
+			final IIcfgJoinTransitionThreadCurrent<?> join) {
+		final IPredicate exitInvariant = locationInvariants.get(exitLoc);
+		if (exitInvariant == null || isBooleanLiteral(exitInvariant)) {
 			return null;
 		}
-		final IPredicate projected = projectToGlobalVars(exitState, joinedThread, join);
+		final IPredicate projected = projectToGlobalVars(exitInvariant, joinedProcedureName, join);
 		return SmtUtils.isFalseLiteral(projected.getFormula()) ? null : projected;
 	}
 
@@ -110,32 +115,40 @@ class JoinHandler {
 		return SmtUtils.isTrueLiteral(pred.getFormula()) || SmtUtils.isFalseLiteral(pred.getFormula());
 	}
 
-	private IPredicate projectToGlobalVars(final IPredicate state, final String joinedThread,
+	private IPredicate projectToGlobalVars(final IPredicate state, final String joinedProcedureName,
 			final IIcfgJoinTransitionThreadCurrent<?> join) {
-		final Set<TermVariable> varsToProject = new HashSet<>(ghostLocVarsToProject(joinedThread));
+		final Set<TermVariable> varsToProject = new HashSet<>(ghostLocVarsToProject(joinedProcedureName));
+		// Consider "join 1 assign result;", where result is a global variable. The assignment happens when the join
+		// is executed. The exit invariant of the joined thread therefore describes the value of result before the
+		// assignment. We must project result out of the exit invariant before using it to refine the post-state.
 		varsToProject.addAll(collectAssignedGlobalTermVars(join));
 		return InterferenceUtils.projectToGlobalState(state, varsToProject, mServices, mTools.getManagedScript(),
 				mTools::predicate);
 	}
 
-	private Set<TermVariable> ghostLocVarsToProject(final String joinedThread) {
+	private Set<TermVariable> ghostLocVarsToProject(final String joinedProcedureName) {
 		if (mGhostVariables == null) {
 			return Set.of();
 		}
-		return mGhostVarsToProjectCache.computeIfAbsent(joinedThread, k -> {
+		return mGhostVarsToProjectCache.computeIfAbsent(joinedProcedureName, k -> {
 			final Set<TermVariable> extra = new HashSet<>(mGhostVariables.getLocationTermVariables());
-			extra.remove(mGhostVariables.getLocationTermVar(k));
+			extra.remove(mGhostVariables.getLocationTermVariable(k));
 			return Set.copyOf(extra);
 		});
 	}
 
-	private IPredicate intersectStateAndExitLocationState(final IPredicate state, final String joinedThread,
+	private IPredicate intersectWithExitInvariant(final IPredicate state, final String joinedProcedureName,
 			final IcfgLocation exitLoc, final IPredicate sharedExit) {
-		final IPredicate atExit = mLocationStateUpdater.addLocationUpdate(state, joinedThread, exitLoc);
+		final IPredicate atExit = mLocationStateUpdater.updateLocation(state, joinedProcedureName, exitLoc);
 		final Term exitFormula = sharedExit.getFormula();
 		return mTools.predicate(SmtUtils.and(mTools.getScript(), atExit.getFormula(), exitFormula));
 	}
 
+	/**
+	 * The transformula of a join does not encode the assignment of return values. For example, if {@code result == 0}
+	 * holds before {@code join 1 assign result;}, the strongest postcondition would still imply {@code result == 0},
+	 * regardless of the actual return value. We therefore forget the values of all variables assigned by the join.
+	 */
 	IPredicate projectJoinAssignedVars(final IPredicate state, final IIcfgTransition<IcfgLocation> transition) {
 		if (!(transition instanceof final IIcfgJoinTransitionThreadCurrent<?> join) || isBooleanLiteral(state)) {
 			return state;

@@ -33,37 +33,44 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.threadactivity.MayActiveThreadAnalysis.ThreadActivity;
 
+/**
+ * The {@link MayActiveThreadAnalysis} ignores joins, so a thread may still be considered active after it has been
+ * joined. We use the results of {@link DefinitelyJoinedThreadAnalysis} to exclude interference from threads that have
+ * been joined on every path to a location.
+ */
 public final class ThreadActivityPreanalysis {
 
 	private final Map<IcfgLocation, Set<String>> mActiveByLocation;
 	private final Map<IcfgLocation, Set<String>> mDefinitelyJoinedByLocation;
-	private final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> mJoinedThreadByJoin;
-	private final Set<String> mMultiForkedThreads;
+	private final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> mJoinedProcedureByJoin;
+	private final Set<String> mProceduresWithMultipleInstances;
 
 	private ThreadActivityPreanalysis(final Map<IcfgLocation, Set<String>> activeByLocation,
 			final Map<IcfgLocation, Set<String>> definitelyJoinedByLocation,
-			final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedThreadByJoin,
-			final Set<String> multiForkedThreads) {
+			final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedProcedureByJoin,
+			final Set<String> proceduresWithMultipleInstances) {
 		mActiveByLocation = Map.copyOf(activeByLocation);
 		mDefinitelyJoinedByLocation = Map.copyOf(definitelyJoinedByLocation);
-		mJoinedThreadByJoin = Map.copyOf(joinedThreadByJoin);
-		mMultiForkedThreads = Set.copyOf(multiForkedThreads);
+		mJoinedProcedureByJoin = Map.copyOf(joinedProcedureByJoin);
+		mProceduresWithMultipleInstances = Set.copyOf(proceduresWithMultipleInstances);
 	}
 
 	public static ThreadActivityPreanalysis compute(final IIcfg<IcfgLocation> icfg, final ThreadForkGraph forkGraph,
 			final boolean enableJoinPrecision) {
-		final Set<String> threadIds = Set.copyOf(forkGraph.getThreadIds());
-		final ThreadActivity active = MayActiveThreadAnalysis.compute(icfg, threadIds, forkGraph);
-		final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedThreadByJoin = enableJoinPrecision
-				? DefinitelyJoinedThreadAnalysis.computeTrackedJoins(forkGraph, active.selfForkingThreads())
-				: Map.of();
-		final Map<IcfgLocation, Set<String>> definitelyJoinedByLocation = joinedThreadByJoin.isEmpty() ? Map.of()
-				: DefinitelyJoinedThreadAnalysis.computeDefinitelyJoinedByLocation(icfg, joinedThreadByJoin);
-		return new ThreadActivityPreanalysis(active.activeByLocation(), definitelyJoinedByLocation, joinedThreadByJoin,
-				active.selfForkingThreads());
+		final Set<String> threadProcedureNames = Set.copyOf(forkGraph.getThreadProcedureNames());
+		final ThreadActivity active = MayActiveThreadAnalysis.compute(icfg, threadProcedureNames, forkGraph);
+		final Map<IIcfgJoinTransitionThreadCurrent<IcfgLocation>, String> joinedProcedureByJoin =
+				enableJoinPrecision
+						? DefinitelyJoinedThreadAnalysis.computeTrackedJoins(forkGraph,
+								active.proceduresWithMultipleInstances())
+						: Map.of();
+		final Map<IcfgLocation, Set<String>> definitelyJoinedByLocation = joinedProcedureByJoin.isEmpty() ? Map.of()
+				: DefinitelyJoinedThreadAnalysis.computeDefinitelyJoinedByLocation(icfg, joinedProcedureByJoin);
+		return new ThreadActivityPreanalysis(active.activeByLocation(), definitelyJoinedByLocation,
+				joinedProcedureByJoin, active.proceduresWithMultipleInstances());
 	}
 
-	public Set<String> getActiveThreadsAt(final IcfgLocation location) {
+	public Set<String> getPossiblyActiveThreadsAt(final IcfgLocation location) {
 		if (location == null) {
 			return Set.of();
 		}
@@ -71,33 +78,34 @@ public final class ThreadActivityPreanalysis {
 		return result != null ? result : Set.of();
 	}
 
-	public boolean hasOtherActiveThreadsAt(final IcfgLocation location) {
+	public boolean mayHaveOtherActiveThreadsAt(final IcfgLocation location) {
 		final String ownThread = location.getProcedure();
-		return mMultiForkedThreads.contains(ownThread)
-				|| getActiveThreadsAt(location).stream().anyMatch(thread -> !thread.equals(ownThread));
+		return mProceduresWithMultipleInstances.contains(ownThread)
+				|| getPossiblyActiveThreadsAt(location).stream().anyMatch(thread -> !thread.equals(ownThread));
 	}
 
-	public boolean mayBeActiveAt(final IcfgLocation location, final String threadId) {
+	public boolean mayBeActiveAt(final IcfgLocation location, final String threadProcedureName) {
 		if (location == null) {
 			return true;
 		}
 		final Set<String> result = mActiveByLocation.get(location);
-		return result == null || result.contains(threadId);
+		return result == null || result.contains(threadProcedureName);
 	}
 
-	public boolean isDefinitelyJoinedAt(final IcfgLocation location, final String threadId) {
+	public boolean isDefinitelyJoinedAt(final IcfgLocation location, final String threadProcedureName) {
 		if (location == null) {
 			return false;
 		}
 		final Set<String> result = mDefinitelyJoinedByLocation.get(location);
-		return result != null && result.contains(threadId);
+		return result != null && result.contains(threadProcedureName);
 	}
 
-	public String getJoinedThreadForJoin(final IIcfgJoinTransitionThreadCurrent<IcfgLocation> join) {
-		return mJoinedThreadByJoin.get(join);
+	public String getJoinedProcedureName(final IIcfgJoinTransitionThreadCurrent<IcfgLocation> join) {
+		return mJoinedProcedureByJoin.get(join);
 	}
 
-	public Set<String> getMultiForkedThreads() {
-		return mMultiForkedThreads;
+	/** Returns procedure names for which two instances may run at the same time. */
+	public Set<String> getProceduresWithMultipleInstances() {
+		return mProceduresWithMultipleInstances;
 	}
 }

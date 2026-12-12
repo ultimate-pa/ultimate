@@ -34,5 +34,5 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.Inte
 
 public record TranslatedEdgeInterference(IcfgLocation source, IcfgLocation target,
 		AbstractLocationPair abstractLocationPair, IPredicate transitionPredicate, Set<IProgramVar> changedGlobals,
-		String forkedThreadId) {
+		String forkedProcedureName) {
 }

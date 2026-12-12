@@ -42,7 +42,7 @@ import de.uni_freiburg.informatik.ultimate.core.model.preferences.UltimatePrefer
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.cfg.LocationAbstractionType;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings.InterferenceApplicatorType;
+import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings.InterferenceAbstraction;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.CompoundDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.EqDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.ExplicitValueDomain;
@@ -98,14 +98,14 @@ public class SifaPreferences extends UltimatePreferenceInitializer {
 	private static final SimplificationTechnique[] VALUES_SIMPLIFICATION = SimplificationTechnique.values();
 	public static final Class<SimplificationTechnique> CLASS_SIMPLIFICATION = SimplificationTechnique.class;
 
-	// concurrent / thread-modular settings
-	public static final String LABEL_INTERFERENCE_APPLICATOR = "Interference Applicator";
-	private static final InterferenceApplicatorType DEFAULT_INTERFERENCE_APPLICATOR =
-			InterferenceApplicatorType.GUARDED_EXACT_UPDATE;
-	private static final InterferenceApplicatorType[] VALUES_INTERFERENCE_APPLICATOR =
-			InterferenceApplicatorType.values();
-	public static final Class<InterferenceApplicatorType> CLASS_INTERFERENCE_APPLICATOR =
-			InterferenceApplicatorType.class;
+	// Thread-modular settings. Labels are also the keys stored in .epf files.
+	public static final String LABEL_INTERFERENCE_ABSTRACTION = "Interference Applicator";
+	private static final String TOOLTIP_INTERFERENCE_ABSTRACTION =
+			"How to represent and apply interference steps from other threads";
+	private static final InterferenceAbstraction DEFAULT_INTERFERENCE_ABSTRACTION =
+			InterferenceAbstraction.GUARDED_EXACT_UPDATE;
+	private static final InterferenceAbstraction[] VALUES_INTERFERENCE_ABSTRACTION = InterferenceAbstraction.values();
+	public static final Class<InterferenceAbstraction> CLASS_INTERFERENCE_ABSTRACTION = InterferenceAbstraction.class;
 
 	public static final String LABEL_LOCATION_ABSTRACTION = "Location Abstraction";
 	private static final LocationAbstractionType DEFAULT_LOCATION_ABSTRACTION =
@@ -115,44 +115,44 @@ public class SifaPreferences extends UltimatePreferenceInitializer {
 
 	public static final String LABEL_OUTER_WIDENING_THRESHOLD = "Outer Interference Widening Threshold";
 	private static final String TOOLTIP_OUTER_WIDENING_THRESHOLD =
-			"Number of outer interference fixpoint iterations before widening";
+			"Thread-modular iteration at which widening of the collected interference begins";
 	private static final int DEFAULT_OUTER_WIDENING_THRESHOLD = 10;
 
 	public static final String LABEL_INNER_WIDENING_THRESHOLD = "Inner Interference Widening Threshold";
 	private static final String TOOLTIP_INNER_WIDENING_THRESHOLD =
-			"Number of inner interference application iterations before widening";
+			"Number of interference closure iterations at one location before widening";
 	private static final int DEFAULT_INNER_WIDENING_THRESHOLD = 6;
 
 	public static final String LABEL_JOIN_PRECISION = "Join Precision";
 	private static final String TOOLTIP_JOIN_PRECISION =
-			"Use distinct abstract location IDs for joined thread exits to preserve precise join semantics";
+			"Use the exit invariant at a definite join and exclude the joined thread's interference afterwards";
 	private static final boolean DEFAULT_JOIN_PRECISION = true;
 
-	public static final String LABEL_USE_BUCKETS = "Use Buckets";
-	private static final String TOOLTIP_USE_BUCKETS =
-			"Partition abstract states into buckets according to the applicable interferences";
-	private static final boolean DEFAULT_USE_BUCKETS = true;
+	public static final String LABEL_LOCATION_PARTITIONING = "Use Buckets";
+	private static final String TOOLTIP_LOCATION_PARTITIONING =
+			"Group states by equalities on abstract thread locations for join and widening";
+	private static final boolean DEFAULT_LOCATION_PARTITIONING = true;
 
-	public static final String LABEL_MAX_BUCKETS = "Max. Buckets";
-	private static final String TOOLTIP_MAX_BUCKETS =
-			"Maximum number of abstract-location buckets before surplus buckets are merged into the catch-all bucket";
-	private static final int DEFAULT_MAX_BUCKETS = ThreadModularSifaSettings.DEFAULT_MAX_BUCKETS;
+	public static final String LABEL_MAX_PARTITIONS = "Max. Buckets";
+	private static final String TOOLTIP_MAX_PARTITIONS =
+			"Maximum number of location partitions in addition to the catch-all partition";
+	private static final int DEFAULT_MAX_PARTITIONS = ThreadModularSifaSettings.DEFAULT_MAX_PARTITIONS;
 
-	public static final String LABEL_MAX_DISJUNCTS_PER_BUCKET = "Max. Disjuncts per Bucket";
-	private static final String TOOLTIP_MAX_DISJUNCTS_PER_BUCKET =
-			"Maximum number of disjuncts retained in each abstract-location bucket before joining surplus disjuncts";
-	private static final int DEFAULT_MAX_DISJUNCTS_PER_BUCKET =
-			ThreadModularSifaSettings.DEFAULT_MAX_DISJUNCTS_PER_BUCKET;
+	public static final String LABEL_MAX_DISJUNCTS_PER_PARTITION = "Max. Disjuncts per Bucket";
+	private static final String TOOLTIP_MAX_DISJUNCTS_PER_PARTITION =
+			"Maximum number of disjuncts kept in each location partition";
+	private static final int DEFAULT_MAX_DISJUNCTS_PER_PARTITION =
+			ThreadModularSifaSettings.DEFAULT_MAX_DISJUNCTS_PER_PARTITION;
 
 	public static final String LABEL_LOCKSET_AWARE_INTERFERENCE = "Lockset-Aware Interference";
 	private static final String TOOLTIP_LOCKSET_AWARE_INTERFERENCE =
 			"Ignore interferences when writer and observer definitely hold the same recognized mutex";
 	private static final boolean DEFAULT_LOCKSET_AWARE_INTERFERENCE = true;
 
-	public static final String LABEL_PUBLISH_ON_ACQUIRE = "Publish On Acquire";
-	private static final String TOOLTIP_PUBLISH_ON_ACQUIRE =
-			"Refine state invariants at mutex acquisitions after the interference fixpoint. Requires Lockset-Aware Interference.";
-	private static final boolean DEFAULT_PUBLISH_ON_ACQUIRE = false;
+	public static final String LABEL_MUTEX_PUBLICATION = "Publish On Acquire";
+	private static final String TOOLTIP_MUTEX_PUBLICATION =
+			"Use published states at acquisitions. Requires Lockset-Aware Interference.";
+	private static final boolean DEFAULT_MUTEX_PUBLICATION = false;
 
 	public static final String LABEL_RESULT_PRINT = "Result Print";
 	private static final String TOOLTIP_RESULT_PRINT =
@@ -273,8 +273,8 @@ public class SifaPreferences extends UltimatePreferenceInitializer {
 
 		final UltimatePreferenceItemContainer containerConcurrent =
 				new UltimatePreferenceItemContainer("Thread-Modular");
-		containerConcurrent.addItem(
-				combo(LABEL_INTERFERENCE_APPLICATOR, DEFAULT_INTERFERENCE_APPLICATOR, VALUES_INTERFERENCE_APPLICATOR));
+		containerConcurrent.addItem(combo(LABEL_INTERFERENCE_ABSTRACTION, TOOLTIP_INTERFERENCE_ABSTRACTION,
+				DEFAULT_INTERFERENCE_ABSTRACTION, VALUES_INTERFERENCE_ABSTRACTION));
 		containerConcurrent
 				.addItem(combo(LABEL_LOCATION_ABSTRACTION, DEFAULT_LOCATION_ABSTRACTION, VALUES_LOCATION_ABSTRACTION));
 		containerConcurrent.addItem(integer(LABEL_OUTER_WIDENING_THRESHOLD, TOOLTIP_OUTER_WIDENING_THRESHOLD,
@@ -283,16 +283,16 @@ public class SifaPreferences extends UltimatePreferenceInitializer {
 				DEFAULT_INNER_WIDENING_THRESHOLD, 1, Integer.MAX_VALUE));
 		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_JOIN_PRECISION, DEFAULT_JOIN_PRECISION,
 				TOOLTIP_JOIN_PRECISION, PreferenceType.Boolean));
-		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_USE_BUCKETS, DEFAULT_USE_BUCKETS,
-				TOOLTIP_USE_BUCKETS, PreferenceType.Boolean));
-		containerConcurrent
-				.addItem(integer(LABEL_MAX_BUCKETS, TOOLTIP_MAX_BUCKETS, DEFAULT_MAX_BUCKETS, 1, Integer.MAX_VALUE));
-		containerConcurrent.addItem(integer(LABEL_MAX_DISJUNCTS_PER_BUCKET, TOOLTIP_MAX_DISJUNCTS_PER_BUCKET,
-				DEFAULT_MAX_DISJUNCTS_PER_BUCKET, 1, Integer.MAX_VALUE));
+		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_LOCATION_PARTITIONING,
+				DEFAULT_LOCATION_PARTITIONING, TOOLTIP_LOCATION_PARTITIONING, PreferenceType.Boolean));
+		containerConcurrent.addItem(
+				integer(LABEL_MAX_PARTITIONS, TOOLTIP_MAX_PARTITIONS, DEFAULT_MAX_PARTITIONS, 1, Integer.MAX_VALUE));
+		containerConcurrent.addItem(integer(LABEL_MAX_DISJUNCTS_PER_PARTITION, TOOLTIP_MAX_DISJUNCTS_PER_PARTITION,
+				DEFAULT_MAX_DISJUNCTS_PER_PARTITION, 1, Integer.MAX_VALUE));
 		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_LOCKSET_AWARE_INTERFERENCE,
 				DEFAULT_LOCKSET_AWARE_INTERFERENCE, TOOLTIP_LOCKSET_AWARE_INTERFERENCE, PreferenceType.Boolean));
-		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_PUBLISH_ON_ACQUIRE, DEFAULT_PUBLISH_ON_ACQUIRE,
-				TOOLTIP_PUBLISH_ON_ACQUIRE, PreferenceType.Boolean));
+		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_MUTEX_PUBLICATION, DEFAULT_MUTEX_PUBLICATION,
+				TOOLTIP_MUTEX_PUBLICATION, PreferenceType.Boolean));
 		containerConcurrent.addItem(new UltimatePreferenceItem<>(LABEL_RESULT_PRINT, DEFAULT_RESULT_PRINT,
 				TOOLTIP_RESULT_PRINT, PreferenceType.Boolean));
 

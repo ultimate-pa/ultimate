@@ -27,6 +27,7 @@ package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -43,17 +44,27 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.reporting.SifaRes
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSetup.SetupResult;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.ConcurrentSymbolicTools;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.ThreadAnalyzer;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.fixpoint.OuterInterferenceFixpoint;
+import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.fixpoint.ThreadModularFixpoint;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.fluid.IFluid;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.summarizers.ICallSummarizer;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.summarizers.ILoopSummarizer;
 
+/**
+ * Analyzes concurrent programs by analyzing each thread procedure separately with sequential Sifa.
+ * {@link ThreadModularFixpoint} iterates between analyzing the threads under the current set of interferences and
+ * extracting interferences from the resulting invariants. {@link ConcurrentSymbolicTools} computes the interference
+ * closure at the initial location of each thread and after transitions that may interact with other threads.
+ * <p>
+ * All instances of a thread procedure are analyzed together. For example, if two instances of {@code worker} are
+ * forked, Sifa computes a single set of invariants for both instances while accounting for possible interference
+ * between them.
+ */
 public class ThreadModularSifaInterpreter implements ISifaInterpreter {
 	private final IIcfg<IcfgLocation> mIcfg;
 	private final Collection<IcfgLocation> mRequestedLocationsOfInterest;
 	private final ConcurrentSymbolicTools mConcurrentTools;
-	private final OuterInterferenceFixpoint<?> mOuterFixpoint;
+	private final ThreadModularFixpoint<?> mThreadModularFixpoint;
 	private final SifaResultPrinter mResultPrinter;
 
 	public ThreadModularSifaInterpreter(final ILogger logger, final IProgressAwareTimer timer, final SifaStats stats,
@@ -66,11 +77,14 @@ public class ThreadModularSifaInterpreter implements ISifaInterpreter {
 		mConcurrentTools = tools;
 
 		setup.postcondition().setStats(stats);
-		final ThreadAnalyzer threadAnalysis = new ThreadAnalyzer(logger, timer, stats, mConcurrentTools, icfg,
-				mRequestedLocationsOfInterest, setup.domain(), fluid, loopSumFactory, callSumFactory, setup.forkGraph(),
-				setup.joinedThreads());
-		mOuterFixpoint = new OuterInterferenceFixpoint<>(logger, setup.domain(), setup.interferenceFactory(),
-				mConcurrentTools.getSettings().outerWideningThreshold(), threadAnalysis);
+		// An edge may affect an assertion in another thread even if no path in this thread leads to an assertion.
+		final Set<IcfgLocation> analysisLocations = new LinkedHashSet<>(mRequestedLocationsOfInterest);
+		analysisLocations.addAll(setup.interferenceSources());
+		final ThreadAnalyzer threadAnalyzer =
+				new ThreadAnalyzer(logger, timer, stats, mConcurrentTools, icfg, analysisLocations, setup.domain(),
+						fluid, loopSumFactory, callSumFactory, setup.forkGraph(), setup.joinCandidates());
+		mThreadModularFixpoint = new ThreadModularFixpoint<>(logger, setup.domain(), setup.interferenceFactory(),
+				mConcurrentTools.getSettings().outerWideningThreshold(), threadAnalyzer);
 		mResultPrinter =
 				mConcurrentTools.getSettings().resultPrint()
 						? new SifaResultPrinter(logger, setup.abstractLocationIds(),
@@ -80,15 +94,15 @@ public class ThreadModularSifaInterpreter implements ISifaInterpreter {
 
 	@Override
 	public Map<IcfgLocation, IPredicate> interpret() {
-		final Map<IcfgLocation, IPredicate> invariants = mOuterFixpoint.compute();
+		final Map<IcfgLocation, IPredicate> invariants = mThreadModularFixpoint.compute();
 		if (mResultPrinter != null) {
 			mResultPrinter.printResults(invariants, mIcfg);
 		}
-		return requestedLocationPredicates(invariants);
+		return invariantsAtRequestedLocations(invariants);
 	}
 
 	private Map<IcfgLocation, IPredicate>
-			requestedLocationPredicates(final Map<IcfgLocation, IPredicate> locationInvariants) {
+			invariantsAtRequestedLocations(final Map<IcfgLocation, IPredicate> locationInvariants) {
 		final Map<IcfgLocation, IPredicate> result = new LinkedHashMap<>();
 		for (final IcfgLocation location : mRequestedLocationsOfInterest) {
 			result.put(location, locationInvariants.getOrDefault(location, mConcurrentTools.bottom()));

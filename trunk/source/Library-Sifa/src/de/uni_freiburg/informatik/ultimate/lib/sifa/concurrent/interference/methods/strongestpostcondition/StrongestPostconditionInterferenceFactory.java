@@ -68,17 +68,16 @@ public final class StrongestPostconditionInterferenceFactory
 	@Override
 	protected void addEdgeInterference(
 			final Map<GroupedInterference.Key, GroupedInterference<RelationalInterference>> groupedInterferences,
-			final TranslatedEdgeInterference edge, final Map<IcfgLocation, IPredicate> threadStates) {
-		final IPredicate relationalInterference = relationalInterferenceOf(edge, threadStates);
-		if (relationalInterference == null || InterferenceUtils.isNullOrFalse(relationalInterference)) {
+			final TranslatedEdgeInterference edge, final Map<IcfgLocation, IPredicate> threadInvariants) {
+		final IPredicate relation = relationalInterferenceOf(edge, threadInvariants);
+		if (InterferenceUtils.isNullOrFalse(relation)) {
 			return;
 		}
-		final RelationalInterference interference = new RelationalInterference(relationalInterference,
-				mPostcondition.prepareRelation(relationalInterference),
-				unconditionalPostStateOf(relationalInterference));
+		final RelationalInterference interference = new RelationalInterference(relation,
+				mPostcondition.prepareRelation(relation), unconditionalPostStateOf(relation));
 		final GroupedInterference<RelationalInterference> group =
 				new GroupedInterference<>(contextFor(edge), Set.of(edge.source()), interference);
-		groupedInterferences.merge(group.key(), group, this::mergeInterference);
+		groupedInterferences.merge(group.key(), group, this::mergeGroups);
 	}
 
 	@Override
@@ -89,13 +88,12 @@ public final class StrongestPostconditionInterferenceFactory
 						mPostcondition);
 	}
 
-	private GroupedInterference<RelationalInterference> mergeInterference(
+	private GroupedInterference<RelationalInterference> mergeGroups(
 			final GroupedInterference<RelationalInterference> left,
 			final GroupedInterference<RelationalInterference> right) {
 		final RelationalInterference leftInterference = left.mergedInterference();
 		final RelationalInterference rightInterference = right.mergedInterference();
-		final IPredicate mergedRelation =
-				disjoin(leftInterference.relationalInterference(), rightInterference.relationalInterference());
+		final IPredicate mergedRelation = disjoin(leftInterference.relation(), rightInterference.relation());
 		final IPredicate mergedPostState =
 				disjoin(leftInterference.unconditionalPostState(), rightInterference.unconditionalPostState());
 		return left.withMergedInterference(new RelationalInterference(mergedRelation,

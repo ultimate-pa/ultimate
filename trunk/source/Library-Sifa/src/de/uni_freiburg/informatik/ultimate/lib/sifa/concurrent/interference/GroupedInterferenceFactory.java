@@ -40,6 +40,10 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 
+/**
+ * Extracts interference steps from the invariants computed for each thread procedure. The selected interference
+ * abstraction determines which steps we group together and how we represent their combined effect.
+ */
 public abstract class GroupedInterferenceFactory<G> {
 
 	protected final InterferenceEdgeCollector mEdgeCollector;
@@ -67,14 +71,14 @@ public abstract class GroupedInterferenceFactory<G> {
 		mFalsePredicate = predicateFactory.newPredicate(managedScript.getScript().term("false"));
 	}
 
-	public final void addThreadInterferences(final G groupedInterferences, final String threadId,
-			final Map<IcfgLocation, IPredicate> threadStates) {
-		for (final TranslatedEdgeInterference edge : mEdgeCollector.collect(threadStates)) {
-			if (!threadId.equals(edge.source().getProcedure())
+	public final void addThreadInterferences(final G groupedInterferences, final String threadProcedureName,
+			final Map<IcfgLocation, IPredicate> threadInvariants) {
+		for (final TranslatedEdgeInterference edge : mEdgeCollector.collect(threadInvariants)) {
+			if (!threadProcedureName.equals(edge.source().getProcedure())
 					|| requiresChangedGlobals() && edge.changedGlobals().isEmpty()) {
 				continue;
 			}
-			addEdgeInterference(groupedInterferences, edge, threadStates);
+			addEdgeInterference(groupedInterferences, edge, threadInvariants);
 		}
 	}
 
@@ -85,24 +89,27 @@ public abstract class GroupedInterferenceFactory<G> {
 	public abstract G createInterferenceGroups();
 
 	protected abstract void addEdgeInterference(G groupedInterferences, TranslatedEdgeInterference edge,
-			Map<IcfgLocation, IPredicate> threadStates);
+			Map<IcfgLocation, IPredicate> threadInvariants);
 
 	public abstract IInterferenceSet buildInterferenceSet(G groupedInterferences);
 
 	protected final InterferenceContext contextFor(final TranslatedEdgeInterference edge) {
+		// If we only consider the source location, we miss the acquisition of a mutex.
+		// If we only consider the target location, we miss its release.
+		// We therefore take the union of both must-locksets.
 		final Set<IProgramVar> heldLocks = DataStructureUtils.union(mLocksetInfo.mustLocksetAt(edge.source()),
 				mLocksetInfo.mustLocksetAt(edge.target()));
 		return new InterferenceContext(edge.source().getProcedure(), edge.abstractLocationPair(), heldLocks,
-				edge.forkedThreadId());
+				edge.forkedProcedureName());
 	}
 
 	protected final IPredicate relationalInterferenceOf(final TranslatedEdgeInterference edge,
-			final Map<IcfgLocation, IPredicate> threadStates) {
-		final IPredicate sourceState = threadStates.get(edge.source());
-		if (sourceState == null) {
+			final Map<IcfgLocation, IPredicate> threadInvariants) {
+		final IPredicate sourceInvariant = threadInvariants.get(edge.source());
+		if (sourceInvariant == null) {
 			return null;
 		}
-		final IPredicate sharedPreState = mTranslator.projectPreStateToSharedState(sourceState);
+		final IPredicate sharedPreState = mTranslator.projectToSharedState(sourceInvariant);
 		return conjoin(sharedPreState, edge.transitionPredicate());
 	}
 

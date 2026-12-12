@@ -60,24 +60,27 @@ public final class GhostLocationStateUpdater {
 		return mGhostVariables != null;
 	}
 
-	public IPredicate addLocationUpdate(final IPredicate postState, final String threadId,
+	public IPredicate updateLocation(final IPredicate postState, final String threadProcedureName,
 			final IcfgLocation targetLocation) {
-		if (!isEnabled() || !mGhostVariables.tracksLocationPrecisely(threadId)
+		if (!isEnabled() || !mGhostVariables.tracksLocation(threadProcedureName)
 				|| SmtUtils.isFalseLiteral(postState.getFormula())) {
 			return postState;
 		}
 
-		final Term locConstraint = mGhostVariables.createLocationConstraint(threadId, targetLocation);
+		final Term locationConstraint = mGhostVariables.createLocationConstraint(threadProcedureName, targetLocation);
 		if (SmtUtils.isTrueLiteral(postState.getFormula())) {
-			return mPredicateFactory.newPredicate(locConstraint);
+			return mPredicateFactory.newPredicate(locationConstraint);
 		}
 
-		final TermVariable currentLocTv = mGhostVariables.getLocationTermVar(threadId);
+		// Suppose worker moves from abstract location 1 to 2. Simply adding "loc_worker == 2" to a state
+		// containing "loc_worker == 1" would result in a contradiction. We therefore project out the old
+		// value of loc_worker first.
+		final TermVariable locationVariable = mGhostVariables.getLocationTermVariable(threadProcedureName);
 		final Term stateTerm = postState.getFormula();
-		final Term projected = mProjectionCache.computeIfAbsent(threadId, k -> new IdentityHashMap<>()).computeIfAbsent(
-				stateTerm,
-				k -> RelationalPredicateUtils.existentiallyProject(k, Set.of(currentLocTv), mServices, mManagedScript));
-		final Term combined = SmtUtils.and(mManagedScript.getScript(), projected, locConstraint);
+		final Term projected = mProjectionCache.computeIfAbsent(threadProcedureName, k -> new IdentityHashMap<>())
+				.computeIfAbsent(stateTerm, k -> RelationalPredicateUtils.existentiallyProject(k,
+						Set.of(locationVariable), mServices, mManagedScript));
+		final Term combined = SmtUtils.and(mManagedScript.getScript(), projected, locationConstraint);
 		return mPredicateFactory.newPredicate(combined);
 	}
 }

@@ -28,14 +28,20 @@ package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.cfg.LocationAbstractionType;
 
 public record ThreadModularSifaSettings(LocationAbstractionType locationAbstractionType,
-		InterferenceApplicatorType interferenceApplicatorType, int outerWideningThreshold, int innerWideningThreshold,
-		boolean joinPrecision, boolean useBuckets, boolean locksetAwareInterference, boolean publishOnAcquire,
-		boolean resultPrint, int maxBuckets, int maxDisjunctsPerBucket) {
+		InterferenceAbstraction interferenceAbstraction, int outerWideningThreshold, int innerWideningThreshold,
+		boolean joinPrecision, boolean useLocationPartitioning, boolean locksetAwareInterference,
+		boolean useMutexPublication, boolean resultPrint, int maxPartitions, int maxDisjunctsPerPartition) {
 
-	public static final int DEFAULT_MAX_BUCKETS = 10;
-	public static final int DEFAULT_MAX_DISJUNCTS_PER_BUCKET = 2;
+	public static final int DEFAULT_MAX_PARTITIONS = 10;
+	public static final int DEFAULT_MAX_DISJUNCTS_PER_PARTITION = 2;
 
-	public enum InterferenceApplicatorType {
-		STRONGEST_POSTCONDITION, GUARDED_EXACT_UPDATE, POST_STATE
+	/** The enum names are also used in settings files. */
+	public enum InterferenceAbstraction {
+		/** Keep the relation between the pre-state and the post-state of an interference step. */
+		STRONGEST_POSTCONDITION,
+		/** Keep a guard, the modified variables and their precomputed effect. */
+		GUARDED_EXACT_UPDATE,
+		/** Join the possible shared post-states without checking a guard. */
+		POST_STATE
 	}
 }

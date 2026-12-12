@@ -23,7 +23,7 @@
  * licensors of the ULTIMATE Library-Sifa plug-in grant you additional permission
  * to convey the resulting work.
  */
-package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.bucketdomain;
+package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.domain;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -46,30 +46,37 @@ import de.uni_freiburg.informatik.ultimate.logic.ConstantTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
-public final class AbstractLocationPartitionedDomain implements IDomain {
-	private static final Map<String, Term> UNKNOWN = Map.of();
+/**
+ * Partitions states according to the abstract locations of the threads. We apply join and widening separately to each
+ * partition to preserve the relation between thread locations and the values of program variables.
+ */
+public final class LocationPartitionedDomain implements IDomain {
+	// This partition contains disjuncts without a location equality. If we exceed the maximum number
+	// of partitions, we also merge the surplus partitions into this one.
+	private static final Map<String, Term> CATCH_ALL = Map.of();
 
 	private final IDomain mUnderlyingDomain;
 	private final SymbolicTools mTools;
-	private final Set<String> mLocVarNames;
-	private final int mMaxBuckets;
-	private final int mMaxDisjunctsPerBucket;
-	private final WeakHashMap<IPredicate, Map<Map<String, Term>, IPredicate>> mBucketCache = new WeakHashMap<>();
+	private final Set<String> mLocationVariableNames;
+	private final int mMaxPartitions;
+	private final int mMaxDisjunctsPerPartition;
+	private final WeakHashMap<IPredicate, Map<Map<String, Term>, IPredicate>> mPartitionCache = new WeakHashMap<>();
 
-	private AbstractLocationPartitionedDomain(final IDomain underlying, final SymbolicTools tools,
-			final Set<String> locVarNames, final int maxBuckets, final int maxDisjunctsPerBucket) {
+	private LocationPartitionedDomain(final IDomain underlying, final SymbolicTools tools,
+			final Set<String> locationVariableNames, final int maxPartitions, final int maxDisjunctsPerPartition) {
 		mUnderlyingDomain = underlying;
 		mTools = tools;
-		mLocVarNames = Set.copyOf(locVarNames);
-		mMaxBuckets = maxBuckets;
-		mMaxDisjunctsPerBucket = maxDisjunctsPerBucket;
+		mLocationVariableNames = Set.copyOf(locationVariableNames);
+		mMaxPartitions = maxPartitions;
+		mMaxDisjunctsPerPartition = maxDisjunctsPerPartition;
 	}
 
-	public static AbstractLocationPartitionedDomain create(final IDomain underlying, final SymbolicTools tools,
-			final Map<String, TermVariable> locVarsByThread, final int maxBuckets, final int maxDisjunctsPerBucket) {
+	public static LocationPartitionedDomain create(final IDomain underlying, final SymbolicTools tools,
+			final Map<String, TermVariable> locationVariablesByThread, final int maxPartitions,
+			final int maxDisjunctsPerPartition) {
 		final Set<String> names = new LinkedHashSet<>();
-		locVarsByThread.values().forEach(tv -> names.add(tv.getName()));
-		return new AbstractLocationPartitionedDomain(underlying, tools, names, maxBuckets, maxDisjunctsPerBucket);
+		locationVariablesByThread.values().forEach(tv -> names.add(tv.getName()));
+		return new LocationPartitionedDomain(underlying, tools, names, maxPartitions, maxDisjunctsPerPartition);
 	}
 
 	@Override
@@ -98,8 +105,8 @@ public final class AbstractLocationPartitionedDomain implements IDomain {
 	}
 
 	private IPredicate combine(final IPredicate lhs, final IPredicate rhs, final BinaryOperator<IPredicate> op) {
-		final Map<Map<String, Term>, IPredicate> left = bucketize(lhs);
-		final Map<Map<String, Term>, IPredicate> right = bucketize(rhs);
+		final Map<Map<String, Term>, IPredicate> left = partitionByLocation(lhs);
+		final Map<Map<String, Term>, IPredicate> right = partitionByLocation(rhs);
 		final Set<Map<String, Term>> keys = new LinkedHashSet<>(left.keySet());
 		keys.addAll(right.keySet());
 		final List<Term> disjuncts = new ArrayList<>();
@@ -124,22 +131,22 @@ public final class AbstractLocationPartitionedDomain implements IDomain {
 		return mTools.orT(disjuncts);
 	}
 
-	private Map<Map<String, Term>, IPredicate> bucketize(final IPredicate pred) {
-		return mBucketCache.computeIfAbsent(pred, this::computeBuckets);
+	private Map<Map<String, Term>, IPredicate> partitionByLocation(final IPredicate pred) {
+		return mPartitionCache.computeIfAbsent(pred, this::computePartitions);
 	}
 
-	private Map<Map<String, Term>, IPredicate> computeBuckets(final IPredicate pred) {
+	private Map<Map<String, Term>, IPredicate> computePartitions(final IPredicate pred) {
 		final Map<Map<String, Term>, List<Term>> groups = new LinkedHashMap<>();
 		for (final Term disjunct : mTools.dnfDisjuncts(pred)) {
-			groups.computeIfAbsent(keyOf(disjunct), k -> new ArrayList<>()).add(disjunct);
+			groups.computeIfAbsent(partitionKeyOf(disjunct), k -> new ArrayList<>()).add(disjunct);
 		}
-		foldSurplusBucketsIntoCatchAll(groups);
+		mergeSurplusPartitions(groups);
 		final Map<Map<String, Term>, IPredicate> result = new LinkedHashMap<>();
-		groups.forEach((key, terms) -> result.put(key, capDisjuncts(terms)));
+		groups.forEach((key, terms) -> result.put(key, limitDisjuncts(terms)));
 		return result;
 	}
 
-	private Map<String, Term> keyOf(final Term disjunct) {
+	private Map<String, Term> partitionKeyOf(final Term disjunct) {
 		final Map<String, Term> key = new LinkedHashMap<>();
 		for (final Term conjunct : SmtUtils.getConjuncts(disjunct)) {
 			addLocationEquality(key, conjunct);
@@ -153,33 +160,33 @@ public final class AbstractLocationPartitionedDomain implements IDomain {
 			return;
 		}
 		final Term[] params = appl.getParameters();
-		String locVarName = null;
+		String locationVariableName = null;
 		Term constant = null;
 		for (final Term param : params) {
-			if (param instanceof final TermVariable tv && mLocVarNames.contains(tv.getName())) {
-				locVarName = tv.getName();
+			if (param instanceof final TermVariable tv && mLocationVariableNames.contains(tv.getName())) {
+				locationVariableName = tv.getName();
 			} else if (param instanceof ConstantTerm) {
 				constant = param;
 			}
 		}
-		if (locVarName != null && constant != null) {
-			key.put(locVarName, constant);
+		if (locationVariableName != null && constant != null) {
+			key.put(locationVariableName, constant);
 		}
 	}
 
-	private void foldSurplusBucketsIntoCatchAll(final Map<Map<String, Term>, List<Term>> groups) {
+	private void mergeSurplusPartitions(final Map<Map<String, Term>, List<Term>> groups) {
 		final List<Map<String, Term>> keyed = new ArrayList<>();
 		for (final Map<String, Term> key : groups.keySet()) {
 			if (!key.isEmpty()) {
 				keyed.add(key);
 			}
 		}
-		if (keyed.size() <= mMaxBuckets) {
+		if (keyed.size() <= mMaxPartitions) {
 			return;
 		}
-		keyed.sort(Comparator.comparing(AbstractLocationPartitionedDomain::canonicalKey));
-		final List<Term> catchAll = groups.computeIfAbsent(UNKNOWN, k -> new ArrayList<>());
-		for (final Map<String, Term> surplus : keyed.subList(mMaxBuckets, keyed.size())) {
+		keyed.sort(Comparator.comparing(LocationPartitionedDomain::canonicalKey));
+		final List<Term> catchAll = groups.computeIfAbsent(CATCH_ALL, k -> new ArrayList<>());
+		for (final Map<String, Term> surplus : keyed.subList(mMaxPartitions, keyed.size())) {
 			catchAll.addAll(groups.remove(surplus));
 		}
 	}
@@ -189,22 +196,22 @@ public final class AbstractLocationPartitionedDomain implements IDomain {
 				.collect(Collectors.joining(";"));
 	}
 
-	private IPredicate capDisjuncts(final List<Term> terms) {
-		if (terms.size() <= mMaxDisjunctsPerBucket) {
+	private IPredicate limitDisjuncts(final List<Term> terms) {
+		if (terms.size() <= mMaxDisjunctsPerPartition) {
 			return mTools.orT(terms);
 		}
 		final List<IPredicate> preds = new ArrayList<>(terms.size());
 		terms.forEach(t -> preds.add(mTools.predicate(t)));
-		final List<Term> joined = new ArrayList<>(mMaxDisjunctsPerBucket);
+		final List<Term> joined = new ArrayList<>(mMaxDisjunctsPerPartition);
 		int sourceIdx = 0;
-		for (int targetIdx = 0; targetIdx < mMaxDisjunctsPerBucket; targetIdx++) {
-			final int remainingTargets = mMaxDisjunctsPerBucket - targetIdx;
+		for (int targetIdx = 0; targetIdx < mMaxDisjunctsPerPartition; targetIdx++) {
+			final int remainingTargets = mMaxDisjunctsPerPartition - targetIdx;
 			final int groupSize = (int) Math.ceil((preds.size() - sourceIdx) / (double) remainingTargets);
-			IPredicate acc = preds.get(sourceIdx);
+			IPredicate joinedState = preds.get(sourceIdx);
 			for (int i = sourceIdx + 1; i < sourceIdx + groupSize; i++) {
-				acc = mUnderlyingDomain.join(acc, preds.get(i));
+				joinedState = mUnderlyingDomain.join(joinedState, preds.get(i));
 			}
-			joined.add(acc.getFormula());
+			joined.add(joinedState.getFormula());
 			sourceIdx += groupSize;
 		}
 		return mTools.orT(joined);

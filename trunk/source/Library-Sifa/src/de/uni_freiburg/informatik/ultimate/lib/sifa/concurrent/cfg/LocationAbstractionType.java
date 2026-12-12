@@ -26,5 +26,15 @@
 package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.cfg;
 
 public enum LocationAbstractionType {
-	SINGLETON, SPLIT_AT_NONLOCK_GUARDS_WRITES_AND_LOCKSETS, SPLIT_AT_EVERY_LOCATION
+	/** Use a single abstract location per thread procedure. */
+	SINGLETON,
+
+	/**
+	 * Distinguish locations based on forks and accesses to global variables. For mutexes, we use the information
+	 * already provided by the must-lockset analysis.
+	 */
+	SPLIT_AT_NONLOCK_GUARDS_WRITES_AND_LOCKSETS,
+
+	/** Use a separate abstract location for each program location. */
+	SPLIT_AT_EVERY_LOCATION
 }

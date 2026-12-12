@@ -43,6 +43,11 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.Substitution;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
+/**
+ * Computes the strongest postcondition of a state with respect to an interference step. We conjoin the state formula
+ * with the relation describing the step. We then project out the variables describing the pre-state and replace the
+ * primed variables with their unprimed counterparts.
+ */
 public class RelationalPredicatePostcondition {
 
 	public static record PreparedRelation(IPredicate relation, Set<TermVariable> preVarsToProject,
@@ -57,7 +62,7 @@ public class RelationalPredicatePostcondition {
 	private final ManagedScript mManagedScript;
 	private final BasicPredicateFactory mPredicateFactory;
 	private final PrimedDefaultIcfgSymbolTable mSymbolTable;
-	private final boolean mProjectAllGlobalPreVars;
+	private final boolean mProjectAllGlobalPreStateVariables;
 	private final Set<TermVariable> mAllGlobalPreVarsToProject;
 	private final Map<Term, Term> mAllGlobalPrimedToUnprimed;
 	private SifaStats mStats;
@@ -69,12 +74,12 @@ public class RelationalPredicatePostcondition {
 
 	public RelationalPredicatePostcondition(final IUltimateServiceProvider services, final ManagedScript managedScript,
 			final BasicPredicateFactory predicateFactory, final PrimedDefaultIcfgSymbolTable symbolTable,
-			final boolean projectAllGlobalPreVars) {
+			final boolean projectAllGlobalPreStateVariables) {
 		mServices = services;
 		mManagedScript = managedScript;
 		mPredicateFactory = predicateFactory;
 		mSymbolTable = symbolTable;
-		mProjectAllGlobalPreVars = projectAllGlobalPreVars;
+		mProjectAllGlobalPreStateVariables = projectAllGlobalPreStateVariables;
 		mAllGlobalPreVarsToProject = new HashSet<>();
 		mAllGlobalPrimedToUnprimed = new HashMap<>();
 		for (final IProgramVar pv : mSymbolTable.getAllGlobalBaseVars()) {
@@ -95,7 +100,7 @@ public class RelationalPredicatePostcondition {
 	}
 
 	public PreparedRelation prepareRelation(final IPredicate relationalPredicate) {
-		if (mProjectAllGlobalPreVars) {
+		if (mProjectAllGlobalPreStateVariables) {
 			return new PreparedRelation(relationalPredicate, mAllGlobalPreVarsToProject, mAllGlobalPrimedToUnprimed);
 		}
 		final Set<TermVariable> preVarsToProject = new HashSet<>();
@@ -112,8 +117,8 @@ public class RelationalPredicatePostcondition {
 		return new PreparedRelation(relationalPredicate, preVarsToProject, primedToUnprimed);
 	}
 
-	public Set<TermVariable> primedVariablesIn(final IPredicate relationalPredicate) {
-		if (mProjectAllGlobalPreVars) {
+	public Set<TermVariable> getPrimedVariables(final IPredicate relationalPredicate) {
+		if (mProjectAllGlobalPreStateVariables) {
 			return mAllGlobalPrimedToUnprimed.keySet().stream().map(TermVariable.class::cast)
 					.collect(Collectors.toUnmodifiableSet());
 		}

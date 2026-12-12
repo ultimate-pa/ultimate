@@ -95,12 +95,10 @@ public class SharedVariableTranslationTest {
 
 	@Test
 	public void translationUsesCanonicalTermVariables() {
-		// One variable, two different transitions
 		final ProgramNonOldVar x = createGlobalIntVar("x");
 		final UnmodifiableTransFormula tf1 = createIncrement(x, 1);
 		final UnmodifiableTransFormula tf2 = createIncrement(x, 2);
 
-		// Translate both
 		final var primedTable = new PrimedDefaultIcfgSymbolTable(mSymbolTable, Collections.emptySet(), mMgdScript);
 		final var primedFactory = new BasicPredicateFactory(mServices, mMgdScript, primedTable);
 		final var translator =
@@ -108,7 +106,7 @@ public class SharedVariableTranslationTest {
 		final IPredicate rel1 = translator.translateForInterference(tf1, null, null, null);
 		final IPredicate rel2 = translator.translateForInterference(tf2, null, null, null);
 
-		// Both should contain the same canonical term variables
+		// Both relations must use the same variables for the values of x before and after the step.
 		final TermVariable tv_x = x.getTermVariable();
 		final TermVariable tv_x_primed = primedTable.getPrimedVar(x);
 
@@ -120,8 +118,7 @@ public class SharedVariableTranslationTest {
 
 	@Test
 	public void translateToGlobalRemovesLocalVariablesFromTransFormula() {
-		// TransFormula: g' = g + 1 with guard l > 0 (global g, local l)
-		// After eliminating l, the guard becomes satisfiable, leaving g' = g + 1
+		// Projecting the local variable l out of "g' = g + 1 and l > 0" leaves "g' = g + 1".
 		final ProgramNonOldVar g = createGlobalIntVar("g");
 		final ILocalProgramVar l = createLocalIntVar("l", "testProc");
 
@@ -129,7 +126,6 @@ public class SharedVariableTranslationTest {
 		final TermVariable gOut = mMgdScript.constructFreshTermVariable("g_out", mIntSort);
 		final TermVariable lIn = mMgdScript.constructFreshTermVariable("l_in", mIntSort);
 
-		// g' = g + 1 ∧ l > 0
 		final Term gUpdate = mScript.term("=", gOut, mScript.term("+", gIn, mScript.numeral("1")));
 		final Term lGuard = mScript.term(">", lIn, mScript.numeral("0"));
 		final Term formula = mScript.term("and", gUpdate, lGuard);
@@ -149,22 +145,19 @@ public class SharedVariableTranslationTest {
 
 		mMgdScript.unlock(this);
 
-		// Translate (projects to global)
 		final IPredicate globalRelation = translator.translateForInterference(tf, null, null, null);
 
 		mMgdScript.lock(this);
 
-		// Result should contain g and g' but not l
 		final TermVariable gPrimed = primedTable.getPrimedVar(g);
 		assertTrue("result should contain g", hasVar(globalRelation, g));
 		assertTrue("result should contain g'", containsSubterm(globalRelation.getFormula(), gPrimed));
 		assertFalse("result should not contain l", hasVar(globalRelation, l));
-		// Should not contain the original TransFormula variables either
 		assertFalse("result should not contain lIn", containsSubterm(globalRelation.getFormula(), lIn));
 	}
 
 	@Test
-	public void forkInterferenceIncrementsAffectedCounter() {
+	public void forkSetsInitialLocationOfForkedThread() {
 		final ProgramNonOldVar x = createGlobalIntVar("x");
 		final UnmodifiableTransFormula tf = createIncrement(x, 1);
 		final IcfgLocation mainSource = location("main", "mainSource");
@@ -181,7 +174,7 @@ public class SharedVariableTranslationTest {
 
 		final IPredicate rel =
 				translator.translateForInterferenceWithFork(tf, "main", mainSource, mainTarget, "worker", workerEntry);
-		final TermVariable workerLoc = ghostVars.getLocationTermVar("worker");
+		final TermVariable workerLoc = ghostVars.getLocationTermVariable("worker");
 		final TermVariable workerLocPrimed = getPrimedVarFor(workerLoc, primedTable);
 
 		final Term sat = SmtUtils.and(mScript, rel.getFormula(), eq(workerLocPrimed, num(20)));
@@ -194,7 +187,7 @@ public class SharedVariableTranslationTest {
 	}
 
 	@Test
-	public void nonForkInterferenceKeepsCounterIdentity() {
+	public void nonForkInterferencePreservesOtherThreadLocation() {
 		final ProgramNonOldVar x = createGlobalIntVar("x");
 		final UnmodifiableTransFormula tf = createIncrement(x, 1);
 		final IcfgLocation mainSource = location("main", "mainSource");
@@ -210,7 +203,7 @@ public class SharedVariableTranslationTest {
 				new TransFormulaToInterferencePredicate(mServices, mMgdScript, primedFactory, primedTable, ghostVars);
 
 		final IPredicate rel = translator.translateForInterference(tf, "main", mainSource, mainTarget);
-		final TermVariable workerLoc = ghostVars.getLocationTermVar("worker");
+		final TermVariable workerLoc = ghostVars.getLocationTermVariable("worker");
 		final TermVariable workerLocPrimed = getPrimedVarFor(workerLoc, primedTable);
 
 		final Term sat = SmtUtils.and(mScript, rel.getFormula(), eq(workerLoc, num(2)), eq(workerLocPrimed, num(2)));
@@ -223,7 +216,7 @@ public class SharedVariableTranslationTest {
 	}
 
 	@Test
-	public void interferenceRequiresActiveInterferingThread() {
+	public void forkRequiresMatchingSourceLocation() {
 		final ProgramNonOldVar x = createGlobalIntVar("x");
 		final UnmodifiableTransFormula tf = createIncrement(x, 1);
 		final IcfgLocation mainSource = location("main", "mainSource");
@@ -240,14 +233,14 @@ public class SharedVariableTranslationTest {
 
 		final IPredicate rel =
 				translator.translateForInterferenceWithFork(tf, "main", mainSource, mainTarget, "worker", workerEntry);
-		final TermVariable mainLoc = ghostVars.getLocationTermVar("main");
+		final TermVariable mainLoc = ghostVars.getLocationTermVariable("main");
 
-		final Term inactive = SmtUtils.and(mScript, rel.getFormula(), eq(mainLoc, num(0)));
-		final Term active = SmtUtils.and(mScript, rel.getFormula(), eq(mainLoc, num(10)));
+		final Term atOtherLocation = SmtUtils.and(mScript, rel.getFormula(), eq(mainLoc, num(0)));
+		final Term atFork = SmtUtils.and(mScript, rel.getFormula(), eq(mainLoc, num(10)));
 
-		assertTrue("inactive interfering thread should not produce interference",
-				SmtUtils.checkSatTerm(mScript, inactive) == LBool.UNSAT);
-		assertTrue("active interfering thread should be allowed", SmtUtils.checkSatTerm(mScript, active) == LBool.SAT);
+		assertTrue("main cannot fork worker at location 0",
+				SmtUtils.checkSatTerm(mScript, atOtherLocation) == LBool.UNSAT);
+		assertTrue("main can fork worker at location 10", SmtUtils.checkSatTerm(mScript, atFork) == LBool.SAT);
 	}
 
 	private IcfgLocation location(final String procedure, final String id) {
@@ -255,12 +248,12 @@ public class SharedVariableTranslationTest {
 	}
 
 	private GhostVariableManager createGhostVariables(final Map<IcfgLocation, Integer> locationIds,
-			final Set<String> threadIds, final Map<String, IcfgLocation> entryLocations,
+			final Set<String> threadProcedureNames, final Map<String, IcfgLocation> entryLocations,
 			final PrimedDefaultIcfgSymbolTable primedTable) {
 		mMgdScript.unlock(this);
 		try {
-			return GhostVariableManager.create(mMgdScript, locationIds, threadIds, entryLocations, primedTable,
-					Set.of());
+			return GhostVariableManager.create(mMgdScript, locationIds, threadProcedureNames, entryLocations,
+					primedTable, Set.of());
 		} finally {
 			mMgdScript.lock(this);
 		}

@@ -48,6 +48,14 @@ import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
+/**
+ * Introduces a ghost variable for each thread procedure to track its abstract location. The value {@code -1} indicates
+ * that no instance of the thread procedure has been forked yet.
+ * <p>
+ * If two or more instances of a thread procedure may be active at the same time, they may be at different locations. We
+ * could introduce a separate ghost variable for each instance, but the number of instances may be unbounded. We
+ * therefore omit the location constraints for such thread procedures.
+ */
 public class GhostVariableManager {
 
 	private static final String LOCATION_VAR_PREFIX = "loc_";
@@ -55,48 +63,48 @@ public class GhostVariableManager {
 
 	private final ManagedScript mManagedScript;
 	private final Map<IcfgLocation, Integer> mLocationIds;
-	private final Map<String, IcfgLocation> mEntryLocations;
-	private final Set<String> mImpreciseLocationThreads;
+	private final Map<String, IcfgLocation> mInitialLocations;
+	private final Set<String> mProceduresWithMultipleInstances;
 	private final Map<String, IProgramVar> mLocationVars = new HashMap<>();
 	private Set<TermVariable> mCachedLocationTermVariables;
 
 	private GhostVariableManager(final ManagedScript managedScript, final Map<IcfgLocation, Integer> locationIds,
-			final Map<String, IcfgLocation> entryLocations, final Set<String> impreciseLocationThreads) {
+			final Map<String, IcfgLocation> initialLocations, final Set<String> proceduresWithMultipleInstances) {
 		mManagedScript = managedScript;
 		mLocationIds = locationIds;
-		mEntryLocations = entryLocations;
-		mImpreciseLocationThreads = Set.copyOf(impreciseLocationThreads);
+		mInitialLocations = initialLocations;
+		mProceduresWithMultipleInstances = Set.copyOf(proceduresWithMultipleInstances);
 	}
 
 	public static GhostVariableManager create(final ManagedScript managedScript,
-			final Map<IcfgLocation, Integer> locationIds, final Set<String> threadIds,
-			final Map<String, IcfgLocation> entryLocations, final PrimedDefaultIcfgSymbolTable symbolTable,
-			final Set<String> impreciseLocationThreads) {
+			final Map<IcfgLocation, Integer> locationIds, final Set<String> threadProcedureNames,
+			final Map<String, IcfgLocation> initialLocations, final PrimedDefaultIcfgSymbolTable symbolTable,
+			final Set<String> proceduresWithMultipleInstances) {
 		final GhostVariableManager manager =
-				new GhostVariableManager(managedScript, locationIds, entryLocations, impreciseLocationThreads);
+				new GhostVariableManager(managedScript, locationIds, initialLocations, proceduresWithMultipleInstances);
 		managedScript.lock(manager);
 		try {
-			manager.initializeLocationVariables(threadIds, symbolTable);
+			manager.initializeLocationVariables(threadProcedureNames, symbolTable);
 		} finally {
 			managedScript.unlock(manager);
 		}
 		return manager;
 	}
 
-	private void initializeLocationVariables(final Set<String> threadIds,
+	private void initializeLocationVariables(final Set<String> threadProcedureNames,
 			final PrimedDefaultIcfgSymbolTable symbolTable) {
 		final Sort intSort = SmtSortUtils.getIntSort(mManagedScript.getScript());
-		for (final String threadId : threadIds) {
-			final String name = LOCATION_VAR_PREFIX + threadId;
+		for (final String threadProcedureName : threadProcedureNames) {
+			final String name = LOCATION_VAR_PREFIX + threadProcedureName;
 			final IProgramVar locVar =
 					ProgramVarUtils.constructGlobalProgramVarPair(name, intSort, mManagedScript, this);
-			mLocationVars.put(threadId, locVar);
+			mLocationVars.put(threadProcedureName, locVar);
 			symbolTable.registerGhostVariable(locVar);
 		}
 	}
 
-	public TermVariable getLocationTermVar(final String threadId) {
-		final IProgramVar var = mLocationVars.get(threadId);
+	public TermVariable getLocationTermVariable(final String threadProcedureName) {
+		final IProgramVar var = mLocationVars.get(threadProcedureName);
 		return var != null ? var.getTermVariable() : null;
 	}
 
@@ -114,41 +122,41 @@ public class GhostVariableManager {
 				.collect(Collectors.toUnmodifiableMap(Entry::getKey, entry -> entry.getValue().getTermVariable()));
 	}
 
-	public Term createLocationConstraint(final String threadId, final IcfgLocation location) {
-		if (!tracksLocationPrecisely(threadId)) {
+	public Term createLocationConstraint(final String threadProcedureName, final IcfgLocation location) {
+		if (!tracksLocation(threadProcedureName)) {
 			return mManagedScript.getScript().term("true");
 		}
-		return createLocationEquality(mLocationVars.get(threadId).getTermVariable(), location);
+		return createLocationEquality(mLocationVars.get(threadProcedureName).getTermVariable(), location);
 	}
 
-	public Term createPrimedLocationConstraint(final String threadId, final IcfgLocation targetLocation,
+	public Term createPrimedLocationConstraint(final String threadProcedureName, final IcfgLocation targetLocation,
 			final PrimedDefaultIcfgSymbolTable symbolTable) {
-		if (!tracksLocationPrecisely(threadId)) {
+		if (!tracksLocation(threadProcedureName)) {
 			return mManagedScript.getScript().term("true");
 		}
-		final TermVariable primedTv = symbolTable.getPrimedVar(mLocationVars.get(threadId));
+		final TermVariable primedTv = symbolTable.getPrimedVar(mLocationVars.get(threadProcedureName));
 		return createLocationEquality(primedTv, targetLocation);
 	}
 
-	public Term createNotForkedConstraint(final String threadId) {
-		if (!tracksLocationPrecisely(threadId)) {
+	public Term createNotForkedConstraint(final String threadProcedureName) {
+		if (!tracksLocation(threadProcedureName)) {
 			return mManagedScript.getScript().term("true");
 		}
 		final Script script = mManagedScript.getScript();
-		return SmtUtils.binaryEquality(script, mLocationVars.get(threadId).getTermVariable(),
+		return SmtUtils.binaryEquality(script, mLocationVars.get(threadProcedureName).getTermVariable(),
 				script.numeral(BigInteger.valueOf(NOT_FORKED_LOCATION_ID)));
 	}
 
-	public Term createInitialLocationState(final String mainThreadId) {
+	public Term createInitialLocationState(final String mainProcedureName) {
 		final Script script = mManagedScript.getScript();
 		final List<Term> conjuncts = new ArrayList<>();
 		for (final Entry<String, IProgramVar> entry : mLocationVars.entrySet()) {
-			if (!tracksLocationPrecisely(entry.getKey())) {
+			if (!tracksLocation(entry.getKey())) {
 				continue;
 			}
 			final int locId;
-			if (entry.getKey().equals(mainThreadId)) {
-				locId = getAbstractLocation(mEntryLocations.get(entry.getKey()));
+			if (entry.getKey().equals(mainProcedureName)) {
+				locId = getAbstractLocation(mInitialLocations.get(entry.getKey()));
 			} else {
 				locId = NOT_FORKED_LOCATION_ID;
 			}
@@ -158,8 +166,8 @@ public class GhostVariableManager {
 		return SmtUtils.and(script, conjuncts);
 	}
 
-	public IcfgLocation getEntryLocation(final String threadId) {
-		return mEntryLocations.get(threadId);
+	public IcfgLocation getInitialLocation(final String threadProcedureName) {
+		return mInitialLocations.get(threadProcedureName);
 	}
 
 	private Term createLocationEquality(final TermVariable locVar, final IcfgLocation location) {
@@ -184,7 +192,8 @@ public class GhostVariableManager {
 		return mLocationIds.get(location);
 	}
 
-	public boolean tracksLocationPrecisely(final String threadId) {
-		return mLocationVars.containsKey(threadId) && !mImpreciseLocationThreads.contains(threadId);
+	public boolean tracksLocation(final String threadProcedureName) {
+		return mLocationVars.containsKey(threadProcedureName)
+				&& !mProceduresWithMultipleInstances.contains(threadProcedureName);
 	}
 }

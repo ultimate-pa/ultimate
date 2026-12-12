@@ -92,9 +92,9 @@ public final class SifaResultPrinter {
 	}
 
 	private void printThreadHeader(final String proc) {
-		final boolean selfInterference = mActivityPreanalysis.getMultiForkedThreads().contains(proc);
+		final boolean selfInterference = mActivityPreanalysis.getProceduresWithMultipleInstances().contains(proc);
 		if (selfInterference) {
-			mLogger.info("procedure %s() { // multi-forked, applies self-interference", proc);
+			mLogger.info("procedure %s() { // multiple instances may interfere with each other", proc);
 		} else {
 			mLogger.info("procedure %s() {", proc);
 		}
@@ -141,11 +141,11 @@ public final class SifaResultPrinter {
 	}
 
 	private void printActiveThreads(final IcfgLocation location, final String ownerThread) {
-		final Set<String> active = mActivityPreanalysis.getActiveThreadsAt(location);
+		final Set<String> active = mActivityPreanalysis.getPossiblyActiveThreadsAt(location);
 		final Set<String> others = new TreeSet<>();
-		for (final String threadId : active) {
-			if (!threadId.equals(ownerThread)) {
-				others.add(threadId);
+		for (final String threadProcedureName : active) {
+			if (!threadProcedureName.equals(ownerThread)) {
+				others.add(threadProcedureName);
 			}
 		}
 		if (others.isEmpty()) {

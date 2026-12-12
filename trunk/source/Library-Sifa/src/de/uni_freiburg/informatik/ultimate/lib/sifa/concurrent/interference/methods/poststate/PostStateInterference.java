@@ -39,6 +39,11 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 
+/**
+ * Represents an interference step by the possible values of the global variables after the step. We join these
+ * post-states with the current state. Since the post-states do not depend on the current state, we only need to join
+ * each of them once.
+ */
 public final class PostStateInterference extends GroupedInterferenceSet<IPredicate> {
 
 	public PostStateInterference(final Collection<GroupedInterference<IPredicate>> groupedInterferences,
@@ -47,11 +52,11 @@ public final class PostStateInterference extends GroupedInterferenceSet<IPredica
 	}
 
 	@Override
-	public IPredicate applyUntilFixpoint(final IPredicate state, final String observerThreadId,
-			final Set<String> activeThreadIds, final Set<IProgramVar> observerLockset, final IDomain domain,
+	public IPredicate closeUnderInterference(final IPredicate state, final String analyzedProcedureName,
+			final Set<String> activeProcedureNames, final Set<IProgramVar> analyzedThreadLockset, final IDomain domain,
 			final int wideningThreshold, final SifaStats stats) {
 		final List<GroupedInterference<IPredicate>> applicable =
-				selectApplicableInterference(observerThreadId, activeThreadIds, observerLockset, stats);
+				selectApplicableGroups(analyzedProcedureName, activeProcedureNames, analyzedThreadLockset, stats);
 		if (applicable.isEmpty()) {
 			return state;
 		}

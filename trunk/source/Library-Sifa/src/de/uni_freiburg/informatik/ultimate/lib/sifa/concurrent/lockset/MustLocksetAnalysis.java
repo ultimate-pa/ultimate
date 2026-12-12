@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -101,14 +100,32 @@ public final class MustLocksetAnalysis {
 
 	private static Set<Mutex> discoverMutexes(final IIcfg<IcfgLocation> icfg,
 			final ThreadActivityPreanalysis activity) {
-		final List<? extends TransFormula> transitions =
-				IcfgUtils.getAllLocations(icfg).flatMap(location -> location.getOutgoingEdges().stream())
-						.map(IcfgEdge::getTransformula).filter(Objects::nonNull).distinct().toList();
-		final Set<IProgramVar> stableIndexVars = stableIndexVars(icfg, activity);
+		final Map<IProgramVar, Set<TransFormula>> writes = new LinkedHashMap<>();
+		final Set<IProgramVar> joinTargets = new LinkedHashSet<>();
+		final Set<IProgramVar> stableIndexVars =
+				new LinkedHashSet<>(icfg.getCfgSmtToolkit().getSymbolTable().getGlobals());
+		for (final IcfgLocation source : IcfgUtils.getAllLocations(icfg).toList()) {
+			final boolean concurrent = !noOtherThreadsRunning(source, activity);
+			for (final IcfgEdge edge : source.getOutgoingEdges()) {
+				final TransFormula formula = edge.getTransformula();
+				final Set<IProgramVar> changed = InterferenceUtils.getChangedGlobals(formula);
+				final Set<IProgramVar> joinOutputs = InterferenceUtils.getAdditionalChangedGlobals(edge);
+				joinTargets.addAll(joinOutputs);
+				for (final IProgramVar variable : changed) {
+					writes.computeIfAbsent(variable, unused -> new LinkedHashSet<>()).add(formula);
+				}
+				if (concurrent) {
+					stableIndexVars.removeAll(changed);
+					stableIndexVars.removeAll(joinOutputs);
+				}
+			}
+		}
+		// A join assigns the thread's return value outside the edge's transition formula.
+		writes.keySet().removeAll(joinTargets);
 		final ManagedScript script = icfg.getCfgSmtToolkit().getManagedScript();
 		final Set<Mutex> mutexes = new LinkedHashSet<>();
-		for (final IProgramVar variable : icfg.getCfgSmtToolkit().getSymbolTable().getGlobals()) {
-			final Mutex mutex = recognizeMutex(variable, transitions, stableIndexVars, script);
+		for (final var entry : writes.entrySet()) {
+			final Mutex mutex = recognizeMutex(entry.getKey(), entry.getValue(), stableIndexVars, script);
 			if (mutex != null) {
 				mutexes.add(mutex);
 			}
@@ -116,15 +133,12 @@ public final class MustLocksetAnalysis {
 		return mutexes;
 	}
 
-	private static Mutex recognizeMutex(final IProgramVar variable, final List<? extends TransFormula> transitions,
+	private static Mutex recognizeMutex(final IProgramVar variable, final Set<TransFormula> writes,
 			final Set<IProgramVar> stableIndexVars, final ManagedScript script) {
 		final Set<TransFormula> acquires = new LinkedHashSet<>();
 		final Set<TransFormula> releases = new LinkedHashSet<>();
 		List<Term> mutexIndices = null;
-		for (final TransFormula transitionFormula : transitions) {
-			if (!InterferenceUtils.getChangedGlobals(transitionFormula).contains(variable)) {
-				continue;
-			}
+		for (final TransFormula transitionFormula : writes) {
 			final Update update = LockEdgeClassifier.classify(transitionFormula, variable, stableIndexVars, script);
 			if (update == null || mutexIndices != null && !mutexIndices.equals(update.indices())) {
 				return null;
@@ -137,20 +151,6 @@ public final class MustLocksetAnalysis {
 			}
 		}
 		return acquires.isEmpty() ? null : new Mutex(variable, Set.copyOf(acquires), Set.copyOf(releases));
-	}
-
-	private static Set<IProgramVar> stableIndexVars(final IIcfg<IcfgLocation> icfg,
-			final ThreadActivityPreanalysis activity) {
-		final Set<IProgramVar> stableIndexVars =
-				new LinkedHashSet<>(icfg.getCfgSmtToolkit().getSymbolTable().getGlobals());
-		IcfgUtils.getAllLocations(icfg).forEach(source -> {
-			if (!noOtherThreadsRunning(source, activity)) {
-				for (final IcfgEdge edge : source.getOutgoingEdges()) {
-					stableIndexVars.removeAll(InterferenceUtils.getChangedGlobals(edge.getTransformula()));
-				}
-			}
-		});
-		return stableIndexVars;
 	}
 
 	private static boolean hasReleaseWithoutHeldLock(final Mutex mutex, final IIcfg<IcfgLocation> icfg,
@@ -171,7 +171,7 @@ public final class MustLocksetAnalysis {
 
 	private static boolean noOtherThreadsRunning(final IcfgLocation location,
 			final ThreadActivityPreanalysis activity) {
-		return activity != null && !activity.hasOtherActiveThreadsAt(location);
+		return activity != null && !activity.mayHaveOtherActiveThreadsAt(location);
 	}
 
 	private static Map<IcfgLocation, Set<IProgramVar>> computeHeldLocks(final IIcfg<IcfgLocation> icfg,

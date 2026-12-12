@@ -84,9 +84,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRela
 
 public class InterferencePrecisionRegressionTest {
 
-	private static final String MAIN_THREAD_ID = "main";
-	private static final String INTERFERING_THREAD_ID = "writer";
-	private static final String OBSERVER_THREAD_ID = "observer";
+	private static final String MAIN_PROCEDURE_NAME = "main";
+	private static final String WRITER_PROCEDURE_NAME = "writer";
+	private static final String OBSERVER_PROCEDURE_NAME = "observer";
 	private static final IProgressAwareTimer ALWAYS_RUNNING_TIMER = new IProgressAwareTimer() {
 		@Override
 		public boolean continueProcessing() {
@@ -175,39 +175,39 @@ public class InterferencePrecisionRegressionTest {
 	}
 
 	@Test
-	public void interferenceFixpointJoinWorks() {
+	public void interferenceClosurePreservesMutexExclusion() {
 		initializeAnalysis();
 
 		final IPredicate state =
 				predicate(and(eq(varTv(mW), num(1)), eq(varTv(mRaceX), num(0)), eq(varTv(mLocWriter), num(1))));
-		final IInterferenceSet itf = mutexInterferences();
+		final IInterferenceSet interference = mutexInterferences();
 
 		mManagedScript.unlock(this);
-		final IPredicate fixedJoin = itf.applyUntilFixpoint(state, OBSERVER_THREAD_ID, Set.of(INTERFERING_THREAD_ID),
-				Set.of(), mIntervalDomain, 20, mStats);
+		final IPredicate closure = interference.closeUnderInterference(state, OBSERVER_PROCEDURE_NAME,
+				Set.of(WRITER_PROCEDURE_NAME), Set.of(), mIntervalDomain, 20, mStats);
 		mManagedScript.lock(this);
 
-		assertUnsat(and(fixedJoin.getFormula(), eq(varTv(mRaceX), num(1))));
-		assertSat(and(fixedJoin.getFormula(), eq(varTv(mRaceX), num(0)), eq(varTv(mLocWriter), num(3))));
+		assertUnsat(and(closure.getFormula(), eq(varTv(mRaceX), num(1))));
+		assertSat(and(closure.getFormula(), eq(varTv(mRaceX), num(0)), eq(varTv(mLocWriter), num(3))));
 	}
 
 	@Test
-	public void symbolicPostThenFixpointJoinWorks() {
+	public void interferenceClosureAfterPostPreservesMutexExclusion() {
 		initializeAnalysis();
 
 		final IPredicate state =
 				predicate(and(eq(varTv(mW), num(1)), eq(varTv(mRaceX), num(0)), eq(varTv(mLocWriter), num(1))));
 		final IIcfgInternalTransition<IcfgLocation> transition = identityTransition();
-		final IInterferenceSet itf = mutexInterferences();
+		final IInterferenceSet interference = mutexInterferences();
 
 		mManagedScript.unlock(this);
 		final IPredicate post = mTools.post(state, transition);
-		final IPredicate fixedJoin = itf.applyUntilFixpoint(post, OBSERVER_THREAD_ID, Set.of(INTERFERING_THREAD_ID),
-				Set.of(), mIntervalDomain, 20, mStats);
+		final IPredicate closure = interference.closeUnderInterference(post, OBSERVER_PROCEDURE_NAME,
+				Set.of(WRITER_PROCEDURE_NAME), Set.of(), mIntervalDomain, 20, mStats);
 		mManagedScript.lock(this);
 
-		assertUnsat(and(fixedJoin.getFormula(), eq(varTv(mRaceX), num(1))));
-		assertSat(and(fixedJoin.getFormula(), eq(varTv(mRaceX), num(0)), eq(varTv(mLocWriter), num(3))));
+		assertUnsat(and(closure.getFormula(), eq(varTv(mRaceX), num(1))));
+		assertSat(and(closure.getFormula(), eq(varTv(mRaceX), num(0)), eq(varTv(mLocWriter), num(3))));
 	}
 
 	private void initializeAnalysis() {
@@ -235,7 +235,7 @@ public class InterferencePrecisionRegressionTest {
 				writerUnlock().getFormula(), unreachableOtherThreadWriteOne().getFormula()));
 		final IPredicate asPredicate = predicate(all);
 		final var context =
-				new InterferenceContext(INTERFERING_THREAD_ID, new AbstractLocationPair(0, 0), Set.of(), null);
+				new InterferenceContext(WRITER_PROCEDURE_NAME, new AbstractLocationPair(0, 0), Set.of(), null);
 		final var contribution = new StrongestPostconditionInterference.RelationalInterference(asPredicate,
 				mRelationalPost.prepareRelation(asPredicate), asPredicate);
 		return new StrongestPostconditionInterference(
@@ -258,9 +258,9 @@ public class InterferencePrecisionRegressionTest {
 	}
 
 	private IIcfgInternalTransition<IcfgLocation> identityTransition() {
-		final IcfgLocation source = new IcfgLocation(new StringDebugIdentifier("src"), MAIN_THREAD_ID);
-		final IcfgLocation target = new IcfgLocation(new StringDebugIdentifier("tgt"), MAIN_THREAD_ID);
-		return new InternalTransitionForTest(source, target, MAIN_THREAD_ID,
+		final IcfgLocation source = new IcfgLocation(new StringDebugIdentifier("src"), MAIN_PROCEDURE_NAME);
+		final IcfgLocation target = new IcfgLocation(new StringDebugIdentifier("tgt"), MAIN_PROCEDURE_NAME);
+		return new InternalTransitionForTest(source, target, MAIN_PROCEDURE_NAME,
 				createIdentityTransformula(List.of(mW, mRaceX, mLocWriter)));
 	}
 

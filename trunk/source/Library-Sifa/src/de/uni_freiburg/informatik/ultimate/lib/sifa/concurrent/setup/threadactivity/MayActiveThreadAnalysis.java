@@ -35,15 +35,20 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgEdge;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 
+/**
+ * Computes which threads may be active at each location and which thread procedures may have multiple active instances.
+ * We propagate this information along the edges of the ICFG and take the union at control-flow merges. We account for
+ * joins separately in {@link DefinitelyJoinedThreadAnalysis}.
+ */
 final class MayActiveThreadAnalysis {
 
 	private MayActiveThreadAnalysis() {
 	}
 
-	static ThreadActivity compute(final IIcfg<IcfgLocation> icfg, final Set<String> threadIds,
+	static ThreadActivity compute(final IIcfg<IcfgLocation> icfg, final Set<String> threadProcedureNames,
 			final ThreadForkGraph forkGraph) {
 		final Map<IcfgLocation, Set<String>> activeThreadsByLocation = new HashMap<>();
-		final Set<String> selfForkingThreads = new HashSet<>();
+		final Set<String> proceduresWithMultipleInstances = new HashSet<>();
 		final ArrayDeque<IcfgLocation> pendingLocations = new ArrayDeque<>();
 
 		for (final IcfgLocation initial : icfg.getInitialNodes()) {
@@ -60,52 +65,56 @@ final class MayActiveThreadAnalysis {
 					continue;
 				}
 
-				final String forkedThread = ThreadForkGraph.getForkedThread(edge);
+				final String forkedProcedureName = ThreadForkGraph.getForkedProcedureName(edge);
 				Set<String> activeAfterEdge = activeAtSource;
-				if (forkedThread != null) {
-					if (activeAtSource.contains(forkedThread)) {
-						selfForkingThreads.add(forkedThread);
+				if (forkedProcedureName != null) {
+					if (activeAtSource.contains(forkedProcedureName)) {
+						proceduresWithMultipleInstances.add(forkedProcedureName);
 					}
 					activeAfterEdge = new HashSet<>(activeAtSource);
-					activeAfterEdge.add(forkedThread);
+					activeAfterEdge.add(forkedProcedureName);
 
-					final IcfgLocation forkedEntry = icfg.getProcedureEntryNodes().get(forkedThread);
-					propagate(activeThreadsByLocation, pendingLocations, forkedEntry, activeAfterEdge);
+					final IcfgLocation initialLocationOfForkedThread =
+							icfg.getProcedureEntryNodes().get(forkedProcedureName);
+					propagate(activeThreadsByLocation, pendingLocations, initialLocationOfForkedThread,
+							activeAfterEdge);
+					// The child may itself fork other threads before the parent takes its next step.
+					activeAfterEdge.addAll(forkGraph.getMayForkThreads(forkedProcedureName));
 				}
 
 				propagate(activeThreadsByLocation, pendingLocations, target, activeAfterEdge);
 			}
 		}
-		return new ThreadActivity(
-				closeUnderNestedForks(activeThreadsByLocation, threadIds, forkGraph, selfForkingThreads),
-				Set.copyOf(selfForkingThreads));
+		return new ThreadActivity(closeUnderNestedForks(activeThreadsByLocation, threadProcedureNames, forkGraph,
+				proceduresWithMultipleInstances), Set.copyOf(proceduresWithMultipleInstances));
 	}
 
 	private static Map<IcfgLocation, Set<String>> closeUnderNestedForks(
-			final Map<IcfgLocation, Set<String>> activeThreadsByLocation, final Set<String> threadIds,
-			final ThreadForkGraph forkGraph, final Set<String> selfForkingThreads) {
-		final Map<IcfgLocation, Set<String>> finalizedActiveThreads = new HashMap<>();
+			final Map<IcfgLocation, Set<String>> activeThreadsByLocation, final Set<String> threadProcedureNames,
+			final ThreadForkGraph forkGraph, final Set<String> proceduresWithMultipleInstances) {
+		final Map<IcfgLocation, Set<String>> result = new HashMap<>();
 		for (final var entry : activeThreadsByLocation.entrySet()) {
 			final IcfgLocation location = entry.getKey();
 			final String ownerThread = location.getProcedure();
-			final Set<String> activeThreads = restrictToConfiguredThreads(entry.getValue(), threadIds);
+			final Set<String> activeThreads = restrictToThreadProcedures(entry.getValue(), threadProcedureNames);
 			final Set<String> closedActiveThreads = new HashSet<>(activeThreads);
 			for (final String activeThread : activeThreads) {
-				if (activeThread.equals(ownerThread) && !selfForkingThreads.contains(ownerThread)) {
+				if (activeThread.equals(ownerThread) && !proceduresWithMultipleInstances.contains(ownerThread)) {
 					continue;
 				}
 				closedActiveThreads.addAll(forkGraph.getMayForkThreads(activeThread));
 			}
 			if (!activeThreads.isEmpty()) {
-				finalizedActiveThreads.put(location, Set.copyOf(closedActiveThreads));
+				result.put(location, Set.copyOf(closedActiveThreads));
 			}
 		}
-		return Map.copyOf(finalizedActiveThreads);
+		return Map.copyOf(result);
 	}
 
-	private static Set<String> restrictToConfiguredThreads(final Set<String> threads, final Set<String> threadIds) {
+	private static Set<String> restrictToThreadProcedures(final Set<String> threads,
+			final Set<String> threadProcedureNames) {
 		final Set<String> restrictedThreads = new HashSet<>(threads);
-		restrictedThreads.retainAll(threadIds);
+		restrictedThreads.retainAll(threadProcedureNames);
 		return restrictedThreads;
 	}
 
@@ -123,6 +132,7 @@ final class MayActiveThreadAnalysis {
 		}
 	}
 
-	static record ThreadActivity(Map<IcfgLocation, Set<String>> activeByLocation, Set<String> selfForkingThreads) {
+	static record ThreadActivity(Map<IcfgLocation, Set<String>> activeByLocation,
+			Set<String> proceduresWithMultipleInstances) {
 	}
 }

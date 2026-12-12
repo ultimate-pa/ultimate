@@ -49,6 +49,12 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.Substitution;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
+/**
+ * Translates the transformula of an edge into a relation on the global variables. Unprimed variables describe the state
+ * before the step and primed variables the state afterwards. We project out local and auxiliary variables and use the
+ * source and target locations to determine the values of the thread's location ghost variable before and after the
+ * step.
+ */
 public class TransFormulaToInterferencePredicate {
 
 	private final IUltimateServiceProvider mServices;
@@ -57,7 +63,7 @@ public class TransFormulaToInterferencePredicate {
 	private final PrimedDefaultIcfgSymbolTable mSymbolTable;
 	private final GhostVariableManager mGhostVariables;
 	private final Map<IcfgLocation, Integer> mAbstractLocationIds;
-	private final Map<String, IcfgLocation> mEntryLocations;
+	private final Map<String, IcfgLocation> mInitialLocations;
 
 	public TransFormulaToInterferencePredicate(final IUltimateServiceProvider services,
 			final ManagedScript managedScript, final BasicPredicateFactory predicateFactory,
@@ -68,53 +74,53 @@ public class TransFormulaToInterferencePredicate {
 	public TransFormulaToInterferencePredicate(final IUltimateServiceProvider services,
 			final ManagedScript managedScript, final BasicPredicateFactory predicateFactory,
 			final PrimedDefaultIcfgSymbolTable symbolTable, final GhostVariableManager ghostVariables,
-			final Map<IcfgLocation, Integer> abstractLocationIds, final Map<String, IcfgLocation> entryLocations) {
+			final Map<IcfgLocation, Integer> abstractLocationIds, final Map<String, IcfgLocation> initialLocations) {
 		mServices = services;
 		mManagedScript = managedScript;
 		mPredicateFactory = predicateFactory;
 		mSymbolTable = symbolTable;
 		mGhostVariables = ghostVariables;
 		mAbstractLocationIds = Map.copyOf(Objects.requireNonNull(abstractLocationIds));
-		mEntryLocations = Map.copyOf(Objects.requireNonNull(entryLocations));
+		mInitialLocations = Map.copyOf(Objects.requireNonNull(initialLocations));
 	}
 
-	public IPredicate translateForInterference(final TransFormula tf, final String interferingThread,
+	public IPredicate translateForInterference(final TransFormula tf, final String interferingProcedureName,
 			final IcfgLocation sourceLocation, final IcfgLocation targetLocation) {
-		return translateForInterference(tf, interferingThread, sourceLocation, targetLocation, Set.of());
+		return translateForInterference(tf, interferingProcedureName, sourceLocation, targetLocation, Set.of());
 	}
 
-	public IPredicate translateForInterference(final TransFormula tf, final String interferingThread,
+	public IPredicate translateForInterference(final TransFormula tf, final String interferingProcedureName,
 			final IcfgLocation sourceLocation, final IcfgLocation targetLocation,
 			final Set<IProgramVar> additionallyModifiedGlobals) {
-		return translateForInterferenceInternal(tf, interferingThread, sourceLocation, targetLocation, null, null,
-				additionallyModifiedGlobals);
+		return translateForInterferenceInternal(tf, interferingProcedureName, sourceLocation, targetLocation, null,
+				null, additionallyModifiedGlobals);
 	}
 
-	public IPredicate translateForInterferenceWithFork(final TransFormula tf, final String interferingThread,
-			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedThreadId,
-			final IcfgLocation forkedEntry) {
-		return translateForInterferenceWithFork(tf, interferingThread, sourceLocation, targetLocation, forkedThreadId,
-				forkedEntry, Set.of());
+	public IPredicate translateForInterferenceWithFork(final TransFormula tf, final String interferingProcedureName,
+			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedProcedureName,
+			final IcfgLocation forkedInitialLocation) {
+		return translateForInterferenceWithFork(tf, interferingProcedureName, sourceLocation, targetLocation,
+				forkedProcedureName, forkedInitialLocation, Set.of());
 	}
 
-	public IPredicate translateForInterferenceWithFork(final TransFormula tf, final String interferingThread,
-			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedThreadId,
-			final IcfgLocation forkedEntry, final Set<IProgramVar> additionallyModifiedGlobals) {
-		return translateForInterferenceInternal(tf, interferingThread, sourceLocation, targetLocation, forkedThreadId,
-				forkedEntry, additionallyModifiedGlobals);
+	public IPredicate translateForInterferenceWithFork(final TransFormula tf, final String interferingProcedureName,
+			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedProcedureName,
+			final IcfgLocation forkedInitialLocation, final Set<IProgramVar> additionallyModifiedGlobals) {
+		return translateForInterferenceInternal(tf, interferingProcedureName, sourceLocation, targetLocation,
+				forkedProcedureName, forkedInitialLocation, additionallyModifiedGlobals);
 	}
 
-	private IPredicate translateForInterferenceInternal(final TransFormula tf, final String interferingThread,
-			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedThreadId,
-			final IcfgLocation forkedEntry, final Set<IProgramVar> additionallyModifiedGlobals) {
+	private IPredicate translateForInterferenceInternal(final TransFormula tf, final String interferingProcedureName,
+			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedProcedureName,
+			final IcfgLocation forkedInitialLocation, final Set<IProgramVar> additionallyModifiedGlobals) {
 		final Set<IProgramVar> extraModified =
 				additionallyModifiedGlobals == null ? Set.of() : Set.copyOf(additionallyModifiedGlobals);
 		final List<Term> conjuncts = new ArrayList<>();
 		conjuncts.add(translateBase(tf));
-		conjuncts.add(
-				createIdentityConstraintsForUnchangedGlobals(tf, interferingThread, forkedThreadId, extraModified));
-		addLocationConstraints(conjuncts, interferingThread, sourceLocation, targetLocation, forkedThreadId,
-				forkedEntry);
+		conjuncts.add(createIdentityConstraintsForUnchangedGlobals(tf, interferingProcedureName, forkedProcedureName,
+				extraModified));
+		addLocationConstraints(conjuncts, interferingProcedureName, sourceLocation, targetLocation, forkedProcedureName,
+				forkedInitialLocation);
 		return mPredicateFactory.newPredicate(SmtUtils.and(mManagedScript.getScript(), conjuncts));
 	}
 
@@ -124,7 +130,7 @@ public class TransFormulaToInterferencePredicate {
 
 		final Term formula = applySubstitution(tf.getFormula(), substitution);
 		addProjectedTransitionVars(tf, formula, projectedVars);
-		return projectAwayLocals(formula, projectedVars);
+		return projectAwayVariables(formula, projectedVars);
 	}
 
 	private void addProjectedTransitionVars(final TransFormula tf, final Term formula,
@@ -140,13 +146,16 @@ public class TransFormulaToInterferencePredicate {
 		}
 	}
 
-	private Term createIdentityConstraintsForUnchangedGlobals(final TransFormula tf, final String interferingThread,
-			final String forkedThreadId, final Set<IProgramVar> additionallyModifiedGlobals) {
+	private Term createIdentityConstraintsForUnchangedGlobals(final TransFormula tf,
+			final String interferingProcedureName, final String forkedProcedureName,
+			final Set<IProgramVar> additionallyModifiedGlobals) {
 		final var script = mManagedScript.getScript();
 		final Set<IProgramVar> modified = InterferenceUtils.getChangedGlobals(tf, additionallyModifiedGlobals);
-		final TermVariable interferingLoc = getLocationTermVarOrNull(interferingThread);
-		final TermVariable forkedLoc = getLocationTermVarOrNull(forkedThreadId);
+		final TermVariable interferingLoc = getLocationTermVariableOrNull(interferingProcedureName);
+		final TermVariable forkedLoc = getLocationTermVariableOrNull(forkedProcedureName);
 		final List<Term> conjuncts = new ArrayList<>();
+		// For each unchanged global variable x, we add "x' == x". Without this equality, the interference
+		// step could change x arbitrarily.
 		for (final IProgramVar pv : mSymbolTable.getAllGlobalBaseVars()) {
 			if (shouldKeepIdentityConstraint(pv, modified, interferingLoc, forkedLoc)) {
 				final TermVariable primed = mSymbolTable.getPrimedVar(pv);
@@ -158,17 +167,19 @@ public class TransFormulaToInterferencePredicate {
 		return SmtUtils.and(script, conjuncts);
 	}
 
-	private void addLocationConstraints(final List<Term> conjuncts, final String interferingThread,
-			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedThreadId,
-			final IcfgLocation forkedEntry) {
+	private void addLocationConstraints(final List<Term> conjuncts, final String interferingProcedureName,
+			final IcfgLocation sourceLocation, final IcfgLocation targetLocation, final String forkedProcedureName,
+			final IcfgLocation forkedInitialLocation) {
 		if (mGhostVariables == null) {
 			return;
 		}
-		conjuncts.add(mGhostVariables.createLocationConstraint(interferingThread, sourceLocation));
-		conjuncts.add(mGhostVariables.createPrimedLocationConstraint(interferingThread, targetLocation, mSymbolTable));
-		if (forkedThreadId != null && forkedEntry != null) {
-			conjuncts.add(mGhostVariables.createNotForkedConstraint(forkedThreadId));
-			conjuncts.add(mGhostVariables.createPrimedLocationConstraint(forkedThreadId, forkedEntry, mSymbolTable));
+		conjuncts.add(mGhostVariables.createLocationConstraint(interferingProcedureName, sourceLocation));
+		conjuncts.add(
+				mGhostVariables.createPrimedLocationConstraint(interferingProcedureName, targetLocation, mSymbolTable));
+		if (forkedProcedureName != null && forkedInitialLocation != null) {
+			conjuncts.add(mGhostVariables.createNotForkedConstraint(forkedProcedureName));
+			conjuncts.add(mGhostVariables.createPrimedLocationConstraint(forkedProcedureName, forkedInitialLocation,
+					mSymbolTable));
 		}
 	}
 
@@ -219,8 +230,8 @@ public class TransFormulaToInterferencePredicate {
 		return Substitution.apply(mManagedScript, substitution, formula);
 	}
 
-	private Term projectAwayLocals(final Term formula, final Set<TermVariable> localVars) {
-		return RelationalPredicateUtils.existentiallyProject(formula, localVars, mServices, mManagedScript);
+	private Term projectAwayVariables(final Term formula, final Set<TermVariable> projectedVars) {
+		return RelationalPredicateUtils.existentiallyProject(formula, projectedVars, mServices, mManagedScript);
 	}
 
 	public IUltimateServiceProvider getServices() {
@@ -248,21 +259,21 @@ public class TransFormulaToInterferencePredicate {
 		return mAbstractLocationIds.get(location);
 	}
 
-	public IcfgLocation getEntryLocation(final String threadId) {
-		return mEntryLocations.get(threadId);
+	public IcfgLocation getInitialLocation(final String threadProcedureName) {
+		return mInitialLocations.get(threadProcedureName);
 	}
 
-	public TermVariable getLocationTermVarOrNull(final String threadId) {
-		if (mGhostVariables == null || threadId == null) {
+	public TermVariable getLocationTermVariableOrNull(final String threadProcedureName) {
+		if (mGhostVariables == null || threadProcedureName == null) {
 			return null;
 		}
-		return mGhostVariables.getLocationTermVar(threadId);
+		return mGhostVariables.getLocationTermVariable(threadProcedureName);
 	}
 
-	public IPredicate projectPreStateToSharedState(final IPredicate preState) {
+	public IPredicate projectToSharedState(final IPredicate state) {
 		final Set<TermVariable> ghostVarsToProject = mGhostVariables == null ? Set.of()
-				: SmtUtils.projectToFreeVars(mGhostVariables.getLocationTermVariables(), preState.getFormula());
-		return InterferenceUtils.projectToGlobalState(preState, ghostVarsToProject, mServices, mManagedScript,
+				: SmtUtils.projectToFreeVars(mGhostVariables.getLocationTermVariables(), state.getFormula());
+		return InterferenceUtils.projectToGlobalState(state, ghostVarsToProject, mServices, mManagedScript,
 				mPredicateFactory::newPredicate);
 	}
 }

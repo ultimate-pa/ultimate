@@ -46,7 +46,7 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.ThreadModularSifa
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.cfg.LocationAbstractionType;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSetup;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings.InterferenceApplicatorType;
+import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings.InterferenceAbstraction;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.ConcurrentSymbolicTools;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.CompoundDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.EqDomain;
@@ -132,20 +132,21 @@ public class SifaBuilder {
 	private ThreadModularSifaSettings constructThreadModularSettings() {
 		final LocationAbstractionType locationAbstraction =
 				mPrefs.getEnum(SifaPreferences.LABEL_LOCATION_ABSTRACTION, SifaPreferences.CLASS_LOCATION_ABSTRACTION);
-		final InterferenceApplicatorType interferenceApplicator = mPrefs
-				.getEnum(SifaPreferences.LABEL_INTERFERENCE_APPLICATOR, SifaPreferences.CLASS_INTERFERENCE_APPLICATOR);
+		final InterferenceAbstraction interferenceAbstraction = mPrefs.getEnum(
+				SifaPreferences.LABEL_INTERFERENCE_ABSTRACTION, SifaPreferences.CLASS_INTERFERENCE_ABSTRACTION);
 		final int outerWideningThreshold = Math.max(1, mPrefs.getInt(SifaPreferences.LABEL_OUTER_WIDENING_THRESHOLD));
 		final int innerWideningThreshold = Math.max(1, mPrefs.getInt(SifaPreferences.LABEL_INNER_WIDENING_THRESHOLD));
 		final boolean joinPrecision = mPrefs.getBoolean(SifaPreferences.LABEL_JOIN_PRECISION);
-		final boolean useBuckets = mPrefs.getBoolean(SifaPreferences.LABEL_USE_BUCKETS);
-		final int maxBuckets = Math.max(1, mPrefs.getInt(SifaPreferences.LABEL_MAX_BUCKETS));
-		final int maxDisjunctsPerBucket = Math.max(1, mPrefs.getInt(SifaPreferences.LABEL_MAX_DISJUNCTS_PER_BUCKET));
+		final boolean useLocationPartitioning = mPrefs.getBoolean(SifaPreferences.LABEL_LOCATION_PARTITIONING);
+		final int maxPartitions = Math.max(1, mPrefs.getInt(SifaPreferences.LABEL_MAX_PARTITIONS));
+		final int maxDisjunctsPerPartition =
+				Math.max(1, mPrefs.getInt(SifaPreferences.LABEL_MAX_DISJUNCTS_PER_PARTITION));
 		final boolean locksetAwareInterference = mPrefs.getBoolean(SifaPreferences.LABEL_LOCKSET_AWARE_INTERFERENCE);
-		final boolean publishOnAcquire = mPrefs.getBoolean(SifaPreferences.LABEL_PUBLISH_ON_ACQUIRE);
+		final boolean useMutexPublication = mPrefs.getBoolean(SifaPreferences.LABEL_MUTEX_PUBLICATION);
 		final boolean resultPrint = mPrefs.getBoolean(SifaPreferences.LABEL_RESULT_PRINT);
-		return new ThreadModularSifaSettings(locationAbstraction, interferenceApplicator, outerWideningThreshold,
-				innerWideningThreshold, joinPrecision, useBuckets, locksetAwareInterference, publishOnAcquire,
-				resultPrint, maxBuckets, maxDisjunctsPerBucket);
+		return new ThreadModularSifaSettings(locationAbstraction, interferenceAbstraction, outerWideningThreshold,
+				innerWideningThreshold, joinPrecision, useLocationPartitioning, locksetAwareInterference,
+				useMutexPublication, resultPrint, maxPartitions, maxDisjunctsPerPartition);
 	}
 
 	private IDomain constructStatsDomain(final SifaStats stats, final SymbolicTools tools,

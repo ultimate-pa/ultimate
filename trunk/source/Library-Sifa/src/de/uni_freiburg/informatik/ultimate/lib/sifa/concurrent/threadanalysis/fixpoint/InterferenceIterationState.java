@@ -28,12 +28,17 @@ package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.f
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.IInterferenceSet;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 
-final class InterferenceFixpoint {
+/**
+ * Stores the set of interferences used in the current iteration of {@link ThreadModularFixpoint}. If the current set
+ * does not subsume the newly extracted set, we replace it with the newly extracted set. Once we reach the widening
+ * threshold, we widen the two sets instead.
+ */
+final class InterferenceIterationState {
 	private final IDomain mDomain;
 	private final int mWideningThreshold;
 	private IInterferenceSet mCurrent;
 
-	InterferenceFixpoint(final IDomain domain, final int wideningThreshold) {
+	InterferenceIterationState(final IDomain domain, final int wideningThreshold) {
 		mDomain = domain;
 		mWideningThreshold = wideningThreshold;
 	}
@@ -42,14 +47,18 @@ final class InterferenceFixpoint {
 		return mCurrent;
 	}
 
-	boolean isStable(final IInterferenceSet extracted) {
+	boolean subsumes(final IInterferenceSet extracted) {
 		if (extracted == null) {
 			return true;
 		}
 		return mCurrent != null && extracted.isSubsumedBy(mCurrent, mDomain);
 	}
 
-	void advance(final IInterferenceSet extracted, final int iteration) {
-		mCurrent = iteration >= mWideningThreshold && mCurrent != null ? mCurrent.widen(extracted, mDomain) : extracted;
+	void update(final IInterferenceSet extracted, final int iteration) {
+		if (mCurrent == null || iteration < mWideningThreshold) {
+			mCurrent = extracted;
+		} else {
+			mCurrent = mCurrent.widen(extracted, mDomain);
+		}
 	}
 }

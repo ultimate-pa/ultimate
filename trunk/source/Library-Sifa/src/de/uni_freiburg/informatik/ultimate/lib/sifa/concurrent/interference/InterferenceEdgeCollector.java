@@ -41,21 +41,30 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.variables.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.TransFormulaToInterferencePredicate;
 
+/**
+ * Collects the edges that may interfere with other threads and translates their transformulas into relations on global
+ * variables. The invariant at the source location of an edge may change between iterations, but its transformula stays
+ * the same. We therefore translate each edge only once.
+ */
 public final class InterferenceEdgeCollector {
 
-	private final Map<IcfgLocation, List<TranslatedEdgeInterference>> mInterferenceBySourceLocation;
+	private final Map<IcfgLocation, List<TranslatedEdgeInterference>> mTranslatedEdgesBySource;
 
 	public InterferenceEdgeCollector(final IIcfg<IcfgLocation> icfg,
 			final TransFormulaToInterferencePredicate translator) {
-		mInterferenceBySourceLocation = translateEdges(icfg, translator);
+		mTranslatedEdgesBySource = translateEdges(icfg, translator);
 	}
 
-	public List<TranslatedEdgeInterference> allTranslatedEdges() {
-		return mInterferenceBySourceLocation.values().stream().flatMap(List::stream).toList();
+	public Set<IcfgLocation> getSourceLocations() {
+		return mTranslatedEdgesBySource.keySet();
 	}
 
-	public List<TranslatedEdgeInterference> collect(final Map<IcfgLocation, IPredicate> locationStates) {
-		return locationStates.keySet().stream().map(mInterferenceBySourceLocation::get).filter(Objects::nonNull)
+	public List<TranslatedEdgeInterference> getAllTranslatedEdges() {
+		return mTranslatedEdgesBySource.values().stream().flatMap(List::stream).toList();
+	}
+
+	public List<TranslatedEdgeInterference> collect(final Map<IcfgLocation, IPredicate> locationInvariants) {
+		return locationInvariants.keySet().stream().map(mTranslatedEdgesBySource::get).filter(Objects::nonNull)
 				.flatMap(List::stream).toList();
 	}
 
@@ -84,22 +93,22 @@ public final class InterferenceEdgeCollector {
 		if (target == null || edge.getTransformula() == null) {
 			return null;
 		}
-		final String forkedThreadId = InterferenceUtils.getForkedThreadOrNull(edge);
+		final String forkedProcedureName = InterferenceUtils.getForkedProcedureNameOrNull(edge);
 		final boolean interferenceRelevant = InterferenceUtils.hasRelevantInterferenceEffect(edge);
-		final boolean locationStutter = source.equals(target) && forkedThreadId == null;
-		if (!interferenceRelevant && locationStutter) {
+		// Even an assignment to a local variable can change the abstract location of the thread.
+		if (!interferenceRelevant && translator.isLocationStutterStep(source, target)) {
 			return null;
 		}
 		final Set<IProgramVar> additionallyChangedGlobals = InterferenceUtils.getAdditionalChangedGlobals(edge);
-		final IPredicate transitionPredicate = forkedThreadId == null
+		final IPredicate transitionPredicate = forkedProcedureName == null
 				? translator.translateForInterference(edge.getTransformula(), source.getProcedure(), source, target,
 						additionallyChangedGlobals)
 				: translator.translateForInterferenceWithFork(edge.getTransformula(), source.getProcedure(), source,
-						target, forkedThreadId, translator.getEntryLocation(forkedThreadId),
+						target, forkedProcedureName, translator.getInitialLocation(forkedProcedureName),
 						additionallyChangedGlobals);
 		return new TranslatedEdgeInterference(source, target, InterferenceGrouping.keyFor(translator, source, target),
 				transitionPredicate,
 				InterferenceUtils.getChangedGlobals(edge.getTransformula(), additionallyChangedGlobals),
-				forkedThreadId);
+				forkedProcedureName);
 	}
 }

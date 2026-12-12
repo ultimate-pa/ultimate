@@ -43,6 +43,11 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.debugidentifiers.DebugIdentifier;
 
+/**
+ * Provides a view of the original ICFG for a single thread procedure. We include all locations reachable from the
+ * initial location of the thread without following fork or join edges to other threads. We reuse the original locations
+ * so that all thread analyses can share the same invariant map.
+ */
 public class SingleThreadIcfg implements IIcfg<IcfgLocation> {
 
 	private static final long serialVersionUID = 1L;
@@ -58,11 +63,11 @@ public class SingleThreadIcfg implements IIcfg<IcfgLocation> {
 	private final Set<IcfgLocation> mFilteredLocationsOfInterest;
 	private final Set<IcfgLocation> mFilteredLoopLocations;
 
-	public SingleThreadIcfg(final IIcfg<IcfgLocation> delegate, final String threadEntryProcedure) {
+	public SingleThreadIcfg(final IIcfg<IcfgLocation> delegate, final String threadEntryProcedureName) {
 		mDelegate = delegate;
-		final IcfgLocation entryNode = delegate.getProcedureEntryNodes().get(threadEntryProcedure);
+		final IcfgLocation entryNode = delegate.getProcedureEntryNodes().get(threadEntryProcedureName);
 		if (entryNode == null) {
-			throw new IllegalArgumentException("No entry node found for procedure: " + threadEntryProcedure);
+			throw new IllegalArgumentException("No entry node found for procedure: " + threadEntryProcedureName);
 		}
 		mFilteredInitialNodes = Set.of(entryNode);
 

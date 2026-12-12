@@ -42,6 +42,10 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.MustLocks
 import de.uni_freiburg.informatik.ultimate.util.datastructures.MultiElementCounter;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
 
+/**
+ * Maps the program locations of each thread procedure to abstract locations. We use these abstract locations to group
+ * interference steps and to track the location of each thread using a ghost variable.
+ */
 public class LocationAbstraction {
 	private record LocationKey(int groupId, Set<IProgramVar> lockset) {
 	}
@@ -64,11 +68,8 @@ public class LocationAbstraction {
 	}
 
 	/**
-	 * We put program locations in the same group to reduce the number of locations the analysis has to track. The
-	 * locations before and after a statement share a group when the statement only uses local variables or mutexes. For
-	 * example, incrementing a local counter does not need a separate location. We do not combine groups for statements
-	 * that are affected, or affect, the global state of the program, like forking a thread or accessing shared global
-	 * variables.
+	 * Groups the source and target locations of an edge if the edge only refers to local variables and recognized
+	 * mutexes. We exclude fork edges.
 	 */
 	private static Map<IcfgLocation, Integer> groupLocations(final IIcfg<IcfgLocation> icfg,
 			final Set<IProgramVar> lockVars) {
@@ -102,8 +103,8 @@ public class LocationAbstraction {
 	private Map<IcfgLocation, Integer> assignLocationIds(final Function<IcfgLocation, Integer> mappingFunction,
 			final IIcfg<IcfgLocation> icfg) {
 		final Map<IcfgLocation, Integer> result = new LinkedHashMap<>();
-		for (final IcfgLocation entryLoc : icfg.getProcedureEntryNodes().values()) {
-			final IcfgLocationIterator<IcfgLocation> iter = new IcfgLocationIterator<>(entryLoc);
+		for (final IcfgLocation initialLocation : icfg.getProcedureEntryNodes().values()) {
+			final IcfgLocationIterator<IcfgLocation> iter = new IcfgLocationIterator<>(initialLocation);
 			while (iter.hasNext()) {
 				result.computeIfAbsent(iter.next(), mappingFunction);
 			}
@@ -113,6 +114,7 @@ public class LocationAbstraction {
 
 	private int getLocationId(final IcfgLocation location, final Map<IcfgLocation, Integer> groupIds,
 			final MustLocksetAnalysis locksetInfo) {
+		// Even within the same group, we distinguish locations with different must-locksets.
 		final LocationKey key = new LocationKey(groupIds.get(location), locksetInfo.mustLocksetAt(location));
 		final Map<LocationKey, Integer> ids =
 				mLocationIdsByThread.computeIfAbsent(location.getProcedure(), ignored -> new HashMap<>());

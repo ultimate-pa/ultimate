@@ -33,14 +33,22 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.variables.IProgramVar;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
+import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain.ResultForAlteredInputs;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats.Key;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 
+/**
+ * Stores interference steps in groups. If even one step in a group may interfere with the analyzed thread, we have to
+ * consider the entire group.
+ */
 public abstract class GroupedInterferenceSet<I> implements IInterferenceSet {
 
 	private final Map<GroupedInterference.Key, GroupedInterference<I>> mGroupedInterferences;
@@ -62,34 +70,27 @@ public abstract class GroupedInterferenceSet<I> implements IInterferenceSet {
 	}
 
 	@Override
-	public final int groupCount() {
-		return mGroupedInterferences.size();
-	}
-
-	@Override
-	public final Set<String> threadIds() {
-		final Set<String> ids = new LinkedHashSet<>();
+	public final Set<String> getThreadProcedureNames() {
+		final Set<String> procedureNames = new LinkedHashSet<>();
 		for (final GroupedInterference<I> group : mGroupedInterferences.values()) {
-			ids.add(group.context().threadId());
+			procedureNames.add(group.context().threadProcedureName());
 		}
-		return Set.copyOf(ids);
+		return Set.copyOf(procedureNames);
 	}
 
-	protected final List<GroupedInterference<I>> selectApplicableInterference(final String observerThreadId,
-			final Set<String> activeThreadIds, final Set<IProgramVar> observerLockset, final SifaStats stats) {
+	protected final List<GroupedInterference<I>> selectApplicableGroups(final String analyzedProcedureName,
+			final Set<String> activeProcedureNames, final Set<IProgramVar> analyzedThreadLockset,
+			final SifaStats stats) {
 		final List<GroupedInterference<I>> applicable = new ArrayList<>();
 		for (final GroupedInterference<I> group : mGroupedInterferences.values()) {
 			final InterferenceContext context = group.context();
-			if (!activeThreadIds.contains(context.threadId())) {
+			if (!activeProcedureNames.contains(context.threadProcedureName())) {
 				continue;
 			}
-			if (observerThreadId.equals(context.forkedThreadId())) {
+			if (allSourcesPrecedeFork(analyzedProcedureName, group.sourceLocations())) {
 				continue;
 			}
-			if (allSourcesPrecedeObserverFork(observerThreadId, group.sourceLocations())) {
-				continue;
-			}
-			if (DataStructureUtils.haveNonEmptyIntersection(context.lockset(), observerLockset)) {
+			if (DataStructureUtils.haveNonEmptyIntersection(context.lockset(), analyzedThreadLockset)) {
 				stats.increment(Key.INTERFERENCE_LOCKSET_FILTERED);
 				continue;
 			}
@@ -99,9 +100,56 @@ public abstract class GroupedInterferenceSet<I> implements IInterferenceSet {
 		return applicable;
 	}
 
-	private boolean allSourcesPrecedeObserverFork(final String observerThreadId,
-			final Set<IcfgLocation> sourceLocations) {
-		final Set<IcfgLocation> sourcesBeforeFork = mSourcesBeforeForkByThread.getOrDefault(observerThreadId, Set.of());
+	/**
+	 * Computes the interference closure at a single location. Applying one interference step may enable another. For
+	 * example, {@code x := 1} may enable a step guarded by {@code x == 1}. We therefore apply the steps repeatedly
+	 * until we reach a fixpoint.
+	 * <p>
+	 * In each iteration, {@code frontier} describes the states to which we apply the steps and {@code reached}
+	 * describes all states reached so far, including the initial state.
+	 */
+	protected static <T> IPredicate computeClosure(final IPredicate state, final Collection<T> steps,
+			final BiFunction<IPredicate, T, IPredicate> applyStep, final IDomain domain, final int wideningThreshold,
+			final SifaStats stats) {
+		IPredicate reached = state;
+		IPredicate frontier = state;
+		for (int iteration = 1;; iteration++) {
+			stats.increment(Key.INTERFERENCE_INNER_ITERATIONS);
+			IPredicate successors = null;
+			for (final T step : steps) {
+				final IPredicate post = applyStep.apply(frontier, step);
+				if (!SmtUtils.isFalseLiteral(post.getFormula())) {
+					successors = successors == null ? post : domain.join(successors, post);
+				}
+			}
+			if (successors == null) {
+				return reached;
+			}
+
+			// The domain may abstract either state during the subset check. We continue with the states it compared.
+			final ResultForAlteredInputs covered = domain.isSubsetEq(successors, reached);
+			reached = covered.getRhs();
+			if (covered.isTrueForAbstraction()) {
+				return reached;
+			}
+			frontier = covered.getLhs();
+			IPredicate next = domain.join(reached, frontier);
+			if (iteration > wideningThreshold) {
+				next = domain.widen(reached, next);
+				stats.increment(Key.INTERFERENCE_INNER_WIDENINGS);
+			}
+
+			final ResultForAlteredInputs stable = domain.isSubsetEq(next, reached);
+			if (stable.isTrueForAbstraction()) {
+				return stable.getRhs();
+			}
+			reached = stable.getLhs();
+		}
+	}
+
+	private boolean allSourcesPrecedeFork(final String analyzedProcedureName, final Set<IcfgLocation> sourceLocations) {
+		final Set<IcfgLocation> sourcesBeforeFork =
+				mSourcesBeforeForkByThread.getOrDefault(analyzedProcedureName, Set.of());
 		return !sourceLocations.isEmpty() && sourcesBeforeFork.containsAll(sourceLocations);
 	}
 

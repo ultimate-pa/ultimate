@@ -27,7 +27,6 @@ package de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.met
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,9 +44,7 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.Grou
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.GroupedInterferenceSet;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.TranslatedEdgeInterference;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain.ResultForAlteredInputs;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats.Key;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
@@ -55,6 +52,11 @@ import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 
+/**
+ * Represents an interference step by a guard, the set of modified global variables and a precomputed effect. We conjoin
+ * the guard with the current state and discard the step if the conjunction is unsatisfiable. Otherwise, we forget the
+ * old values of the modified variables and conjoin the remaining formula with the effect.
+ */
 public final class GuardedUpdateInterference
 		extends GroupedInterferenceSet<GuardedUpdateInterference.GuardedUpdateGroup> {
 
@@ -82,80 +84,32 @@ public final class GuardedUpdateInterference
 	}
 
 	@Override
-	public IPredicate applyUntilFixpoint(final IPredicate state, final String observerThreadId,
-			final Set<String> activeThreadIds, final Set<IProgramVar> observerLockset, final IDomain domain,
+	public IPredicate closeUnderInterference(final IPredicate state, final String analyzedProcedureName,
+			final Set<String> activeProcedureNames, final Set<IProgramVar> analyzedThreadLockset, final IDomain domain,
 			final int wideningThreshold, final SifaStats stats) {
 		if (isEmpty() || SmtUtils.isTrueLiteral(state.getFormula()) || SmtUtils.isFalseLiteral(state.getFormula())) {
 			return state;
 		}
 		final List<GroupedInterference<GuardedUpdateGroup>> applicable =
-				selectApplicableInterference(observerThreadId, activeThreadIds, observerLockset, stats);
+				selectApplicableGroups(analyzedProcedureName, activeProcedureNames, analyzedThreadLockset, stats);
 		if (applicable.isEmpty()) {
 			return state;
 		}
-		IPredicate current = state;
-		IPredicate frontier = state;
-		for (int iteration = 1;; iteration++) {
-			stats.increment(Key.INTERFERENCE_INNER_ITERATIONS);
-			boolean hasGenerated = false;
-			IPredicate generated = state;
-			for (final GroupedInterference<GuardedUpdateGroup> group : applicable) {
-				final IPredicate post = applyGroupToFrontier(frontier, group.mergedInterference(), domain);
-				if (SmtUtils.isFalseLiteral(post.getFormula())) {
-					continue;
-				}
-				if (!hasGenerated) {
-					generated = post;
-					hasGenerated = true;
-				} else {
-					generated = domain.join(generated, post);
-				}
-			}
-			if (!hasGenerated) {
-				return current;
-			}
-			final ResultForAlteredInputs genSubsetCur = domain.isSubsetEq(generated, current);
-			generated = genSubsetCur.getLhs();
-			current = genSubsetCur.getRhs();
-			if (genSubsetCur.isTrueForAbstraction()) {
-				return current;
-			}
-
-			final IPredicate expanded = domain.join(current, generated);
-			final IPredicate next;
-			if (iteration > wideningThreshold) {
-				next = domain.widen(current, expanded);
-				stats.increment(Key.INTERFERENCE_INNER_WIDENINGS);
-			} else {
-				next = expanded;
-			}
-			final ResultForAlteredInputs nextSubsetCur = domain.isSubsetEq(next, current);
-			current = nextSubsetCur.getRhs();
-			if (nextSubsetCur.isTrueForAbstraction()) {
-				return current;
-			}
-			current = nextSubsetCur.getLhs();
-			frontier = generated;
-		}
+		return computeClosure(state, applicable,
+				(frontier, group) -> applyGroupToFrontier(frontier, group.mergedInterference(), domain), domain,
+				wideningThreshold, stats);
 	}
 
 	private IPredicate applyGroupToFrontier(final IPredicate frontier, final GuardedUpdateGroup groupedInterference,
 			final IDomain domain) {
-		boolean hasResult = false;
-		IPredicate result = mFalsePredicate;
+		IPredicate result = null;
 		for (final GuardedUpdate update : groupedInterference.updates()) {
-			final IPredicate post = applyUpdate(frontier, update, domain);
-			if (SmtUtils.isFalseLiteral(post.getFormula())) {
-				continue;
-			}
-			if (!hasResult) {
-				result = post;
-				hasResult = true;
-			} else {
-				result = domain.join(result, post);
+			final IPredicate post = applyUpdate(frontier, update);
+			if (!SmtUtils.isFalseLiteral(post.getFormula())) {
+				result = result == null ? post : domain.join(result, post);
 			}
 		}
-		return hasResult ? result : mFalsePredicate;
+		return result == null ? mFalsePredicate : result;
 	}
 
 	@Override
@@ -178,7 +132,7 @@ public final class GuardedUpdateInterference
 			final IDomain domain) {
 		for (final Entry<TranslatedEdgeInterference, GuardedUpdate> entry : left.updatesByEdge().entrySet()) {
 			final GuardedUpdate rightUpdate = right.updatesByEdge().get(entry.getKey());
-			if (rightUpdate == null || !isSubsumed(entry.getValue(), rightUpdate, domain)) {
+			if (rightUpdate == null || !isUpdateSubsumedBy(entry.getValue(), rightUpdate, domain)) {
 				return false;
 			}
 		}
@@ -192,7 +146,8 @@ public final class GuardedUpdateInterference
 				mPredicateFactory);
 	}
 
-	private static boolean isSubsumed(final GuardedUpdate left, final GuardedUpdate right, final IDomain domain) {
+	private static boolean isUpdateSubsumedBy(final GuardedUpdate left, final GuardedUpdate right,
+			final IDomain domain) {
 		if (!domain.isSubsetEq(left.effect(), right.effect()).isTrueForAbstraction()
 				|| left.hasGuard() != right.hasGuard()) {
 			return false;
@@ -228,7 +183,7 @@ public final class GuardedUpdateInterference
 		return domain.widen(left.effect(), right.effect());
 	}
 
-	private IPredicate applyUpdate(final IPredicate state, final GuardedUpdate update, final IDomain domain) {
+	private IPredicate applyUpdate(final IPredicate state, final GuardedUpdate update) {
 		if (update.hasFalseEffect()) {
 			return mFalsePredicate;
 		}
@@ -252,21 +207,23 @@ public final class GuardedUpdateInterference
 
 	private static void addOverwriteResult(final ArrayList<Term> results, final Term state, final Term guard,
 			final GuardedUpdate update, final Script script) {
+		// If the guard requires "x == 0" and the update sets x to 1, we have to check the guard before
+		// forgetting the old value of x. Otherwise the update could also be applied when "x == 2".
 		final Term guardedState =
 				guard == null ? state : SmtUtils.andWithExtendedLocalSimplification(script, state, guard);
 		if (SmtUtils.isFalseLiteral(guardedState) || SmtUtils.checkSatTerm(script, guardedState) == LBool.UNSAT) {
 			return;
 		}
 		final Term projected = update.modifiedGlobals().isEmpty() ? guardedState
-				: forgetChangedConjuncts(guardedState, update.modifiedGlobals(), script);
+				: removeConjunctsWithModifiedVariables(guardedState, update.modifiedGlobals(), script);
 		results.add(SmtUtils.and(script, projected, update.effect().getFormula()));
 	}
 
-	private static Term forgetChangedConjuncts(final Term formula, final Set<TermVariable> changedVars,
-			final Script script) {
+	private static Term removeConjunctsWithModifiedVariables(final Term formula,
+			final Set<TermVariable> modifiedVariables, final Script script) {
 		final Term[] conjuncts = SmtUtils.getConjuncts(formula);
 		final Term[] kept = Stream.of(conjuncts)
-				.filter(conjunct -> Stream.of(conjunct.getFreeVars()).noneMatch(changedVars::contains))
+				.filter(conjunct -> Stream.of(conjunct.getFreeVars()).noneMatch(modifiedVariables::contains))
 				.toArray(Term[]::new);
 		return kept.length == conjuncts.length ? formula
 				: kept.length == 0 ? script.term("true") : kept.length == 1 ? kept[0] : SmtUtils.and(script, kept);

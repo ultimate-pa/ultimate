@@ -34,8 +34,8 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceP
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.BasicPredicateFactory;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.bucketdomain.AbstractLocationPartitionedDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.cfg.LocationAbstraction;
+import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.domain.LocationPartitionedDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.ghostvariables.GhostVariableManager;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.GroupedInterferenceFactory;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.InterferenceEdgeCollector;
@@ -46,7 +46,6 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.MustLocks
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.PrimedDefaultIcfgSymbolTable;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.RelationalPredicatePostcondition;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.TransFormulaToInterferencePredicate;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.ThreadModularSifaSettings.InterferenceApplicatorType;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.threadactivity.ThreadActivityPreanalysis;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.threadactivity.ThreadForkGraph;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.threadanalysis.ConcurrentSymbolicTools;
@@ -55,17 +54,21 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 
+/**
+ * Computes thread activity, must-locksets and abstract locations once for the whole ICFG. We register the location
+ * ghost variables before constructing the abstract domain so that the domain can refer to them.
+ */
 public final class ThreadModularSetup {
 	private final IUltimateServiceProvider mServices;
 	private final IIcfg<IcfgLocation> mIcfg;
 	private final ThreadModularSifaSettings mSettings;
 	private final PrimedDefaultIcfgSymbolTable mSymbolTable;
 	private final ThreadForkGraph mForkGraph;
-	private final Set<String> mJoinedThreads;
+	private final Set<String> mJoinCandidates;
 	private final ThreadActivityPreanalysis mActivityPreanalysis;
 	private final MustLocksetAnalysis mLocksetInfo;
 	private final Map<IcfgLocation, Integer> mAbstractLocationIds;
-	private final Map<String, Set<IcfgLocation>> mPreForkSourcesByThread;
+	private final Map<String, Set<IcfgLocation>> mSourcesBeforeForkByThread;
 	private final GhostVariableManager mGhostVariables;
 
 	public ThreadModularSetup(final IUltimateServiceProvider services, final IIcfg<IcfgLocation> icfg,
@@ -78,20 +81,20 @@ public final class ThreadModularSetup {
 				toolkit.getManagedScript());
 		final ILogger logger = services.getLoggingService().getLogger(ThreadModularSetup.class);
 		mForkGraph = ThreadForkGraph.compute(icfg);
-		mJoinedThreads = settings.joinPrecision() ? Set.copyOf(mForkGraph.getMatchedJoins().values()) : Set.of();
+		mJoinCandidates = settings.joinPrecision() ? Set.copyOf(mForkGraph.getJoinCandidates().values()) : Set.of();
 		if (settings.joinPrecision()) {
-			logger.info("Join precision enabled, joined threads: %s", mJoinedThreads);
+			logger.info("Join precision enabled, candidate procedures: %s", mJoinCandidates);
 		}
 		mActivityPreanalysis = ThreadActivityPreanalysis.compute(icfg, mForkGraph, settings.joinPrecision());
 		mLocksetInfo = settings.locksetAwareInterference() ? MustLocksetAnalysis.create(icfg, mActivityPreanalysis)
 				: MustLocksetAnalysis.disabled();
 		mAbstractLocationIds = Map.copyOf(new LocationAbstraction()
 				.computeLocationAbstraction(settings.locationAbstractionType(), icfg, mLocksetInfo));
-		mPreForkSourcesByThread =
-				mForkGraph.computePreForkSourcesByThread(icfg, mActivityPreanalysis.getMultiForkedThreads());
+		mSourcesBeforeForkByThread = mForkGraph.computePreForkSourcesByThread(icfg,
+				mActivityPreanalysis.getProceduresWithMultipleInstances());
 		mGhostVariables = GhostVariableManager.create(toolkit.getManagedScript(), mAbstractLocationIds,
-				new LinkedHashSet<>(mForkGraph.getThreadIds()), icfg.getProcedureEntryNodes(), mSymbolTable,
-				mActivityPreanalysis.getMultiForkedThreads());
+				new LinkedHashSet<>(mForkGraph.getThreadProcedureNames()), icfg.getProcedureEntryNodes(), mSymbolTable,
+				mActivityPreanalysis.getProceduresWithMultipleInstances());
 	}
 
 	public ConcurrentSymbolicTools createTools(final SifaStats stats, final SimplificationTechnique simplification) {
@@ -100,52 +103,49 @@ public final class ThreadModularSetup {
 	}
 
 	public SetupResult initialize(final IDomain baseDomain, final ConcurrentSymbolicTools tools) {
-		final var factory = tools.getFactory();
+		final var predicateFactory = tools.getFactory();
 		final ManagedScript script = tools.getManagedScript();
 		final ILogger logger = mServices.getLoggingService().getLogger(ThreadModularSetup.class);
-		final AbstractLocationPartitionedDomain partitionedDomain =
-				mSettings.useBuckets()
-						? AbstractLocationPartitionedDomain.create(baseDomain, tools,
-								mGhostVariables.getLocationTermVariablesByThread(), mSettings.maxBuckets(),
-								mSettings.maxDisjunctsPerBucket())
-						: null;
-		if (partitionedDomain != null) {
-			logger.info("Abstract-location partitioned domain enabled");
+		final IDomain domain;
+		if (mSettings.useLocationPartitioning()) {
+			logger.info("Location-partitioned domain enabled");
+			domain = LocationPartitionedDomain.create(baseDomain, tools,
+					mGhostVariables.getLocationTermVariablesByThread(), mSettings.maxPartitions(),
+					mSettings.maxDisjunctsPerPartition());
+		} else {
+			domain = baseDomain;
 		}
-		final IDomain domain = partitionedDomain != null ? partitionedDomain : baseDomain;
-		final var translator = new TransFormulaToInterferencePredicate(mServices, script, factory, mSymbolTable,
-				mGhostVariables, mAbstractLocationIds, mIcfg.getProcedureEntryNodes());
+		final var translator = new TransFormulaToInterferencePredicate(mServices, script, predicateFactory,
+				mSymbolTable, mGhostVariables, mAbstractLocationIds, mIcfg.getProcedureEntryNodes());
 		final RelationalPredicatePostcondition postcondition =
-				new RelationalPredicatePostcondition(mServices, script, factory, mSymbolTable, true);
-		final InterferenceEdgeCollector edgeTraverser = new InterferenceEdgeCollector(mIcfg, translator);
+				new RelationalPredicatePostcondition(mServices, script, predicateFactory, mSymbolTable, true);
+		final InterferenceEdgeCollector edgeCollector = new InterferenceEdgeCollector(mIcfg, translator);
 		final GroupedInterferenceFactory<?> interferenceFactory =
-				createInterferenceFactory(mSettings.interferenceApplicatorType(), edgeTraverser, translator,
-						postcondition, domain, factory, script, mLocksetInfo, mPreForkSourcesByThread);
-		logger.info("Interference method: %s (%s)", mSettings.interferenceApplicatorType(),
+				createInterferenceFactory(edgeCollector, translator, postcondition, domain, predicateFactory, script);
+		logger.info("Interference abstraction: %s (%s)", mSettings.interferenceAbstraction(),
 				interferenceFactory.getClass().getSimpleName());
 		logger.info("Interference grouping: abstract-location pairs via %s", mSettings.locationAbstractionType());
 
-		return new SetupResult(mForkGraph, domain, interferenceFactory, postcondition, mJoinedThreads,
-				mAbstractLocationIds);
+		return new SetupResult(mForkGraph, domain, interferenceFactory, edgeCollector.getSourceLocations(),
+				postcondition, mJoinCandidates, mAbstractLocationIds);
 	}
 
-	private static GroupedInterferenceFactory<?> createInterferenceFactory(
-			final InterferenceApplicatorType applicatorType, final InterferenceEdgeCollector edgeTraverser,
+	private GroupedInterferenceFactory<?> createInterferenceFactory(final InterferenceEdgeCollector edgeCollector,
 			final TransFormulaToInterferencePredicate translator, final RelationalPredicatePostcondition postcondition,
-			final IDomain domain, final BasicPredicateFactory factory, final ManagedScript script,
-			final MustLocksetAnalysis locksetInfo, final Map<String, Set<IcfgLocation>> preForkSourcesByThread) {
-		return switch (applicatorType) {
-		case STRONGEST_POSTCONDITION -> new StrongestPostconditionInterferenceFactory(edgeTraverser, translator,
-				postcondition, factory, script, locksetInfo, preForkSourcesByThread);
-		case GUARDED_EXACT_UPDATE -> new GuardedUpdateInterferenceFactory(edgeTraverser, translator, postcondition,
-				script, factory, locksetInfo, preForkSourcesByThread);
-		case POST_STATE -> new PostStateInterferenceFactory(edgeTraverser, translator, postcondition, domain, factory,
-				script, locksetInfo, preForkSourcesByThread);
+			final IDomain domain, final BasicPredicateFactory predicateFactory, final ManagedScript script) {
+		return switch (mSettings.interferenceAbstraction()) {
+		case STRONGEST_POSTCONDITION -> new StrongestPostconditionInterferenceFactory(edgeCollector, translator,
+				postcondition, predicateFactory, script, mLocksetInfo, mSourcesBeforeForkByThread);
+		case GUARDED_EXACT_UPDATE -> new GuardedUpdateInterferenceFactory(edgeCollector, translator, postcondition,
+				script, predicateFactory, mLocksetInfo, mSourcesBeforeForkByThread);
+		case POST_STATE -> new PostStateInterferenceFactory(edgeCollector, translator, postcondition, domain,
+				predicateFactory, script, mLocksetInfo, mSourcesBeforeForkByThread);
 		};
 	}
 
 	public static record SetupResult(ThreadForkGraph forkGraph, IDomain domain,
-			GroupedInterferenceFactory<?> interferenceFactory, RelationalPredicatePostcondition postcondition,
-			Set<String> joinedThreads, Map<IcfgLocation, Integer> abstractLocationIds) {
+			GroupedInterferenceFactory<?> interferenceFactory, Set<IcfgLocation> interferenceSources,
+			RelationalPredicatePostcondition postcondition, Set<String> joinCandidates,
+			Map<IcfgLocation, Integer> abstractLocationIds) {
 	}
 }

@@ -32,17 +32,28 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
 
+/**
+ * Represents the set of interference steps extracted from all thread procedures. We use {@code null} to represent the
+ * empty set.
+ */
 public interface IInterferenceSet {
 
-	IPredicate applyUntilFixpoint(IPredicate state, String observerThreadId, Set<String> activeThreadIds,
-			Set<IProgramVar> observerLockset, IDomain domain, int wideningThreshold, SifaStats stats);
+	/**
+	 * Overapproximates the states reachable from {@code state} if the other active threads take any number of steps
+	 * while the analyzed thread stays at its current location. We can exclude steps that require a mutex held by the
+	 * analyzed thread.
+	 */
+	IPredicate closeUnderInterference(IPredicate state, String analyzedProcedureName, Set<String> activeProcedureNames,
+			Set<IProgramVar> analyzedThreadLockset, IDomain domain, int wideningThreshold, SifaStats stats);
 
 	boolean isEmpty();
 
-	int groupCount();
+	Set<String> getThreadProcedureNames();
 
-	Set<String> threadIds();
-
+	/**
+	 * Widens this set with {@code other}. Both sets must use the same interference abstraction. Returns {@code null} if
+	 * the result is empty.
+	 */
 	IInterferenceSet widen(IInterferenceSet other, IDomain domain);
 
 	boolean isSubsumedBy(IInterferenceSet other, IDomain domain);

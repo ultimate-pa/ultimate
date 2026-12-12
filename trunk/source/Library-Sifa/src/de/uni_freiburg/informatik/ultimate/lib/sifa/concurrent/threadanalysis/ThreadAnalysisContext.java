@@ -33,43 +33,47 @@ import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.ghostvariables.GhostVariableManager;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.IInterferenceSet;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.setup.threadactivity.ThreadActivityPreanalysis;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
 
-record ThreadAnalysisContext(String threadId, IInterferenceSet interference, IDomain domain,
-		boolean includeSelfInterference, List<String> sortedInterferenceThreadIds,
-		Map<IcfgLocation, IPredicate> locationPredicates, Map<IcfgLocation, Set<String>> activeThreadIdsByLocation,
-		ObservedThreadStateRecorder observedStateRecorder) {
+/**
+ * Stores the current set of interferences and the location invariants used to analyze a thread procedure. For each
+ * location, we cache the set of thread procedures that may interfere there.
+ */
+record ThreadAnalysisContext(String threadProcedureName, IInterferenceSet interference, IDomain domain,
+		boolean includeSelfInterference, List<String> interferingProcedureNames,
+		Map<IcfgLocation, IPredicate> locationInvariants,
+		Map<IcfgLocation, Set<String>> activeProcedureNamesByLocation) {
 
-	ThreadAnalysisContext(final String threadId, final IInterferenceSet interference, final IDomain domain,
-			final Map<IcfgLocation, IPredicate> locationPredicates, final GhostVariableManager ghostVariables,
-			final ThreadActivityPreanalysis preanalysis) {
-		this(threadId, interference, domain, preanalysis.getMultiForkedThreads().contains(threadId),
-				interference == null ? List.of() : interference.threadIds().stream().sorted().toList(),
-				locationPredicates, new HashMap<>(), new ObservedThreadStateRecorder(domain, ghostVariables));
+	ThreadAnalysisContext(final String threadProcedureName, final IInterferenceSet interference, final IDomain domain,
+			final Map<IcfgLocation, IPredicate> locationInvariants, final ThreadActivityPreanalysis preanalysis) {
+		this(threadProcedureName, interference, domain,
+				preanalysis.getProceduresWithMultipleInstances().contains(threadProcedureName),
+				interference == null ? List.of() : interference.getThreadProcedureNames().stream().sorted().toList(),
+				locationInvariants, new HashMap<>());
 	}
 
 	Set<String> activeInterferenceThreadsAt(final IcfgLocation location, final ThreadActivityPreanalysis preanalysis) {
-		return activeThreadIdsByLocation.computeIfAbsent(location,
+		return activeProcedureNamesByLocation.computeIfAbsent(location,
 				loc -> computeActiveInterferenceThreads(loc, preanalysis));
 	}
 
 	private Set<String> computeActiveInterferenceThreads(final IcfgLocation location,
 			final ThreadActivityPreanalysis preanalysis) {
 		final Set<String> result = new LinkedHashSet<>();
-		for (final String otherId : sortedInterferenceThreadIds) {
-			if (otherId.equals(threadId) && !includeSelfInterference) {
+		for (final String otherProcedureName : interferingProcedureNames) {
+			// A second instance of this procedure can write shared state while the first instance is here.
+			if (otherProcedureName.equals(threadProcedureName) && !includeSelfInterference) {
 				continue;
 			}
-			if (!preanalysis.mayBeActiveAt(location, otherId)) {
+			if (!preanalysis.mayBeActiveAt(location, otherProcedureName)) {
 				continue;
 			}
-			if (preanalysis.isDefinitelyJoinedAt(location, otherId)) {
+			if (preanalysis.isDefinitelyJoinedAt(location, otherProcedureName)) {
 				continue;
 			}
-			result.add(otherId);
+			result.add(otherProcedureName);
 		}
 		return Set.copyOf(result);
 	}

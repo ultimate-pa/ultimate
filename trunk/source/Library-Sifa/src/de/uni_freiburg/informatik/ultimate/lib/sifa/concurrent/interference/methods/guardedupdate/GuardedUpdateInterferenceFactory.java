@@ -52,7 +52,6 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.lockset.MustLocks
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.RelationalPredicatePostcondition;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.TransFormulaToInterferencePredicate;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -66,7 +65,7 @@ public final class GuardedUpdateInterferenceFactory extends
 	private final Map<TranslatedEdgeInterference, CachedGuardedUpdate> mCachedUpdatesByEdge = new IdentityHashMap<>();
 	private final Map<IPredicate, IPredicate> mSharedStateProjections = new IdentityHashMap<>();
 
-	private record CachedGuardedUpdate(IPredicate sourceState, GuardedUpdate update) {
+	private record CachedGuardedUpdate(IPredicate sourceInvariant, GuardedUpdate update) {
 	}
 
 	public GuardedUpdateInterferenceFactory(final InterferenceEdgeCollector edgeCollector,
@@ -90,9 +89,9 @@ public final class GuardedUpdateInterferenceFactory extends
 	@Override
 	protected void addEdgeInterference(
 			final Map<GroupedInterference.Key, Map<TranslatedEdgeInterference, GuardedUpdate>> updatesByGroup,
-			final TranslatedEdgeInterference edge, final Map<IcfgLocation, IPredicate> threadStates) {
-		final IPredicate sourceState = threadStates.get(edge.source());
-		if (sourceState == null) {
+			final TranslatedEdgeInterference edge, final Map<IcfgLocation, IPredicate> threadInvariants) {
+		final IPredicate sourceInvariant = threadInvariants.get(edge.source());
+		if (sourceInvariant == null) {
 			return;
 		}
 		if (isLocationMove(edge)) {
@@ -101,14 +100,14 @@ public final class GuardedUpdateInterferenceFactory extends
 		}
 		final CachedGuardedUpdate cachedUpdate = mCachedUpdatesByEdge.get(edge);
 		final GuardedUpdate update;
-		if (cachedUpdate != null && cachedUpdate.sourceState() == sourceState) {
+		if (cachedUpdate != null && cachedUpdate.sourceInvariant() == sourceInvariant) {
 			update = cachedUpdate.update();
 		} else {
 			final IPredicate sharedPreState =
-					mSharedStateProjections.computeIfAbsent(sourceState, mTranslator::projectPreStateToSharedState);
+					mSharedStateProjections.computeIfAbsent(sourceInvariant, mTranslator::projectToSharedState);
 			final GuardedUpdate created = tryCreateUpdate(edge, sharedPreState);
 			update = created != null && InterferenceUtils.isNullOrFalse(created.effect()) ? null : created;
-			mCachedUpdatesByEdge.put(edge, new CachedGuardedUpdate(sourceState, update));
+			mCachedUpdatesByEdge.put(edge, new CachedGuardedUpdate(sourceInvariant, update));
 		}
 		if (update == null) {
 			return;
@@ -127,9 +126,9 @@ public final class GuardedUpdateInterferenceFactory extends
 	}
 
 	private boolean isLocationMove(final TranslatedEdgeInterference edge) {
-		return edge.changedGlobals().isEmpty() && edge.forkedThreadId() == null
+		return edge.changedGlobals().isEmpty() && edge.forkedProcedureName() == null
 				&& sourceAbstractLocation(edge) != targetAbstractLocation(edge)
-				&& mTranslator.getLocationTermVarOrNull(edge.source().getProcedure()) != null;
+				&& mTranslator.getLocationTermVariableOrNull(edge.source().getProcedure()) != null;
 	}
 
 	private static int sourceAbstractLocation(final TranslatedEdgeInterference edge) {
@@ -144,6 +143,11 @@ public final class GuardedUpdateInterferenceFactory extends
 			GuardedUpdate update) {
 	}
 
+	/**
+	 * Combines sequences of steps that only change the location ghost variable. For example, if a thread can move from
+	 * abstract location 1 to 2 and from 2 to 3 along such edges, a single guarded update for location 1 allows the
+	 * thread to move to either 2 or 3.
+	 */
 	private Map<String, Map<Integer, LocationMoveInterference>> locationMoveInterferenceByThread() {
 		if (mLocationMoveInterferenceByThread != null) {
 			return mLocationMoveInterferenceByThread;
@@ -151,7 +155,7 @@ public final class GuardedUpdateInterferenceFactory extends
 		final Map<String, Map<Integer, Set<Integer>>> moveGraph = new LinkedHashMap<>();
 		final Map<String, Map<Integer, TranslatedEdgeInterference>> representatives = new LinkedHashMap<>();
 		final Map<String, Map<Integer, Set<IcfgLocation>>> concreteSources = new LinkedHashMap<>();
-		for (final TranslatedEdgeInterference edge : mEdgeCollector.allTranslatedEdges()) {
+		for (final TranslatedEdgeInterference edge : mEdgeCollector.getAllTranslatedEdges()) {
 			if (!isLocationMove(edge)) {
 				continue;
 			}
@@ -161,24 +165,27 @@ public final class GuardedUpdateInterferenceFactory extends
 					.add(targetAbstractLocation(edge));
 			representatives.computeIfAbsent(thread, t -> new LinkedHashMap<>())
 					.putIfAbsent(sourceAbstractLocation(edge), edge);
+			// To check whether all steps in the group precede a fork, we need all concrete source locations.
 			concreteSources.computeIfAbsent(thread, t -> new LinkedHashMap<>())
 					.computeIfAbsent(sourceAbstractLocation(edge), s -> new LinkedHashSet<>()).add(edge.source());
 		}
 		final Map<String, Map<Integer, LocationMoveInterference>> interferenceByThread = new LinkedHashMap<>();
 		moveGraph.forEach((thread, successors) -> {
-			final TermVariable locVar = mTranslator.getLocationTermVarOrNull(thread);
+			final TermVariable locationVariable = mTranslator.getLocationTermVariableOrNull(thread);
 			final Map<Integer, LocationMoveInterference> perSource = new LinkedHashMap<>();
 			successors.keySet()
 					.forEach(src -> perSource.put(src,
-							createLocationMoveInterference(thread, locVar, src, writeFreeClosure(src, successors),
-									representatives.get(thread).get(src), concreteSources.get(thread).get(src))));
+							createLocationMoveInterference(thread, locationVariable, src,
+									computeReachableLocations(src, successors), representatives.get(thread).get(src),
+									concreteSources.get(thread).get(src))));
 			interferenceByThread.put(thread, perSource);
 		});
 		mLocationMoveInterferenceByThread = interferenceByThread;
 		return interferenceByThread;
 	}
 
-	private static Set<Integer> writeFreeClosure(final int start, final Map<Integer, Set<Integer>> successors) {
+	private static Set<Integer> computeReachableLocations(final int start,
+			final Map<Integer, Set<Integer>> successors) {
 		final Set<Integer> reached = new LinkedHashSet<>();
 		final ArrayDeque<Integer> pending = new ArrayDeque<>(successors.getOrDefault(start, Set.of()));
 		while (!pending.isEmpty()) {
@@ -190,22 +197,23 @@ public final class GuardedUpdateInterferenceFactory extends
 		return reached;
 	}
 
-	private LocationMoveInterference createLocationMoveInterference(final String thread, final TermVariable locVar,
-			final int sourceAbstractLocation, final Set<Integer> reachable,
+	private LocationMoveInterference createLocationMoveInterference(final String thread,
+			final TermVariable locationVariable, final int sourceAbstractLocation, final Set<Integer> reachable,
 			final TranslatedEdgeInterference representative, final Set<IcfgLocation> sources) {
-		final IPredicate guard = mPredicateFactory.newPredicate(locEquality(locVar, sourceAbstractLocation));
+		final IPredicate guard =
+				mPredicateFactory.newPredicate(locationEquality(locationVariable, sourceAbstractLocation));
 		final IPredicate effect = mPredicateFactory.newPredicate(SmtUtils.or(mManagedScript.getScript(),
-				reachable.stream().map(target -> locEquality(locVar, target)).toList()));
-		final GuardedUpdate update = new GuardedUpdate(guard, effect, Set.of(locVar));
+				reachable.stream().map(target -> locationEquality(locationVariable, target)).toList()));
+		final GuardedUpdate update = new GuardedUpdate(guard, effect, Set.of(locationVariable));
 		final InterferenceContext context = new InterferenceContext(thread,
 				new AbstractLocationPair(sourceAbstractLocation, sourceAbstractLocation), Set.of(), null);
 		final GroupedInterference.Key key = new GroupedInterference.Key(context, sources);
 		return new LocationMoveInterference(key, representative, update);
 	}
 
-	private Term locEquality(final TermVariable locVar, final int abstractLocation) {
+	private Term locationEquality(final TermVariable locationVariable, final int abstractLocation) {
 		final var script = mManagedScript.getScript();
-		return SmtUtils.binaryEquality(script, locVar,
+		return SmtUtils.binaryEquality(script, locationVariable,
 				SmtUtils.constructIntValue(script, java.math.BigInteger.valueOf(abstractLocation)));
 	}
 
@@ -227,13 +235,13 @@ public final class GuardedUpdateInterferenceFactory extends
 		if (modified.isEmpty() && edge.changedGlobals().isEmpty()) {
 			return null;
 		}
-		final IPredicate relationalInterference = conjoin(sharedPreState, edge.transitionPredicate());
-		if (InterferenceUtils.isNullOrFalse(relationalInterference)) {
+		final IPredicate relation = conjoin(sharedPreState, edge.transitionPredicate());
+		if (InterferenceUtils.isNullOrFalse(relation)) {
 			return null;
 		}
-		final IPredicate effect = mPostcondition.strongestPostcondition(mTruePredicate, relationalInterference);
-		final IPredicate guard = GuardedUpdateUtils.extractTransitionAwareGuard(relationalInterference,
-				mPostcondition.primedVariablesIn(relationalInterference), mManagedScript, mPredicateFactory);
+		final IPredicate effect = mPostcondition.strongestPostcondition(mTruePredicate, relation);
+		final IPredicate guard = GuardedUpdateUtils.extractGuard(relation, mPostcondition.getPrimedVariables(relation),
+				mManagedScript, mPredicateFactory);
 		if (guard != null && SmtUtils.isFalseLiteral(guard.getFormula())) {
 			return null;
 		}
@@ -246,14 +254,14 @@ public final class GuardedUpdateInterferenceFactory extends
 			modified.add(changed.getTermVariable());
 		}
 		final IcfgLocation source = edge.source();
-		final TermVariable interferingLoc = mTranslator.getLocationTermVarOrNull(source.getProcedure());
+		final TermVariable interferingLoc = mTranslator.getLocationTermVariableOrNull(source.getProcedure());
 		final boolean locationChanges =
-				edge.forkedThreadId() != null || !mTranslator.isLocationStutterStep(source, edge.target());
+				edge.forkedProcedureName() != null || !mTranslator.isLocationStutterStep(source, edge.target());
 		if (interferingLoc != null && locationChanges) {
 			modified.add(interferingLoc);
 		}
-		if (edge.forkedThreadId() != null) {
-			final TermVariable forkedLoc = mTranslator.getLocationTermVarOrNull(edge.forkedThreadId());
+		if (edge.forkedProcedureName() != null) {
+			final TermVariable forkedLoc = mTranslator.getLocationTermVariableOrNull(edge.forkedProcedureName());
 			if (forkedLoc != null) {
 				modified.add(forkedLoc);
 			}

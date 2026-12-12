@@ -94,7 +94,7 @@ public final class InterferenceUtils {
 		return tf != null && !vars.isEmpty() && getChangedVars(tf).stream().anyMatch(vars::contains);
 	}
 
-	public static String getForkedThreadOrNull(final IcfgEdge edge) {
+	public static String getForkedProcedureNameOrNull(final IcfgEdge edge) {
 		if (edge instanceof final IIcfgForkTransitionThreadCurrent<?> forkEdge) {
 			return forkEdge.getNameOfForkedProcedure();
 		}
@@ -124,7 +124,7 @@ public final class InterferenceUtils {
 		if (edge == null) {
 			return false;
 		}
-		return getForkedThreadOrNull(edge) != null || isJoinAssigningGlobal(edge)
+		return getForkedProcedureNameOrNull(edge) != null || isJoinAssigningGlobal(edge)
 				|| modifiesGlobals(edge.getTransformula());
 	}
 

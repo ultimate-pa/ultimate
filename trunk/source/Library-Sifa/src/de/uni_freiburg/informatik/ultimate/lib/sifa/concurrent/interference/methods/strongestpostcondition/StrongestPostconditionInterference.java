@@ -43,22 +43,25 @@ import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.interference.Inte
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.RelationalPredicatePostcondition;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.concurrent.relations.RelationalPredicatePostcondition.PreparedRelation;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.domain.IDomain.ResultForAlteredInputs;
 import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats;
-import de.uni_freiburg.informatik.ultimate.lib.sifa.statistics.SifaStats.Key;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
+/**
+ * Represents an interference step as a relation between the values of the global variables before and after the step.
+ * We apply the step by computing the strongest postcondition of the current state with respect to this relation. For
+ * example, applying {@code x' == x + 1} to {@code x == 2} yields {@code x == 3}.
+ */
 public final class StrongestPostconditionInterference
 		extends GroupedInterferenceSet<StrongestPostconditionInterference.RelationalInterference> {
 
-	public record RelationalInterference(IPredicate relationalInterference,
-			PreparedRelation preparedRelationalInterference, IPredicate unconditionalPostState) {
+	public record RelationalInterference(IPredicate relation, PreparedRelation preparedRelation,
+			IPredicate unconditionalPostState) {
 	}
 
 	private final RelationalPredicatePostcondition mPostcondition;
 	private final boolean mIsWidened;
-	private final IdentityHashMap<PreparedRelation, IdentityHashMap<Term, IPredicate>> mSpCache =
+	private final IdentityHashMap<PreparedRelation, IdentityHashMap<Term, IPredicate>> mStrongestPostconditionCache =
 			new IdentityHashMap<>();
 
 	public StrongestPostconditionInterference(
@@ -78,67 +81,28 @@ public final class StrongestPostconditionInterference
 	}
 
 	@Override
-	public IPredicate applyUntilFixpoint(final IPredicate state, final String observerThreadId,
-			final Set<String> activeThreadIds, final Set<IProgramVar> observerLockset, final IDomain domain,
+	public IPredicate closeUnderInterference(final IPredicate state, final String analyzedProcedureName,
+			final Set<String> activeProcedureNames, final Set<IProgramVar> analyzedThreadLockset, final IDomain domain,
 			final int wideningThreshold, final SifaStats stats) {
 		if (isEmpty() || SmtUtils.isTrueLiteral(state.getFormula()) || SmtUtils.isFalseLiteral(state.getFormula())) {
 			return state;
 		}
 		final List<GroupedInterference<RelationalInterference>> applicable =
-				selectApplicableInterference(observerThreadId, activeThreadIds, observerLockset, stats);
+				selectApplicableGroups(analyzedProcedureName, activeProcedureNames, analyzedThreadLockset, stats);
 		if (applicable.isEmpty()) {
 			return state;
 		}
+		// Steps with the same abstract source and target locations may have different must-locksets.
+		// We therefore apply the lockset filter before merging the groups.
 		final List<RelationalInterference> merged = mergeByLocationPair(applicable, domain);
 		final Set<RelationalInterference> fallbackApplied =
 				mIsWidened ? Collections.newSetFromMap(new IdentityHashMap<>()) : Set.of();
-		IPredicate current = state;
-		IPredicate frontier = state;
-		for (int iteration = 1;; iteration++) {
-			stats.increment(Key.INTERFERENCE_INNER_ITERATIONS);
-			boolean hasGenerated = false;
-			IPredicate generated = state;
-			for (final RelationalInterference interference : merged) {
-				final IPredicate post = applyInterferenceToState(frontier, interference, fallbackApplied);
-				if (SmtUtils.isFalseLiteral(post.getFormula())) {
-					continue;
-				}
-				if (!hasGenerated) {
-					generated = post;
-					hasGenerated = true;
-				} else {
-					generated = domain.join(generated, post);
-				}
-			}
-			if (!hasGenerated) {
-				return current;
-			}
-			final ResultForAlteredInputs genSubsetCur = domain.isSubsetEq(generated, current);
-			generated = genSubsetCur.getLhs();
-			current = genSubsetCur.getRhs();
-			if (genSubsetCur.isTrueForAbstraction()) {
-				return current;
-			}
-
-			final IPredicate expanded = domain.join(current, generated);
-			final IPredicate next;
-			if (iteration > wideningThreshold) {
-				next = domain.widen(current, expanded);
-				stats.increment(Key.INTERFERENCE_INNER_WIDENINGS);
-			} else {
-				next = expanded;
-			}
-			final ResultForAlteredInputs nextSubsetCur = domain.isSubsetEq(next, current);
-			current = nextSubsetCur.getRhs();
-			if (nextSubsetCur.isTrueForAbstraction()) {
-				return current;
-			}
-			current = nextSubsetCur.getLhs();
-			frontier = generated;
-		}
+		return computeClosure(state, merged,
+				(frontier, step) -> applyInterferenceToState(frontier, step, fallbackApplied), domain,
+				wideningThreshold, stats);
 	}
 
-	private record LocationPairKey(String threadId, AbstractLocationPair pair) {
+	private record LocationPairKey(String threadProcedureName, AbstractLocationPair pair) {
 	}
 
 	private List<RelationalInterference> mergeByLocationPair(
@@ -146,7 +110,7 @@ public final class StrongestPostconditionInterference
 		final Map<LocationPairKey, RelationalInterference> byPair = new LinkedHashMap<>();
 		for (final GroupedInterference<RelationalInterference> group : applicable) {
 			final LocationPairKey pairKey =
-					new LocationPairKey(group.context().threadId(), group.context().abstractLocations());
+					new LocationPairKey(group.context().threadProcedureName(), group.context().abstractLocations());
 			byPair.merge(pairKey, group.mergedInterference(), (a, b) -> joinRelationalInterferences(a, b, domain));
 		}
 		return new ArrayList<>(byPair.values());
@@ -154,7 +118,7 @@ public final class StrongestPostconditionInterference
 
 	private RelationalInterference joinRelationalInterferences(final RelationalInterference left,
 			final RelationalInterference right, final IDomain domain) {
-		final IPredicate joinedRelation = domain.join(left.relationalInterference(), right.relationalInterference());
+		final IPredicate joinedRelation = domain.join(left.relation(), right.relation());
 		final IPredicate joinedPostState = domain.join(left.unconditionalPostState(), right.unconditionalPostState());
 		return new RelationalInterference(joinedRelation, mPostcondition.prepareRelation(joinedRelation),
 				joinedPostState);
@@ -162,19 +126,21 @@ public final class StrongestPostconditionInterference
 
 	private IPredicate applyInterferenceToState(final IPredicate frontier, final RelationalInterference interference,
 			final Set<RelationalInterference> fallbackApplied) {
-		final PreparedRelation prepared = interference.preparedRelationalInterference();
-		final IPredicate sp = mSpCache.computeIfAbsent(prepared, k -> new IdentityHashMap<>())
+		final PreparedRelation prepared = interference.preparedRelation();
+		final IPredicate sp = mStrongestPostconditionCache.computeIfAbsent(prepared, k -> new IdentityHashMap<>())
 				.computeIfAbsent(frontier.getFormula(), k -> mPostcondition.strongestPostcondition(frontier, prepared));
-		if (!SmtUtils.isFalseLiteral(sp.getFormula()) || !mIsWidened || !fallbackApplied.add(interference)) {
-			return sp;
+		// If a step yields no successor after widening, we use its unconditional post-state.
+		// This post-state is the same in every iteration, so we only add it once per step.
+		if (mIsWidened && SmtUtils.isFalseLiteral(sp.getFormula()) && fallbackApplied.add(interference)) {
+			return interference.unconditionalPostState();
 		}
-		return interference.unconditionalPostState();
+		return sp;
 	}
 
 	@Override
 	protected RelationalInterference widenInterference(final RelationalInterference left,
 			final RelationalInterference right, final IDomain domain) {
-		final IPredicate widenedRelation = domain.widen(left.relationalInterference(), right.relationalInterference());
+		final IPredicate widenedRelation = domain.widen(left.relation(), right.relation());
 		final IPredicate widenedPostState = domain.widen(left.unconditionalPostState(), right.unconditionalPostState());
 		return new RelationalInterference(widenedRelation, mPostcondition.prepareRelation(widenedRelation),
 				widenedPostState);
@@ -182,13 +148,13 @@ public final class StrongestPostconditionInterference
 
 	@Override
 	protected boolean isBottomInterference(final RelationalInterference interference) {
-		return SmtUtils.isFalseLiteral(interference.relationalInterference().getFormula());
+		return SmtUtils.isFalseLiteral(interference.relation().getFormula());
 	}
 
 	@Override
 	protected boolean isInterferenceSubsumedBy(final RelationalInterference left, final RelationalInterference right,
 			final IDomain domain) {
-		return domain.isSubsetEq(left.relationalInterference(), right.relationalInterference()).isTrueForAbstraction();
+		return domain.isSubsetEq(left.relation(), right.relation()).isTrueForAbstraction();
 	}
 
 	@Override
