@@ -535,9 +535,9 @@ public class PolynomialRelation implements IPolynomialRelation {
 	}
 
 	/**
-	 * @return true iff var is variable of this {@link IPolynomialRelation}
+	 * @return true iff var is a variable of the polynomial of this relation, i.e., has a non-zero coefficient. It is
+	 *         not sufficient that var occurs only as a subterm of some variable.
 	 */
-	@Override
 	public boolean isVariable(final Term var) {
 		return mPolynomialTerm.isVariable(var);
 	}
@@ -547,8 +547,11 @@ public class PolynomialRelation implements IPolynomialRelation {
 		return new PolynomialRelation(mPolynomialTerm, mRelationSymbol.negate());
 	}
 
-	@Override
-	public PolynomialRelation mul(final Script script, final Rational r) {
+	/**
+	 * Multiplies both sides with {@code r}. The relation symbol is swapped if {@code r} is negative or, for bitvectors,
+	 * the representation of -1.
+	 */
+	private PolynomialRelation mul(final Rational r) {
 		final RelationSymbol resultRelationSymbol =
 				ExplicitLhsPolynomialRelation.swapOfRelationSymbolRequired(r, mPolynomialTerm.getSort())
 						? mRelationSymbol.swapParameters()
@@ -563,8 +566,7 @@ public class PolynomialRelation implements IPolynomialRelation {
 	 */
 	@Override
 	public PolynomialRelation constructAlternativeRepresentation() {
-		// mul does not use the script
-		return mul(null, Rational.MONE);
+		return mul(Rational.MONE);
 	}
 
 	@Override
@@ -617,11 +619,10 @@ public class PolynomialRelation implements IPolynomialRelation {
 	}
 
 	/**
-	 * If this {@link IPolynomialRelation} has the form `x=l`, where x is a variable of the underlying (affine)
-	 * polynomial relation and l is literal, the return this equality as a {@link SolvedBinaryRelation} where `x` is the
-	 * left-hand side and `y` is the right-hand side.
+	 * If this relation has the form `x=l`, where x is a variable of the underlying (affine) polynomial and l is a
+	 * literal, then return this equality as a {@link SolvedBinaryRelation} where `x` is the left-hand side and `l` is
+	 * the right-hand side. Otherwise return null.
 	 */
-	@Override
 	public SolvedBinaryRelation isSimpleEquality(final Script script) {
 		if (mRelationSymbol != RelationSymbol.EQ) {
 			return null;
@@ -663,7 +664,6 @@ public class PolynomialRelation implements IPolynomialRelation {
 	 * This method returns the logically equivalent non-strict relation for strict integer relations. Otherwise, this
 	 * method returns the input.
 	 */
-	@Override
 	public PolynomialRelation tryToConvertToEquivalentNonStrictRelation() {
 		if (SmtSortUtils.isIntSort(mPolynomialTerm.getSort()) && mRelationSymbol.isStrictRelation()) {
 			final Rational offset = mRelationSymbol.getOffsetForStrictToNonstrictTransformation();

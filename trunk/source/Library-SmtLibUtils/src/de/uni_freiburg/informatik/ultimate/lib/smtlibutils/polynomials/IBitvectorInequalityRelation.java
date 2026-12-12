@@ -82,8 +82,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * bitwise complement {@code -e-1}. For 8 bit, {@code x <=u 5} says the same as {@code 250 <=u bvnot(x)}.
  * {@link #constructAlternativeRepresentation()} computes this second spelling, and {@link PolyPoNe} uses it to compare
  * facts that are written differently. Plain negation {@code v -> -v} cannot be used for this: it reverses the order of
- * the values except at 0 (unsigned) and at the most negative value (signed), which is also why {@link #mul} is not
- * supported. The complement {@code v -> -v-1} reverses the order of all values without an exception.
+ * the values except at 0 (unsigned) and at the most negative value (signed). Hence multiplying both sides with -1 is
+ * unsound, e.g., for signed 8 bit {@code 0 <s -128} is false but {@code -(-128) <s -0}, i.e., {@code -128 <s 0}, is
+ * true. The complement {@code v -> -v-1} reverses the order of all values without an exception.
  * <p>
  * <b>Solving for a subject.</b> A relation can be solved for a variable only if one side is that variable or its
  * complement, see {@link #solveForSubject(Script, Term)}. Terms are never moved from one side to the other.
@@ -254,28 +255,12 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 		return getLhs().isAffine() && getRhs().isAffine();
 	}
 
-	@Override
-	default boolean isVariable(final Term var) {
-		return getLhs().isVariable(var) || getRhs().isVariable(var);
-	}
-
 	/**
 	 * Returns the negation of this relation in the canonical form of the implementation. The shape (which sides are
 	 * constants) does not change, so the result has the same implementation class.
 	 */
 	@Override
 	IBitvectorInequalityRelation negate();
-
-	/**
-	 * Not supported: multiplying both sides is not equivalent under bitvector wraparound. Example, signed 8 bit:
-	 * {@code 0 <s -128} is false, but {@code -(-128) <s -0}, i.e. {@code -128 <s 0}, is true. See
-	 * {@link #constructAlternativeRepresentation()} for the sound transformation.
-	 */
-	@Override
-	default IPolynomialRelation mul(final Script script, final Rational r) {
-		throw new UnsupportedOperationException(
-				"mul is unsound for bitvector inequalities, use constructAlternativeRepresentation");
-	}
 
 	/**
 	 * Returns the alternative representation of this relation: {@code lhs op rhs} becomes {@code (-rhs-1) op (-lhs-1)},
@@ -288,22 +273,5 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	 */
 	@Override
 	IBitvectorInequalityRelation constructAlternativeRepresentation();
-
-	/**
-	 * This type is specifically for inequalities (bvult/bvule/bvslt/bvsle after canonicalization) - equality already
-	 * stays on {@link PolynomialRelation}, since equality IS safe to reduce to "one term vs zero" even for bitvectors.
-	 * So there is never a simple equality to report here.
-	 */
-	@Override
-	default SolvedBinaryRelation isSimpleEquality(final Script script) {
-		return null;
-	}
-
-	@Override
-	default IBitvectorInequalityRelation tryToConvertToEquivalentNonStrictRelation() {
-		// The Int version (PolynomialRelation) adds an offset that RelationSymbol refuses to compute for bitvectors,
-		// and a strict bound at the sort minimum or maximum has no non-strict form.
-		throw new UnsupportedOperationException("not supported for bitvector inequalities");
-	}
 
 }
