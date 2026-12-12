@@ -46,9 +46,10 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Binary
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.ExplicitLhsPolynomialRelation;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation.IntricateOperation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.MultiCaseSolvedBinaryRelation.IntricateOperation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.SolveForSubjectUtils;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
@@ -193,7 +194,7 @@ public class XnfTir extends XjunctPartialQuantifierElimination {
 				} else {
 					throw new AssertionError("unknown quantifier");
 				}
-				final IPolynomialRelation polyRel = IPolynomialRelation.of(script, term, transform);
+				final PolynomialRelation polyRel = PolynomialRelation.of(script, term, transform);
 				if (polyRel == null) {
 					// no chance to eliminate the variable
 					return null;
@@ -318,7 +319,7 @@ public class XnfTir extends XjunctPartialQuantifierElimination {
 
 		final Rational coeff;
 		{
-			final IPolynomialRelation origPolyRel = IPolynomialRelation.of(script, originalTerm);
+			final PolynomialRelation origPolyRel = PolynomialRelation.of(script, originalTerm);
 			final ExplicitLhsPolynomialRelation elpr =
 					ExplicitLhsPolynomialRelation.moveMonomialToLhs(script, eliminatee, origPolyRel);
 			coeff = elpr.getLhsCoefficient();
@@ -350,7 +351,7 @@ public class XnfTir extends XjunctPartialQuantifierElimination {
 		final BinaryNumericRelation bnr = BinaryNumericRelation.convert(originalTerm);
 
 		final BinaryNumericRelation lowerBoundBnr = bnr.changeRelationSymbol(lowerRelationSymbol);
-		final IPolynomialRelation relLower = IPolynomialRelation.of(script, lowerBoundBnr.toTerm(script), transform);
+		final PolynomialRelation relLower = PolynomialRelation.of(script, lowerBoundBnr.toTerm(script), transform);
 		final ExplicitLhsPolynomialRelation elprLower =
 				ExplicitLhsPolynomialRelation.moveMonomialToLhs(script, eliminatee, relLower);
 		assert (coeff.equals(elprLower.getLhsCoefficient()));
@@ -359,7 +360,7 @@ public class XnfTir extends XjunctPartialQuantifierElimination {
 				elprLower.divideByIntegerCoefficientForInequalities(script, Collections.emptySet());
 
 		final BinaryNumericRelation upperBoundBnr = bnr.changeRelationSymbol(upperRelationSymbol);
-		final IPolynomialRelation relUpper = IPolynomialRelation.of(script, upperBoundBnr.toTerm(script), transform);
+		final PolynomialRelation relUpper = PolynomialRelation.of(script, upperBoundBnr.toTerm(script), transform);
 		final ExplicitLhsPolynomialRelation elprUpper =
 				ExplicitLhsPolynomialRelation.moveMonomialToLhs(script, eliminatee, relUpper);
 		assert (coeff.equals(elprUpper.getLhsCoefficient()));

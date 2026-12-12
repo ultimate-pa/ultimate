@@ -37,7 +37,6 @@ import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict.Kind;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.EntailmentStatus;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.PolyRelComparisonResult;
@@ -79,8 +78,8 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRela
  * <p>
  * <b>Bitvector inequalities.</b> Bitvector inequalities ({@code bvult}, {@code bvule}, {@code bvslt}, {@code bvsle} and
  * their "greater" counterparts) cannot be a {@link PolynomialRelation}, see {@link IBitvectorInequalityRelation}.
- * {@link #add} therefore first asks the shared factory {@code IPolynomialRelation.of} and, if that returns
- * {@code null}, the factory {@link IBitvectorInequalityRelation#of}.
+ * The shared factory {@code IPolynomialRelation.of} that {@link #add} uses builds an
+ * {@link IBitvectorInequalityRelation} for them.
  * <p>
  * Two bounds with a constant on the same expression are compared as integer bounds in their signedness ({@code x <u 9}
  * behaves like {@code x <=u 8}). Bounds with different signedness are not compared. The same holds for bounds whose
@@ -207,13 +206,7 @@ public class PolyPoNe {
 			// the relation strict before we negate it.
 			final TransformInequality transform =
 					negate ? TransformInequality.NONSTRICT2STRICT : TransformInequality.STRICT2NONSTRICT;
-			IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, param, transform);
-			if (polyRel == null) {
-				// The shared factory never builds a BitvectorInequalityRelation (subtracting both sides is unsound for
-				// bitvector inequalities), so PolyPoNe builds it itself. Moving this into the shared factory would
-				// change the behavior for every other caller of IPolynomialRelation.of.
-				polyRel = IBitvectorInequalityRelation.of(mScript, param);
-			}
+			final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, param, transform);
 			if (polyRel != null) {
 				final IPolynomialRelation addedRel = negate ? polyRel.negate() : polyRel;
 				final boolean isInconsistent = addPolyRel(addedRel);

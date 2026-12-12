@@ -91,8 +91,7 @@ public class PolynomialRelation implements IPolynomialRelation {
 	 * Resulting relation is then <code><term> <symbol> 0</code>.
 	 *
 	 */
-	private PolynomialRelation(final AbstractGeneralizedAffineTerm<?> agat,
-			final RelationSymbol relationSymbol) {
+	private PolynomialRelation(final AbstractGeneralizedAffineTerm<?> agat, final RelationSymbol relationSymbol) {
 		if (relationSymbol.isConvexInequality() && SmtSortUtils.isBitvecSort(agat.getSort())) {
 			throw new AssertionError("Unsupported inequality/sort combination");
 		}
@@ -224,8 +223,8 @@ public class PolynomialRelation implements IPolynomialRelation {
 		return PolynomialRelation.of(transformInequality, relationSymbol, polyLhs, polyRhs);
 	}
 
-	public static PolynomialRelation of(final Script script, final RelationSymbol relationSymbol,
-			final Term lhs, final Term rhs) {
+	public static PolynomialRelation of(final Script script, final RelationSymbol relationSymbol, final Term lhs,
+			final Term rhs) {
 		final IPolynomialTerm lhsPoly = PolynomialTermTransformer.convert(script, lhs);
 		final IPolynomialTerm rhsPoly = PolynomialTermTransformer.convert(script, rhs);
 		if (lhsPoly == null || rhsPoly == null) {
@@ -276,7 +275,7 @@ public class PolynomialRelation implements IPolynomialRelation {
 		}
 		return new PolynomialRelation(polyTerm, relationSymbolAfterTransformation);
 	}
-	
+
 	/**
 	 * @param value
 	 *            Boolean value to which the result is logically equivalent.
@@ -398,7 +397,6 @@ public class PolynomialRelation implements IPolynomialRelation {
 		return mRelationSymbol;
 	}
 
-	@Override
 	public AbstractGeneralizedAffineTerm<?> getPolynomialTerm() {
 		return mPolynomialTerm;
 	}

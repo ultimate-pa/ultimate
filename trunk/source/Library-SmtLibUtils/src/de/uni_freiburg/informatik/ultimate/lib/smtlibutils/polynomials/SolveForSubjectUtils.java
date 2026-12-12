@@ -70,7 +70,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 public class SolveForSubjectUtils {
 
 	static MultiCaseSolvedBinaryRelation solveForSubject(final ManagedScript mgdScript, final Term subject,
-			final MultiCaseSolvedBinaryRelation.Xnf xnf, final IPolynomialRelation polyRel,
+			final MultiCaseSolvedBinaryRelation.Xnf xnf, final PolynomialRelation polyRel,
 			final Set<TermVariable> bannedForDivCapture, final boolean allowDivModBasedSolutions) {
 		MultiCaseSolvedBinaryRelation res;
 		if (allowDivModBasedSolutions && SmtSortUtils.isNumericSort(subject.getSort())) {
@@ -93,7 +93,7 @@ public class SolveForSubjectUtils {
 	}
 
 	private static MultiCaseSolvedBinaryRelation solveForSubjectWithoutTreatableDivMod(final Script script,
-			final Term subject, final IPolynomialRelation polyRel, final MultiCaseSolvedBinaryRelation.Xnf xnf,
+			final Term subject, final PolynomialRelation polyRel, final MultiCaseSolvedBinaryRelation.Xnf xnf,
 			final Set<TermVariable> bannedForDivCapture) throws AssertionError {
 
 		final ExplicitLhsPolynomialRelation elpr =

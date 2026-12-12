@@ -171,6 +171,55 @@ public class UltimateNormalFormTest {
 		runUnfTest(funDecls, formulaAsString, expected, mMgdScript);
 	}
 
+	// --- normal form of bitvector inequalities (IBitvectorInequalityRelation) ---
+
+	@Test
+	public void bvugeIsMirrored() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") };
+		runUnfTest(funDecls, "(bvuge x y)", "(bvule y x)", mMgdScript);
+	}
+
+	@Test
+	public void bvsgtIsMirrored() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y") };
+		runUnfTest(funDecls, "(bvsgt x y)", "(bvslt y x)", mMgdScript);
+	}
+
+	@Test
+	public void bvLowerBoundIsWrittenWithConstantFirst() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
+		runUnfTest(funDecls, "(bvsge x (_ bv5 8))", "(bvsle (_ bv5 8) x)", mMgdScript);
+	}
+
+	@Test
+	public void bvBoundAtSortMinimumCollapsesToEquality() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
+		runUnfTest(funDecls, "(bvule x (_ bv0 8))", "(= (_ bv0 8) x)", mMgdScript);
+	}
+
+	@Test
+	public void bvBoundAtSortMaximumCollapsesToTrue() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
+		runUnfTest(funDecls, "(bvule x (_ bv255 8))", "true", mMgdScript);
+	}
+
+	/**
+	 * The offset is not moved to the other side, (bvule 3 (bvadd x 1)) and (bvule 2 x) differ for x = 255.
+	 */
+	@Test
+	public void bvInequalityOffsetIsNotMoved() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
+		runUnfTest(funDecls, "(bvule (_ bv3 8) (bvadd x (_ bv1 8)))", "(bvule (_ bv3 8) (bvadd (_ bv1 8) x))",
+				mMgdScript);
+	}
+
+	@Test
+	public void bvInequalityInConjunctionIsNormalized() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y"),
+				new FunDecl(SmtSortUtils::getBoolSort, "B") };
+		runUnfTest(funDecls, "(and B (bvuge x y))", "(and (bvule y x) B)", mMgdScript);
+	}
+
 	// --- N-ary bvand/bvor/bvxor simplification (BitvectorUtils) ---
 
 	// Testing new class allowing multiple elements

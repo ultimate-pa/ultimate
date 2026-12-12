@@ -25,11 +25,13 @@
  */
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
+import java.util.Map;
 import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.BinaryNumericRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
@@ -69,9 +71,8 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * <ul>
  * <li>{@link BitvectorInequalityWithConstant}: exactly one side is a constant ({@code x <=u 5}, {@code x + y <=u 5},
  * {@code (bvnot x) <=u 100}). {@link PolyPoNe} treats the other side as one unknown value and compares such relations
- * only by their constants. If the other side is a bare variable, the relation can also be solved for its variable. If
- * the constant is the minimum or maximum of the sort, the factory returns a {@link PolynomialRelation} instead (true,
- * false, an equality or a disequality).
+ * only by their constants. If the constant is the minimum or maximum of the sort, the factory returns a
+ * {@link PolynomialRelation} instead (true, false, an equality or a disequality).
  * <li>{@link BitvectorInequalityWithoutConstant}: no side is a constant ({@code x <=u y}). There is no useful way to
  * compare these, {@link PolyPoNe} keeps them as they are.
  * </ul>
@@ -84,10 +85,13 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * the values except at 0 (unsigned) and at the most negative value (signed), which is also why {@link #mul} is not
  * supported. The complement {@code v -> -v-1} reverses the order of all values without an exception.
  * <p>
- * <b>Usage.</b> The shared factory methods of {@link IPolynomialRelation} deliberately never build these classes and
- * return {@code null} for bitvector inequalities; {@link PolyPoNe} calls {@link #of(Script, Term)} itself (see its
- * class documentation for how these relations are simplified). {@code equals} and {@code hashCode} are deliberately not
- * overridden: {@link PolyPoNe} relies on object identity.
+ * <b>Solving for a subject.</b> A relation can be solved for a variable only if one side is that variable or its
+ * complement, see {@link #solveForSubject(Script, Term)}. Terms are never moved from one side to the other.
+ * <p>
+ * <b>Usage.</b> The shared factory methods of {@link IPolynomialRelation} build these classes for bitvector
+ * inequalities, hence every caller of these factories may receive them. See the class documentation of {@link PolyPoNe}
+ * for how these relations are simplified. {@code equals} and {@code hashCode} are deliberately not overridden:
+ * {@link PolyPoNe} relies on object identity.
  *
  * @author Roman Vintonyak
  */
@@ -98,8 +102,8 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	 * {@code null} if {@code term} is not a binary relation, isn't a bitvector inequality (e.g. an equality, or an
 	 * Int/Real relation - this factory is not for those; equalities stay on {@link PolynomialRelation}, which is
 	 * already sound for bitvector equality), or one of its sides could not be converted to a polynomial term. Null-safe
-	 * on purpose - callers like {@link PolyPoNe} need to safely "try this, and if it doesn't apply, move on to
-	 * something else" for an arbitrary atom, rather than assert a precondition only some callers could guarantee.
+	 * on purpose - callers need to safely "try this, and if it doesn't apply, move on to something else" for an
+	 * arbitrary atom, rather than assert a precondition only some callers could guarantee.
 	 *
 	 * @return a {@link BitvectorInequalityWithConstant} if exactly one side is a constant, otherwise a
 	 *         {@link BitvectorInequalityWithoutConstant}. If one side is a constant and it is the minimum or maximum of
@@ -179,13 +183,62 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 		return getLhs().getSort();
 	}
 
+	/**
+	 * Solves this relation for {@code subject} without moving terms from one side to the other, which would be unsound
+	 * under wraparound. Succeeds in two cases.
+	 * <ul>
+	 * <li>{@code subject} is one side of the relation (coefficient 1, no offset) and does not occur on the other side,
+	 * e.g., {@code x <=u y + 1} or {@code y <=u x}.
+	 * <li>One side is the bitwise complement {@code (bvnot subject)} and {@code subject} does not occur on the other
+	 * side. The complement reverses the order (signed and unsigned), hence in the alternative representation (see
+	 * {@link #constructAlternativeRepresentation()}) {@code subject} is one side. E.g., for 8 bit
+	 * {@code (bvnot x) <u 5} is solved as {@code x >u 250}.
+	 * </ul>
+	 *
+	 * @return a {@link SolvedBinaryRelation} whose left-hand side is {@code subject}, or {@code null} if none of the
+	 *         two cases applies, e.g., for {@code x + 1 <=u y}, {@code -x <=u y}, or {@code x <=u x + y}.
+	 */
 	@Override
-	default AbstractGeneralizedAffineTerm<?> getPolynomialTerm() {
-		// There is no single polynomial term for a two-sided relation - see getLhs()/getRhs() instead. Callers of
-		// IPolynomialRelation.of never receive this type, because the shared factories return null for bitvector
-		// inequalities. PolyPoNe checks for this type before it calls this method.
-		throw new UnsupportedOperationException(
-				"BitvectorInequalityRelation has no single polynomial term - see getLhs()/getRhs() instead");
+	default SolvedBinaryRelation solveForSubject(final Script script, final Term subject) {
+		final SolvedBinaryRelation solved = solveIfSubjectIsOneSide(this, script, subject);
+		if (solved != null) {
+			return solved;
+		}
+		return solveIfSubjectIsOneSide(constructAlternativeRepresentation(), script, subject);
+	}
+
+	private static SolvedBinaryRelation solveIfSubjectIsOneSide(final IBitvectorInequalityRelation relation,
+			final Script script, final Term subject) {
+		if (isSubject(relation.getLhs(), script, subject)) {
+			return solvedIfSubjectDoesNotOccur(script, subject, relation.getRelationSymbol(), relation.getRhs());
+		}
+		if (isSubject(relation.getRhs(), script, subject)) {
+			return solvedIfSubjectDoesNotOccur(script, subject, relation.getRelationSymbol().swapParameters(),
+					relation.getLhs());
+		}
+		return null;
+	}
+
+	/**
+	 * @return true iff {@code side} is exactly {@code subject}, i.e., has no offset and a single monomial with
+	 *         coefficient 1 whose term is {@code subject}.
+	 */
+	private static boolean isSubject(final AbstractGeneralizedAffineTerm<?> side, final Script script,
+			final Term subject) {
+		if (!side.getConstant().equals(Rational.ZERO)) {
+			return false;
+		}
+		final Map<Term, Rational> var2coeff = side.getAbstractVariableAsTerm2Coefficient(script);
+		return var2coeff.size() == 1 && Rational.ONE.equals(var2coeff.get(subject));
+	}
+
+	private static SolvedBinaryRelation solvedIfSubjectDoesNotOccur(final Script script, final Term subject,
+			final RelationSymbol relationSymbol, final AbstractGeneralizedAffineTerm<?> otherSide) {
+		final Term otherSideAsTerm = otherSide.toTerm(script);
+		if (SmtUtils.isSubterm(otherSideAsTerm, subject)) {
+			return null;
+		}
+		return new SolvedBinaryRelation(subject, otherSideAsTerm, relationSymbol);
 	}
 
 	@Override
@@ -233,6 +286,7 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	 * constant, the complement of a non-constant is a non-constant. Hence the result has the same implementation class
 	 * and is in its canonical form.
 	 */
+	@Override
 	IBitvectorInequalityRelation constructAlternativeRepresentation();
 
 	/**
