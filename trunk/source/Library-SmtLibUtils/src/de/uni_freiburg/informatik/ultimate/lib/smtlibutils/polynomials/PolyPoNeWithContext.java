@@ -45,7 +45,9 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  * with a relation of the context ({@link Kind#FUSIBLE}, e.g. {@code x >= 42} with context {@code x <= 42} becomes
  * {@code x = 42}) or a fission ({@link Kind#FISSIONABLE}, e.g. {@code x > 42} with context {@code x >= 42} becomes
  * {@code x != 42}). The result of a fusion is checked against the context again, because it may allow further fusions,
- * but without fission, which could undo the fusion.
+ * but without fission, which could undo the fusion. A rewrite is only used if it increases the rank (equality >
+ * disequality > inequality), otherwise a second simplification in the same context could undo it, see
+ * {@link #rewriteIfRankIncreases}.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
@@ -110,11 +112,39 @@ public class PolyPoNeWithContext extends PolyPoNe {
 			verdict = mContext.checkPolyRel(current, CheckMode.READ_ONLY);
 		}
 		return switch (verdict.kind()) {
-		case MAYBE_USEFUL -> super.addPolyRel(current);
-		case FISSIONABLE -> super.addPolyRel(verdict.replacement());
+		case MAYBE_USEFUL -> super.addPolyRel(rewriteIfRankIncreases(polyRel, current));
+		case FISSIONABLE -> super.addPolyRel(rewriteIfRankIncreases(polyRel, verdict.replacement()));
 		case REDUNDANT -> false;
 		case INCONSISTENT -> true;
 		case FUSIBLE -> throw new AssertionError("the loop above ends only if the relation is not fusible");
+		};
+	}
+
+	/**
+	 * Fusion and fission with the same relation of the context are inverse to each other: if N implies E, the fission
+	 * yields Q = E -> N, and the fusion of Q and E yields N again. If both were applied, a second simplification in the
+	 * same context could undo the first one (e.g., with context {@code z <= 4}, {@code z != 4} would become
+	 * {@code z <= 3} and {@code z <= 3} would become {@code z != 4} again), and a simplification that is repeated
+	 * until nothing changes (e.g., the PolyPac simplification) would not terminate. Hence a rewrite with the context is
+	 * only used if it increases the rank (see {@link #rank}). The rank is compared for the original relation and the
+	 * final result, the intermediate results of repeated fusions may have a lower rank. Because a rewrite never
+	 * decreases the rank, it is never undone, and a relation is rewritten at most twice.
+	 */
+	private static IPolynomialRelation rewriteIfRankIncreases(final IPolynomialRelation original,
+			final IPolynomialRelation rewritten) {
+		return rank(rewritten) > rank(original) ? rewritten : original;
+	}
+
+	/**
+	 * Equality > disequality > inequality. Equalities and disequalities are preferred because DER and TIR can eliminate
+	 * them. For a disjunction the store contains the negated disjuncts, hence in a disjunction a disequality is
+	 * preferred over an equality.
+	 */
+	private static int rank(final IPolynomialRelation polyRel) {
+		return switch (polyRel.getRelationSymbol()) {
+		case EQ -> 2;
+		case DISTINCT -> 1;
+		default -> 0;
 		};
 	}
 

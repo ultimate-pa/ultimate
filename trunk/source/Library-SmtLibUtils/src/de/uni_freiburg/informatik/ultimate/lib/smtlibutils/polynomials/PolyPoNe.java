@@ -246,12 +246,21 @@ public class PolyPoNe {
 	 * Compares a new relation with the stored relations. Depending on the {@link CheckMode}, the store is modified.
 	 */
 	protected final ParamVerdict checkPolyRel(final IPolynomialRelation newPolyRel, final CheckMode mode) {
+		// Fusion is always preferred over fission, also if they are found for different representations, e.g. for
+		// z <= 3 and the stored relations z <= 4 (fission to z != 4) and 3 - z <= 0 (fusion to z = 3, found via the
+		// alternative representation). Hence a fission is only used if no representation gives another verdict.
 		final ParamVerdict res1 = compareToExistingRepresentations(newPolyRel, mode);
-		if (res1 != null) {
+		if (res1 != null && res1.kind() != Kind.FISSIONABLE) {
 			return res1;
 		}
 		final IPolynomialRelation alternativeRepresentation = newPolyRel.constructAlternativeRepresentation();
 		final ParamVerdict res2 = compareToExistingRepresentations(alternativeRepresentation, mode);
+		if (res2 != null && res2.kind() != Kind.FISSIONABLE) {
+			return res2;
+		}
+		if (res1 != null) {
+			return res1;
+		}
 		if (res2 != null) {
 			return res2;
 		}
