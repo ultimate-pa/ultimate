@@ -293,4 +293,57 @@ public class SmtUtilsTest {
 		final Term expected = TermParseUtils.parseTerm(mScript, "(or (and C3 D3) (and A3 B3))");
 		Assert.assertEquals(expected, result);
 	}
+
+	// --- SmtUtils.not pushes the negation into inequalities ---
+
+	@Test
+	public void notOfBitvectorInequality() {
+		final Sort bv8 = SmtSortUtils.getBitvectorSort(mScript, 8);
+		declareVar("x", bv8);
+		declareVar("y", bv8);
+		assertNot("(bvult x y)", "(bvule y x)");
+		assertNot("(bvsge x y)", "(bvslt x y)");
+		assertNot("(bvugt x y)", "(bvule x y)");
+	}
+
+	@Test
+	public void notOfBitvectorInequalityWithConstant() {
+		final Sort bv8 = SmtSortUtils.getBitvectorSort(mScript, 8);
+		declareVar("x", bv8);
+		assertNot("(bvule x (_ bv5 8))", "(bvult (_ bv5 8) x)");
+		assertNot("(bvslt (_ bv5 8) x)", "(bvsle x (_ bv5 8))");
+	}
+
+	/**
+	 * At the minimum or maximum of the sort, a bitvector inequality collapses to an equality, a disequality, true or
+	 * false.
+	 */
+	@Test
+	public void notOfBitvectorInequalityAtSortBoundary() {
+		final Sort bv8 = SmtSortUtils.getBitvectorSort(mScript, 8);
+		declareVar("x", bv8);
+		assertNot("(bvule x (_ bv0 8))", "(not (= (_ bv0 8) x))");
+		// x - 255 = 0 in the normal form of PolynomialRelation, for 8 bit -255 is 1
+		assertNot("(bvult x (_ bv255 8))", "(= (_ bv0 8) (bvadd (_ bv1 8) x))");
+		assertNot("(bvule x (_ bv255 8))", "false");
+	}
+
+	@Test
+	public void notOfIntInequality() {
+		final Sort intSort = SmtSortUtils.getIntSort(mScript);
+		declareVar("i", intSort);
+		assertNot("(< i 1)", "(<= 1 i)");
+	}
+
+	/**
+	 * Checks that {@link SmtUtils#not} returns {@code expected} for {@code input} and that the result is equivalent to
+	 * the negation of {@code input}.
+	 */
+	private void assertNot(final String input, final String expected) {
+		final Term inputTerm = TermParseUtils.parseTerm(mScript, input);
+		final Term result = SmtUtils.not(mScript, inputTerm);
+		Assert.assertEquals(input, TermParseUtils.parseTerm(mScript, expected), result);
+		Assert.assertEquals(input, LBool.UNSAT,
+				SmtUtils.checkEquivalence(mScript.term("not", inputTerm), result, mScript));
+	}
 }
