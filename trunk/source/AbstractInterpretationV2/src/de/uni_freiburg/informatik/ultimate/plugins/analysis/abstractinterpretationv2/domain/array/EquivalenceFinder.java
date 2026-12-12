@@ -11,6 +11,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Solved
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.AffineTerm;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -48,8 +49,8 @@ public class EquivalenceFinder {
 		final Set<IPolynomialRelation> result = new HashSet<>();
 		final Set<AffineTerm> leqTerms = new HashSet<>();
 		for (final Term conjunct : SmtUtils.getConjuncts(term)) {
-			final IPolynomialRelation polyRel =
-					IPolynomialRelation.of(mScript, conjunct, TransformInequality.STRICT2NONSTRICT);
+			final PolynomialRelation polyRel =
+					PolynomialRelation.of(mScript, conjunct, TransformInequality.STRICT2NONSTRICT);
 			if (polyRel == null) {
 				continue;
 			}

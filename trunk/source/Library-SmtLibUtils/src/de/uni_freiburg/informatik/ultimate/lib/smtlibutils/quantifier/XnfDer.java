@@ -49,6 +49,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.Binary
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -253,7 +254,7 @@ public class XnfDer extends XjunctPartialQuantifierElimination {
 				if (sber != null) {
 					sbr = sber;
 				} else {
-					final IPolynomialRelation polyRel = IPolynomialRelation.of(script, entry.getKey());
+					final PolynomialRelation polyRel = PolynomialRelation.of(script, entry.getKey());
 					if (polyRel == null) {
 						sbr = null;
 					} else {
@@ -330,7 +331,7 @@ public class XnfDer extends XjunctPartialQuantifierElimination {
 	private Term substituteAndNormalize(final Map<Term, Term> substitutionMapping, final Term term) {
 		Term result = Substitution.apply(mMgdScript, substitutionMapping, term);
 		if (term != result) {
-			final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, result);
+			final PolynomialRelation polyRel = PolynomialRelation.of(mScript, result);
 			if (polyRel != null) {
 				result = polyRel.toTerm(mScript);
 			}
