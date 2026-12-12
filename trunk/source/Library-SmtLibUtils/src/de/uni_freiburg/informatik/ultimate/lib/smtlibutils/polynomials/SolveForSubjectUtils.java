@@ -214,7 +214,7 @@ public class SolveForSubjectUtils {
 			final HashSet<TermVariable> bannedForDivCaptureWithAuxiliary = new HashSet<>(bannedForDivCapture);
 			bannedForDivCaptureWithAuxiliary.add(auxDiv);
 			bannedForDivCaptureWithAuxiliary.add(auxMod);
-			solvedComparison = IPolynomialRelation.of(mgdScript.getScript(), subtermSumComparison)
+			solvedComparison = PolynomialRelation.of(mgdScript.getScript(), subtermSumComparison)
 					.solveForSubject(mgdScript, subject, xnf, bannedForDivCaptureWithAuxiliary, true);
 			if (solvedComparison == null) {
 				return null;
