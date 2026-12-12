@@ -135,7 +135,7 @@ public class SimplificationTest {
 	public void ddaExample6() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x"), };
 		final String formulaAsString = "(and (distinct x 1) (or (<= x 0) (> x 2) (= x 1)))";
-		final String expectedResultAsString = "(and (not (= x 1)) (not (= 2 x)))";
+		final String expectedResultAsString = "(and (not (= x 1)) (or (< 2 x) (< x 1)))";
 		runSimplificationTest(funDecls, formulaAsString, expectedResultAsString, SimplificationTechnique.POLY_PAC,
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
@@ -870,6 +870,34 @@ public class SimplificationTest {
 				{ new FunDecl(SmtSortUtils::getIntSort, "x"), new FunDecl(SmtSortUtils::getBoolSort, "B") };
 		final String formulaAsString = "(or (< x 42) (and B (<= x 42)))";
 		final String simplified = "(or (and B (= 42 x)) (< x 42))";
+		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
+				mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * In the context {@code z <= 4}, {@code z != 4} and {@code z <= 3} are equivalent. Fusion with the context turned
+	 * the first into the second, fission turned the second into the first. The simplification of the disjunction is
+	 * repeated until nothing changes, and each repetition changed both disjuncts, hence it did not terminate.
+	 */
+	@Test
+	public void contextRewriteIsNotUndoneByRepetitionDisequality() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z"),
+				new FunDecl(SmtSortUtils::getBoolSort, "B", "C") };
+		final String formulaAsString = "(and (<= z 4) (or (and B (not (= z 4))) (and C (not (= z 4)))))";
+		final String simplified = "(and (<= z 4) (or B C) (not (= z 4)))";
+		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
+				mLogger, mMgdScript, mCsvWriter);
+	}
+
+	/**
+	 * Like {@link #contextRewriteIsNotUndoneByRepetitionDisequality()}, but starting with {@code z <= 3}.
+	 */
+	@Test
+	public void contextRewriteIsNotUndoneByRepetitionInequality() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z"),
+				new FunDecl(SmtSortUtils::getBoolSort, "B", "C") };
+		final String formulaAsString = "(and (<= z 4) (or (and B (<= z 3)) (and C (<= z 3))))";
+		final String simplified = "(and (<= z 4) (or B C) (not (= z 4)))";
 		runSimplificationTest(funDecls, formulaAsString, simplified, SimplificationTechnique.POLY_PAC, mServices,
 				mLogger, mMgdScript, mCsvWriter);
 	}

@@ -1034,4 +1034,75 @@ public class PolyPoNeTwoSidedTest {
 		final Term result = PolyPoNeUtils.or(mScript, context, List.of(parse("(> x 5)"), parse("(= x 5)")));
 		MatcherAssert.assertThat(result, IsEqual.equalTo(parse("(not (= x 4))")));
 	}
+
+	// --- a rewrite with the context is only applied if it increases the rank ---
+
+	@Test
+	public void rewriteWithContextOnlyIfRankIncreasesForConjunction() {
+		// with context z <= 4: z != 4 and z <= 3 are equivalent, and so are z = 4 and z > 3
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z") };
+		declare(funDecls);
+		final Term context = parse("(and (<= 0 z) (<= z 4))");
+		assertAndInContext(context, "(not (= z 4))", "(not (= z 4))");
+		assertAndInContext(context, "(<= z 3)", "(not (= z 4))");
+		assertAndInContext(context, "(= z 4)", "(= z 4)");
+		assertAndInContext(context, "(< 3 z)", "(= z 4)");
+	}
+
+	@Test
+	public void rewriteWithContextOnlyIfRankIncreasesForDisjunction() {
+		// the negated parameters are the ones of the conjunction test
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z") };
+		declare(funDecls);
+		final Term context = parse("(and (<= 0 z) (<= z 4))");
+		assertOrInContext(context, "(= z 4)", "(= z 4)");
+		assertOrInContext(context, "(< 3 z)", "(= z 4)");
+		assertOrInContext(context, "(not (= z 4))", "(not (= z 4))");
+		assertOrInContext(context, "(<= z 3)", "(not (= z 4))");
+	}
+
+	@Test
+	public void rewriteWithContextOfSameRankIsNotApplied() {
+		// with context z != 4: z <= 4 and z <= 3 are equivalent, fusion and fission would turn one into the other
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z") };
+		declare(funDecls);
+		final Term context = parse("(not (= z 4))");
+		assertAndInContext(context, "(<= z 4)", "(<= z 4)");
+		assertAndInContext(context, "(<= z 3)", "(<= z 3)");
+	}
+
+	/**
+	 * Fusion and fission with the same relation of the context are inverse to each other. Check that a second
+	 * simplification in the same context does not undo the first one.
+	 */
+	@Test
+	public void contextSimplificationIsIdempotent() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "z") };
+		declare(funDecls);
+		final String[] contexts = { "(and (<= 0 z) (<= z 4))", "(not (= z 4))", "(<= 4 z)", "(and (<= 3 z) (<= z 4))" };
+		final String[] atoms = { "(not (= z 4))", "(= z 4)", "(<= z 3)", "(< 3 z)", "(<= z 4)", "(<= 4 z)", "(< z 4)",
+				"(< 4 z)", "(not (= z 3))", "(= z 3)" };
+		for (final String contextAsString : contexts) {
+			final Term context = parse(contextAsString);
+			for (final String atom : atoms) {
+				final String message = atom + " in context " + contextAsString;
+				final Term onceAnd = PolyPoNeUtils.and(mScript, context, List.of(parse(atom)));
+				final Term twiceAnd = PolyPoNeUtils.and(mScript, context, List.of(onceAnd));
+				MatcherAssert.assertThat("and: " + message, twiceAnd, IsEqual.equalTo(onceAnd));
+				final Term onceOr = PolyPoNeUtils.or(mScript, context, List.of(parse(atom)));
+				final Term twiceOr = PolyPoNeUtils.or(mScript, context, List.of(onceOr));
+				MatcherAssert.assertThat("or: " + message, twiceOr, IsEqual.equalTo(onceOr));
+			}
+		}
+	}
+
+	private void assertAndInContext(final Term context, final String atom, final String expected) {
+		final Term result = PolyPoNeUtils.and(mScript, context, List.of(parse(atom)));
+		MatcherAssert.assertThat(atom, result, IsEqual.equalTo(parse(expected)));
+	}
+
+	private void assertOrInContext(final Term context, final String atom, final String expected) {
+		final Term result = PolyPoNeUtils.or(mScript, context, List.of(parse(atom)));
+		MatcherAssert.assertThat(atom, result, IsEqual.equalTo(parse(expected)));
+	}
 }
