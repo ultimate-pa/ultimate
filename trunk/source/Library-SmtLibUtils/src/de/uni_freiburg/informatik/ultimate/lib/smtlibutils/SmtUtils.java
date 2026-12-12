@@ -719,7 +719,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Return term that represents negation of boolean term.
+	 * Return term that represents negation of boolean term. The negation of a disequality or of an inequality (Int,
+	 * Real, or bitvector) is pushed into the relation, e.g., {@code (not (bvult x y))} becomes {@code (bvule y x)}.
 	 */
 	public static Term not(final Script script, final Term term) {
 		if (term instanceof ApplicationTerm) {
@@ -729,9 +730,14 @@ public final class SmtUtils {
 				if (funcName.equals("distinct") && appTerm.getParameters().length == 2) {
 					return SmtUtils.binaryEquality(script, appTerm.getParameters()[0], appTerm.getParameters()[1]);
 				}
-				if (funcName.equals("<") || funcName.equals("<=") || funcName.equals(">") || funcName.equals(">=")) {
+				final RelationSymbol relationSymbol = RelationSymbol.convert(funcName);
+				if (relationSymbol != null && relationSymbol.isConvexInequality()) {
+					// IPolynomialRelation.of returns an IBitvectorInequalityRelation for bitvector inequalities and
+					// null if a side is not a polynomial
 					final IPolynomialRelation polyRel = IPolynomialRelation.of(script, term);
-					return polyRel.negate().toTerm(script);
+					if (polyRel != null) {
+						return polyRel.negate().toTerm(script);
+					}
 				}
 			}
 			return Util.not(script, term);
