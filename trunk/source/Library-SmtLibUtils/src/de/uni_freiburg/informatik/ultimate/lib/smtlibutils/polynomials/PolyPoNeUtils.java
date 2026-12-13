@@ -60,10 +60,7 @@ public class PolyPoNeUtils {
 	public static Term and(final Script script, final Term context, final List<Term> params) {
 		final Term result = new PolyPoNeWithContext(script, new PolyPoNe(script)).and(context, params);
 		if (DEBUG_CHECK_RESULT) {
-			final boolean tolerateUnknown = true;
-			final Term inputTerm = SmtUtils.and(script, params);
-			SmtUtils.checkLogicalEquivalenceForDebugging(script, result, inputTerm, PolyPoNeUtils.class,
-					tolerateUnknown);
+			checkEquivalenceUnderContext(script, context, result, SmtUtils.and(script, params));
 		}
 		return result;
 	}
@@ -82,12 +79,20 @@ public class PolyPoNeUtils {
 	public static Term or(final Script script, final Term context, final List<Term> params) {
 		final Term result = new PolyPoNeWithContext(script, new PolyPoNe(script)).or(context, params);
 		if (DEBUG_CHECK_RESULT) {
-			final boolean tolerateUnknown = true;
-			final Term inputTerm = SmtUtils.or(script, params);
-			SmtUtils.checkLogicalEquivalenceForDebugging(script, result, inputTerm, PolyPoNeUtils.class,
-					tolerateUnknown);
+			checkEquivalenceUnderContext(script, context, result, SmtUtils.or(script, params));
 		}
 		return result;
+	}
+
+	/**
+	 * The result is only equivalent to the input under the context (relations implied by the context are dropped,
+	 * relations are fused with the context or split), hence both are conjoined with the context.
+	 */
+	private static void checkEquivalenceUnderContext(final Script script, final Term context, final Term result,
+			final Term input) {
+		final boolean tolerateUnknown = true;
+		SmtUtils.checkLogicalEquivalenceForDebugging(script, SmtUtils.and(script, context, result),
+				SmtUtils.and(script, context, input), PolyPoNeUtils.class, tolerateUnknown);
 	}
 
 }
