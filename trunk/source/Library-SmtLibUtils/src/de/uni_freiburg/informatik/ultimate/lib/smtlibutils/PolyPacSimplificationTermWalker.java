@@ -59,8 +59,8 @@ import de.uni_freiburg.informatik.ultimate.logic.simplification.SimplifyDDA;
  * this simplification is usually much faster than {@link SimplifyDDA}. In some cases it could be more effective than
  * {@link SimplifyDDA} because currently {@link SimplifyDDA} considers quantified subformulas as atoms. <br />
  * TOOO 20210421 Matthias: There is still some room for improving efficiency. Currently we transform very often the same
- * terms to {@link IPolynomialRelation}s. We could store the the context as {@link IPolynomialRelation}s instead of terms
- * or add a cache from which one can obtain the {@link IPolynomialRelation} of a term.
+ * terms to {@link IPolynomialRelation}s. We could store the context as {@link IPolynomialRelation}s instead of terms or
+ * add a cache from which one can obtain the {@link IPolynomialRelation} of a term.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
