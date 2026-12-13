@@ -53,6 +53,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * {@link IBitvectorInequalityRelation#solveForSubject(Script, Term)}.
  *
  * @author Roman Vintonyak
+ * @author Matthias Heizmann (matthias.heizmann@iste.uni-stuttgart.de)
  */
 public class BitvectorInequalityWithConstant implements IBitvectorInequalityRelation {
 

@@ -36,6 +36,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  * {@code x <=u y} and {@code y <=u x} are fused to {@code x = y}.
  *
  * @author Roman Vintonyak
+ * @author Matthias Heizmann (matthias.heizmann@iste.uni-stuttgart.de)
  */
 public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityRelation {
 
