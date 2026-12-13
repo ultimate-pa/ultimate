@@ -100,7 +100,7 @@ public class PartialOrderReductionFacade<L extends IIcfgTransition<?>> {
 
 	public enum OrderType {
 		BY_SERIAL_NUMBER, PSEUDO_LOCKSTEP, RANDOM, POSITIONAL_RANDOM, LOOP_LOCKSTEP, IDP_MAIN, IDP_ISR,
-		IDP_LOCKSTEP_ALTERNATING
+		IDP_LOCKSTEP_ALTERNATING, SAME_THREAD
 	}
 
 	private final IUltimateServiceProvider mServices;
@@ -229,6 +229,7 @@ public class PartialOrderReductionFacade<L extends IIcfgTransition<?>> {
 		case IDP_ISR -> new IDPIsrOrder<>(l -> l);
 		case IDP_LOCKSTEP_ALTERNATING -> new IDPLockStepAlternating<>(mServices, this::normalizePredicate,
 				l -> InterruptAnnotation.getAnnotation(l), new BetterLockstepOrder<>(this::normalizePredicate));
+		case SAME_THREAD -> new SameThreadOrder<>(this::normalizePredicate);
 		case PSEUDO_LOCKSTEP -> new BetterLockstepOrder<>(this::normalizePredicate);
 		case RANDOM -> new RandomDfsOrder<>(randomOrderSeed, false);
 		case POSITIONAL_RANDOM -> new RandomDfsOrder<>(randomOrderSeed, true, this::normalizePredicate);

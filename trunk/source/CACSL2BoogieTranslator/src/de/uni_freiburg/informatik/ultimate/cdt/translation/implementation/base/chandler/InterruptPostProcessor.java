@@ -58,6 +58,7 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.PrimitiveType;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Procedure;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Specification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.Unit;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VarList;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableDeclaration;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
@@ -68,6 +69,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.C
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.TranslationSettings;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.expressiontranslation.ExpressionTranslation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptAnnotation;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptBoundary;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptAnnotation.ISRLocation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptTranslationMode;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.function.InterruptFunctionHandler;
@@ -584,11 +586,7 @@ public class InterruptPostProcessor implements IPostProcessor {
 		final var ifStmt = getIfStatement(isr, enabledExpr);
 		final var block = getIsrBlock(ifStmt, isr);
 		final var alwaysTrue = ExpressionFactory.createBooleanLiteral(mIgnoreLoc, true);
-		final var whileStmt = new WhileStatement(mIgnoreLoc, alwaysTrue, new LoopInvariantSpecification[0], block);
-		if (mAnnotateInterrupts) {
-			new InterruptAnnotation(ISRLocation.ENTRY, isr).annotate(whileStmt);
-		}
-		return whileStmt;
+		return new WhileStatement(mIgnoreLoc, alwaysTrue, new LoopInvariantSpecification[0], block);
 	}
 
 	private Statement constructForkJoinIsrWhileLoop(final InterruptServiceFunction isr) {
@@ -596,11 +594,8 @@ public class InterruptPostProcessor implements IPostProcessor {
 		final var enabledExpr = constructEnabledExpression(irqNum);
 		final var ifStmt = getIfStatement(isr, enabledExpr);
 		final var block = getIsrBlock(ifStmt, isr);
-		final var whileStmt = new WhileStatement(mIgnoreLoc, enabledExpr, new LoopInvariantSpecification[0], block);
-		if (mAnnotateInterrupts) {
-			new InterruptAnnotation(ISRLocation.ENTRY, isr).annotate(whileStmt);
-		}
-		return whileStmt;
+		// This guard controls the thread's lifetime. Only the inner dispatch starts the ISR.
+		return new WhileStatement(mIgnoreLoc, enabledExpr, new LoopInvariantSpecification[0], block);
 	}
 
 	private Statement constructAllIsrWhileLoop(final List<InterruptServiceFunction> isrs, final AuxVarInfo auxVarInfo) {
@@ -636,14 +631,23 @@ public class InterruptPostProcessor implements IPostProcessor {
 	}
 
 	private Statement getIfStatement(final InterruptServiceFunction isr, final Expression enabledExpr) {
-		final var interruptAnnotation = new InterruptAnnotation(ISRLocation.ENTRY, isr);
 		final var then = StatementFactory.constructCallStatement(mIgnoreLoc, false, new VariableLHS[0],
 				isr.getProcedure().getIdentifier(), new Expression[0]);
+		if (usesIcfgInterruptBoundaries()) {
+			final var completion = new AssumeStatement(mIgnoreLoc,
+					new NamedAttribute[] { new NamedAttribute(mIgnoreLoc, "isr_completion", new Expression[0]) },
+					ExpressionFactory.createBooleanLiteral(mIgnoreLoc, true));
+			new InterruptBoundary(InterruptBoundary.Kind.COMPLETION, isr).annotate(completion);
+			final var dispatch = StatementFactory.constructIfStatement(mIgnoreLoc, enabledExpr,
+					new Statement[] { then, completion }, new Statement[0]);
+			new InterruptBoundary(InterruptBoundary.Kind.DISPATCH, isr).annotate(dispatch);
+			return dispatch;
+		}
 		if (mAnnotateInterrupts) {
 			mLogger.info("Add interrupt labels to call of function: " + isr.getProcedure().getIdentifier());
 			final var ifStmt = StatementFactory.constructIfStatement(mIgnoreLoc, enabledExpr,
 					labelIsrStatement(then, isr), new Statement[0]);
-			interruptAnnotation.annotate(ifStmt);
+			new InterruptAnnotation(ISRLocation.ENTRY, isr).annotate(ifStmt);
 			return ifStmt;
 		}
 		return StatementFactory.constructIfStatement(mIgnoreLoc, enabledExpr, new Statement[] { then },
@@ -695,8 +699,22 @@ public class InterruptPostProcessor implements IPostProcessor {
 		throw new IllegalArgumentException("No IRQ number found for thread procedure " + threadProc.getIdentifier());
 	}
 
+	private boolean usesIcfgInterruptBoundaries() {
+		return mAnnotateInterrupts && (mTranslationMode == InterruptTranslationMode.ONE_THREAD_PER_ISR
+				|| mTranslationMode == InterruptTranslationMode.ONE_THREAD_PER_ISR_FORK_JOIN);
+	}
+
+	/** Records the ISR wrapper templates on the generated Boogie unit. */
+	public void annotateInterruptWrappers(final Unit unit) {
+		if (usesIcfgInterruptBoundaries() && mThreadProcedures != null) {
+			final var wrappers = mThreadProcedures.values().stream().map(Procedure::getIdentifier)
+					.collect(Collectors.toSet());
+			new InterruptBoundary.Wrappers(wrappers).annotate(unit);
+		}
+	}
+
 	private static String constructEnabledVarName(final int irqNum) {
-		return "#isr_" + irqNum + "_enabled";
+		return InterruptBoundary.enabledVariable(irqNum);
 	}
 
 	private Expression constructEnabledExpression(final int irqNum) {

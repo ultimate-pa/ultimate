@@ -185,6 +185,8 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 				if (mIndependenceProviderFactory == null) {
 					mIndependenceProviderFactory =
 							new InterruptIndependenceProviderFactory<>(mBaseServices, mPrefs, mCopyFactory, root);
+				} else if (mIndependenceProviderFactory instanceof final InterruptIndependenceProviderFactory<?> factory) {
+					factory.setIcfg(root);
 				}
 				final var initialAbstr = createPartialOrderAbstraction(services, predicateFactory,
 						stateFactoryForRefinement, root, errorLocs);

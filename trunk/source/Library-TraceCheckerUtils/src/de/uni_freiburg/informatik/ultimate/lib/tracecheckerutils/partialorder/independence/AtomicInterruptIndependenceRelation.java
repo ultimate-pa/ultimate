@@ -66,6 +66,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private final Map<String, Set<L>> mProcNameToIsrEntries = new HashMap<>();
 
 	private final IIcfg<?> mIcfg;
+	private final Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> mRegions;
 
 	/**
 	 * Constructor for an AtomicInterruptIndependenceRelation for the program represented as ICFG and wrt. the
@@ -79,6 +80,13 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	 *            ICFG of the IDP annotated with InterruptAnnotations
 	 */
 	public AtomicInterruptIndependenceRelation(final IIndependenceRelation<S, L> underlying, final IIcfg<?> icfg) {
+		this(underlying, icfg, Map.of());
+	}
+
+	/** Uses validated ISR regions when available and supports annotation traversal for legacy graphs. */
+	public AtomicInterruptIndependenceRelation(final IIndependenceRelation<S, L> underlying, final IIcfg<?> icfg,
+			final Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> regions) {
+		mRegions = regions;
 		mUnderlying = underlying;
 		mIsrDependenceCache = new HashMap<>();
 		mIcfg = icfg;
@@ -97,14 +105,11 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	@Override
 	public Dependence isIndependent(final S state, final L a, final L b) {
-		if (fromSameThread(a, b)) {
+		// Fork and join edges change thread control locations beyond their transformulas.
+		if (fromSameThread(a, b) || !succOfSameThread(a) || !succOfSameThread(b)) {
 			return Dependence.DEPENDENT;
 		}
 		if (isNonISRTransition(a) && isNonISRTransition(b)) {
-			if (!succOfSameThread(a) || !succOfSameThread(b)) {
-				// Edges corresponding to a join are always dependent
-				return Dependence.DEPENDENT;
-			}
 			return mUnderlying.isIndependent(state, a, b);
 		}
 		return getInterruptDependence(a, b);
@@ -124,6 +129,9 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	@SuppressWarnings("unchecked")
 	private Dependence getInterruptDependence(final L a, final L b) {
+		if (mRegions.containsKey(a) || mRegions.containsKey(b)) {
+			return compareRegions(a, b);
+		}
 		final var isrAEntryPoints = getIsrEntryTransitions(a);
 		final var isrBEntryPoints = getIsrEntryTransitions(b);
 		final var letterPair = new Pair<>(isrAEntryPoints, isrBEntryPoints);
@@ -148,6 +156,22 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		}
 		mIsrDependenceCache.put(letterPair, Dependence.INDEPENDENT);
 		return Dependence.INDEPENDENT;
+	}
+
+	@SuppressWarnings("unchecked")
+	private Dependence compareRegions(final L a, final L b) {
+		final var regionA = (Set<L>) mRegions.getOrDefault(a, Set.of(a));
+		final var regionB = (Set<L>) mRegions.getOrDefault(b, Set.of(b));
+		return mIsrDependenceCache.computeIfAbsent(new Pair<>(regionA, regionB), pair -> {
+			for (final L left : regionA) {
+				for (final L right : regionB) {
+					if (mUnderlying.isIndependent(null, left, right) != Dependence.INDEPENDENT) {
+						return Dependence.DEPENDENT;
+					}
+				}
+			}
+			return Dependence.INDEPENDENT;
+		});
 	}
 
 	private Set<IIcfgTransition<?>> getAllIsrIcfgTransitions(final Set<L> entryTransitions) {

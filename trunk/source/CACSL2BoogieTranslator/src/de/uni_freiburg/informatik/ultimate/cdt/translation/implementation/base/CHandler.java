@@ -881,6 +881,9 @@ public class CHandler {
 						units.stream().map(DecoratedUnit::getSourceTranslationUnit).collect(Collectors.toSet())),
 				mDeclarations.toArray(new Declaration[mDeclarations.size()]));
 		propChecks.forEach(x -> x.annotate(boogieUnit));
+		if (mInterruptPostProcessor != null) {
+			mInterruptPostProcessor.annotateInterruptWrappers(boogieUnit);
+		}
 		return new CHandlerTranslationResult(boogieUnit, mSymbolTable.getBoogieCIdentifierMapping());
 	}
 
