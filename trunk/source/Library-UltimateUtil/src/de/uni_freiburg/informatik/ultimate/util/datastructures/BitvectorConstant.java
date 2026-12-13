@@ -383,11 +383,11 @@ public class BitvectorConstant {
 	public String toString() {
 		return "(_ bv" + mValue + " " + mIndex + ")";
 	}
-	
+
 	public static BitvectorConstant minValue(final BigInteger index, BvSignedness signedness) {
 		return minValue(index.intValueExact(), signedness);
 	}
-	
+
 	public static BitvectorConstant minValue(final int index, BvSignedness signedness) {
 		switch (signedness) {
 		case SIGNED:
@@ -398,7 +398,7 @@ public class BitvectorConstant {
 			throw new AssertionError("Unknown signedness: " + signedness);
 		}
 	}
-	
+
 	public static BitvectorConstant maxValue(final BigInteger index, BvSignedness signedness) {
 		return maxValue(index.intValueExact(), signedness);
 	}

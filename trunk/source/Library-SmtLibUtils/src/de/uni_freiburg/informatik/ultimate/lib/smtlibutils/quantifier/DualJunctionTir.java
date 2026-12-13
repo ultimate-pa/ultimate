@@ -81,9 +81,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
  * to each disjunct. If relations do not have the form t ≤ x we use our {@link IPolynomialRelation}s and
  * {@link SolvedBinaryRelation}s and try to bring them into this form. For universal quantification we apply the dual
  * transformation. For each sort we deviate slightly from the general explanation above. For bitvector inequalities we
- * never move terms from one side of the relation to the other (unsound under wraparound), hence x has to be one side
- * of the relation or its bitwise complement, see {@link IBitvectorInequalityRelation#solveForSubject(Script, Term)}.
- * Our transformation is very similar to the "Omega Test" explained the following paper.
+ * never move terms from one side of the relation to the other (unsound under wraparound), hence x has to be one side of
+ * the relation or its bitwise complement, see {@link IBitvectorInequalityRelation#solveForSubject(Script, Term)}. Our
+ * transformation is very similar to the "Omega Test" explained the following paper.
  *
  * <pre>
  * 2003TPHOLs - Norrish - Complete Integer Decision Procedures as Derived Rules in HOL

@@ -38,17 +38,17 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
 import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant.BvSignedness;
 
 /**
- * {@link IBitvectorInequalityRelation} in which exactly one side is a constant, e.g. {@code x <=u 5},
- * {@code x >u 5}, {@code x + y <=u 5} or {@code (bvnot x) <=u 100}. The other side is any polynomial. {@link PolyPoNe}
- * treats that polynomial as one unknown value and compares such relations only by their constants. The constant is
- * never the minimum or maximum of the sort, such a relation collapses to true, false, an equality or a disequality
- * and is represented by a {@link PolynomialRelation} (see {@link #checkCollapseAtSortBoundary}).
+ * {@link IBitvectorInequalityRelation} in which exactly one side is a constant, e.g. {@code x <=u 5}, {@code x >u 5},
+ * {@code x + y <=u 5} or {@code (bvnot x) <=u 100}. The other side is any polynomial. {@link PolyPoNe} treats that
+ * polynomial as one unknown value and compares such relations only by their constants. The constant is never the
+ * minimum or maximum of the sort, such a relation collapses to true, false, an equality or a disequality and is
+ * represented by a {@link PolynomialRelation} (see {@link #checkCollapseAtSortBoundary}).
  * <p>
  * <b>Canonical form.</b> The constant is always the right-hand side and is stored as a {@link BitvectorConstant}, the
- * polynomial is the left-hand side. Hence all eight symbols occur: with one of the four "less" symbols the constant
- * is an upper bound of the polynomial ({@code x <=u 5}), with one of the four "greater" symbols it is a lower bound
- * ({@code x >=u 5}), see {@link #constantIsUpperBound()}. {@link #toTerm(Script)} writes a lower bound with the mirrored
- * "less" symbol and the constant first ({@code 5 <=u x}), so the four "greater" symbols never occur in terms.
+ * polynomial is the left-hand side. Hence all eight symbols occur: with one of the four "less" symbols the constant is
+ * an upper bound of the polynomial ({@code x <=u 5}), with one of the four "greater" symbols it is a lower bound
+ * ({@code x >=u 5}), see {@link #constantIsUpperBound()}. {@link #toTerm(Script)} writes a lower bound with the
+ * mirrored "less" symbol and the constant first ({@code 5 <=u x}), so the four "greater" symbols never occur in terms.
  * <p>
  * If the polynomial is a variable or its complement, the relation can in addition be solved for this variable, see
  * {@link IBitvectorInequalityRelation#solveForSubject(Script, Term)}.
@@ -65,8 +65,8 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	 * Constructs the relation {@code polynomial relationSymbol constant}. Use
 	 * {@link IBitvectorInequalityRelation#of(Script, Term)} to construct instances.
 	 */
-	BitvectorInequalityWithConstant(final RelationSymbol relationSymbol,
-			final AbstractGeneralizedAffineTerm<?> lhs, final BitvectorConstant rhs) {
+	BitvectorInequalityWithConstant(final RelationSymbol relationSymbol, final AbstractGeneralizedAffineTerm<?> lhs,
+			final BitvectorConstant rhs) {
 		assert !lhs.isConstant() : "left-hand side must not be constant";
 		assert SmtSortUtils.getBitvectorLength(lhs.getSort()) == rhs.getIndex().intValueExact()
 				: "polynomial and constant have different bit widths";
@@ -115,8 +115,8 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	}
 
 	/**
-	 * The polynomial and the constant stay where they are, only the symbol is negated: the negation of
-	 * {@code x <=u 5} is {@code x >u 5}.
+	 * The polynomial and the constant stay where they are, only the symbol is negated: the negation of {@code x <=u 5}
+	 * is {@code x >u 5}.
 	 */
 	@Override
 	public BitvectorInequalityWithConstant negate() {
@@ -143,8 +143,7 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	 * @return true iff the non-constant side of this relation is a bare variable (coefficient 1, no offset).
 	 */
 	public boolean isBareVariableVsBareConstant() {
-		return mLhs.getConstant().equals(Rational.ZERO)
-				&& mLhs.getAbstractVariable2Coefficient().size() == 1
+		return mLhs.getConstant().equals(Rational.ZERO) && mLhs.getAbstractVariable2Coefficient().size() == 1
 				&& mLhs.getAbstractVariable2Coefficient().values().iterator().next().equals(Rational.ONE);
 	}
 
@@ -201,9 +200,10 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	 * </ul>
 	 * Also, adjacent constants collapse as follows:
 	 * <ul>
-	 * <li>strict upper bound at {@code MIN+1} and strict lower bound at {@code MAX-1} -&gt; equality (single value left),
-	 * <li>non-strict upper bound at {@code MAX-1} and non-strict lower bound at {@code MIN+1} -&gt; disequality
-	 *     (single value excluded).
+	 * <li>strict upper bound at {@code MIN+1} and strict lower bound at {@code MAX-1} -&gt; equality (single value
+	 * left),
+	 * <li>non-strict upper bound at {@code MAX-1} and non-strict lower bound at {@code MIN+1} -&gt; disequality (single
+	 * value excluded).
 	 * </ul>
 	 * The signed symbols behave the same way against the signed minimum and maximum. Hence an instance of this class
 	 * never has its constant at the minimum or maximum: the factory {@link IBitvectorInequalityRelation#of} returns a
