@@ -43,6 +43,12 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * {@link #compare(IPolynomialRelation, IPolynomialRelation)}, which determines the {@link EntailmentStatus} of two
  * relations and, if their conjunction is equivalent to a single relation, this fused relation (see
  * {@link PolyRelComparisonResult}).
+ * <p>
+ * Only relations about the same expression are compared, all other pairs are {@link EntailmentStatus#UNKNOWN}. Both
+ * relations are brought into the form {@code t + c ▷ 0} with the same term {@code t}, then only the relation symbols
+ * and the constants {@code c} are compared. In a bitvector inequality with a constant, the constant is read as an
+ * integer in the signedness of the relation. Two bitvector inequalities without a constant are only compared if they
+ * have the same sides.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
@@ -52,6 +58,9 @@ public final class PolynomialRelationUtils {
 		// utility class
 	}
 
+	/**
+	 * Relationship of {@code lhs} to {@code rhs} that was detected by a comparison.
+	 */
 	public enum EntailmentStatus {
 		/**
 		 * {@code lhs} and {@code rhs} together are unsatisfiable.
@@ -79,6 +88,7 @@ public final class PolynomialRelationUtils {
 		 */
 		UNKNOWN;
 
+		/** @return the status of the comparison of {@code rhs} and {@code lhs} */
 		EntailmentStatus reverseDirection() {
 			return switch (this) {
 			case INCONSISTENT, EQUIVALENT, FUSIBLE, UNKNOWN -> this;
@@ -89,6 +99,9 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
+	 * Result of the comparison of two relations {@code lhs} and {@code rhs}, see
+	 * {@link PolynomialRelationUtils#compare(IPolynomialRelation, IPolynomialRelation)}.
+	 *
 	 * @param entailmentStatus
 	 *            never {@code null}, {@link EntailmentStatus#UNKNOWN} if no relationship was detected
 	 * @param fusedRelation
@@ -104,37 +117,22 @@ public final class PolynomialRelationUtils {
 			}
 		}
 
+		/**
+		 * @return the result of the comparison of {@code rhs} and {@code lhs}. The fused relation is the same, because
+		 *         the conjunction is commutative.
+		 */
 		public PolyRelComparisonResult reverseDirection() {
 			return new PolyRelComparisonResult(entailmentStatus.reverseDirection(), fusedRelation);
 		}
 	}
 
 	/**
-	 * Result of a comparison of two relations {@code lhs} and {@code rhs}.
-	 *
-	 * @param entailmentStatus
-	 *            the {@link EntailmentStatus}, {@link EntailmentStatus#FUSIBLE} if the relations can be fused,
-	 *            {@link EntailmentStatus#UNKNOWN} if no relationship was detected
-	 * @param fusedRelationSymbol
-	 *            the relation symbol {@code ▷} of the fused relation, or {@code null} if the relations are not fusible.
-	 *            The conjunction of {@code lhs} and {@code rhs} is equivalent to the fused relation {@code t + c ▷ 0}
-	 *            where {@code c} is the fused constant and {@code t} is the term that is shared by both relations. The
-	 *            fused relation is expressed with respect to {@code lhs}:
-	 *            <ul>
-	 *            <li>If {@code lhs} is a {@link PolynomialRelation} {@code V + d ▷ 0} with variable part {@code V},
-	 *            then {@code t} is {@code V}.
-	 *            <li>If {@code lhs} is a {@link BitvectorInequalityWithConstant} {@code P ▷ k}, then {@code t} is
-	 *            {@code -P}, i.e., the fused relation is {@code c ▷ P}, where {@code c} is an integer in the range of
-	 *            the signedness of the relation. For an equality this is {@code P = c}.
-	 *            </ul>
-	 *            The fused relation symbol is one of {@code =}, {@code <}, {@code >}, also for bitvectors. For
-	 *            bitvectors {@code <} and {@code >} have to be read as comparisons in the signedness of the compared
-	 *            relations. The fused relation does not change if the direction is reversed, since both relations have
-	 *            the same term {@code t}.
-	 * @param fusedConstant
-	 *            the constant of the fused relation, or {@code null} if the relations are not fusible. Non-null iff
-	 *            {@code fusedRelationSymbol} is non-null iff {@code entailmentStatus} is
-	 *            {@link EntailmentStatus#FUSIBLE}.
+	 * Result of comparing {@code t + lc ▷ 0} and {@code t + rc ▷' 0} by their constants. If fusible, the conjunction is
+	 * {@code t + fusedConstant fusedRelationSymbol 0}, otherwise both fields are {@code null}. The caller translates
+	 * {@code t} back: for a {@link BitvectorInequalityWithConstant} {@code P ▷ k} it is {@code -P}, hence the fused
+	 * relation is {@code fusedConstant ▷ P} (for an equality {@code P = fusedConstant}). For bitvectors the fused
+	 * symbol is still one of {@code =}, {@code <}, {@code >} and has to be read in the signedness of the compared
+	 * relations.
 	 */
 	private record RationalRelComparisonResult(EntailmentStatus entailmentStatus, RelationSymbol fusedRelationSymbol,
 			Rational fusedConstant) {
@@ -149,10 +147,7 @@ public final class PolynomialRelationUtils {
 			}
 		}
 
-		/**
-		 * @return the result of the comparison of {@code rhs} and {@code lhs}. Only the {@link EntailmentStatus} is
-		 *         reversed, the fused relation does not change because both relations have the same term {@code t}.
-		 */
+		/** Only the status is reversed, the fused relation stays (both relations have the same {@code t}). */
 		public RationalRelComparisonResult reverseDirection() {
 			return new RationalRelComparisonResult(entailmentStatus.reverseDirection(), fusedRelationSymbol,
 					fusedConstant);
@@ -160,11 +155,12 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compares two arbitrary {@link IPolynomialRelation}s. Works for every combination of subtypes, for relations of
-	 * different sorts, and for relations about different expressions. If direct comparison of the current
-	 * representations does not yield a result, the alternative representation of {@code rhs} (see
-	 * {@link IPolynomialRelation#constructAlternativeRepresentation()}) is tried as well. Since the alternative
-	 * representation is equivalent to {@code rhs}, its result applies to {@code rhs} unchanged.
+	 * Compares two arbitrary {@link IPolynomialRelation}s. Accepts every combination of subtypes, also relations of
+	 * different sorts or about different expressions (the result is then {@link EntailmentStatus#UNKNOWN}). If the
+	 * current representations do not yield a result, the alternative representation of {@code rhs} (see
+	 * {@link IPolynomialRelation#constructAlternativeRepresentation()}) is tried as well, e.g., to compare
+	 * {@code x - 5 <= 0} with {@code -x + 5 <= 0}. Since it is equivalent to {@code rhs}, its result applies to
+	 * {@code rhs} unchanged.
 	 *
 	 * @return the relationship of {@code lhs} to {@code rhs}, {@link EntailmentStatus#UNKNOWN} if no relationship was
 	 *         detected. An unknown result does not mean that there is no relationship.
@@ -183,7 +179,10 @@ public final class PolynomialRelationUtils {
 
 	/**
 	 * Compares two relations as they are, i.e., without trying alternative representations (use {@link #compare} for
-	 * that).
+	 * that). Supported are the pairs of two {@link PolynomialRelation}s, of two
+	 * {@link BitvectorInequalityWithConstant}s, of a bitvector (dis)equality and a
+	 * {@link BitvectorInequalityWithConstant}, and of two {@link BitvectorInequalityWithoutConstant}s. All other pairs
+	 * are {@link EntailmentStatus#UNKNOWN}.
 	 *
 	 * @return the relationship of {@code lhs} to {@code rhs}, {@link EntailmentStatus#UNKNOWN} if no relationship was
 	 *         detected.
@@ -216,15 +215,11 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compares two {@link BitvectorInequalityWithConstant}s with the same non-constant side {@code P}. Both relations
-	 * are reduced to relations over the integers: {@code P ▷ k} is {@code k ▷' P}, where {@code ▷'} is {@code ▷} with
-	 * swapped parameters (see {@link RelationSymbol#swapParameters()}), i.e., {@code (-P) + k ▷' 0}, where {@code k} is
-	 * read as an integer in the signedness of the relation. Since the value of {@code P} (read with the same
-	 * signedness) is an integer in the range of that signedness, every result that holds over the integers also holds
-	 * here. Hence we can use {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}.
-	 * Because we swap instead of negating, the constant {@code k} is passed unchanged and a fused constant {@code c}
-	 * directly means {@code P = c}. Returns {@link EntailmentStatus#UNKNOWN} if the signedness differs or if the
-	 * constants of the non-constant sides differ.
+	 * Compares {@code P ▷ k} and {@code P ▷' k'} over the integers: {@code P ▷ k} is read as
+	 * {@code (-P) + k ▷swapped 0} with {@code k} as an integer in the signedness of ▷. Sound, because the value of
+	 * {@code P} is an integer in the range of that signedness. Swapping instead of negating keeps {@code k} unchanged,
+	 * hence a fused constant {@code c} means {@code P = c}. Different signedness or different constants of {@code P}
+	 * give UNKNOWN (wraparound).
 	 */
 	private static PolyRelComparisonResult compareRepresentations(final BitvectorInequalityWithConstant lhs,
 			final BitvectorInequalityWithConstant rhs) {
@@ -261,14 +256,10 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compares a bitvector equality or disequality with a {@link BitvectorInequalityWithConstant} {@code P ▷ k} about
-	 * the same expression {@code P}. The equality (resp. disequality) is first rewritten to {@code P = r} (resp.
-	 * {@code P != r}), see {@link #computeRhsConstantForLhs}. Now both relations have the form {@code P ▷ constant}. As
-	 * in {@link #compareRepresentations(BitvectorInequalityWithConstant, BitvectorInequalityWithConstant)} they are
-	 * reduced to relations over the integers by swapping the parameters ({@code (-P) + r = 0} resp.
-	 * {@code (-P) + r != 0} and {@code (-P) + k ▷' 0}), where {@code r} and {@code k} are read as integers in the
-	 * signedness of the inequality, and compared via
-	 * {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}.
+	 * Compares a bitvector (dis)equality with {@code P ▷ k}. The (dis)equality is rewritten to {@code P = r} (resp.
+	 * {@code P != r}, see {@link #computeRhsConstantForLhs}), then both are compared over the integers as in
+	 * {@link #compareRepresentations(BitvectorInequalityWithConstant, BitvectorInequalityWithConstant)}, with {@code r}
+	 * read in the signedness of the inequality.
 	 */
 	private static PolyRelComparisonResult compareRepresentations(final PolynomialRelation polyRel,
 			final BitvectorInequalityWithConstant bvInequality) {
@@ -321,9 +312,9 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compares two {@link BitvectorInequalityWithoutConstant}s with the same sides. Both are in canonical form, i.e.,
-	 * they use one of the four "less" symbols. Two non-strict relations with swapped sides ({@code a <= b} and
-	 * {@code b <= a}) are fused to the equality {@code a = b}.
+	 * Compares two {@link BitvectorInequalityWithoutConstant}s only syntactically, i.e., if they have the same or
+	 * swapped sides. Both use one of the four "less" symbols (canonical form). {@code a <= b} and {@code b <= a} are
+	 * fused to {@code a = b}.
 	 */
 	private static PolyRelComparisonResult compareRepresentations(final BitvectorInequalityWithoutConstant lhs,
 			final BitvectorInequalityWithoutConstant rhs) {
@@ -358,14 +349,11 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Rewrites the bitvector equality {@code Q = 0} (resp. disequality {@code Q != 0}) such that {@code lhsPolynomial}
-	 * {@code P} is on the left-hand side: returns the constant {@code r} such that {@code P = r} (resp. {@code P != r})
-	 * is equivalent to the given relation. {@code P} and {@code Q} must have the same variable part, i.e., the same
-	 * variables with the same coefficients, otherwise an {@link AssertionError} is thrown. Returns {@code null} if
-	 * {@code P} has no variables or if the sort is not a bitvector sort. Let {@code c} be the constant part of a
-	 * polynomial, then {@code r = c(P) - c(Q)}. This is also correct if the numbers wrap around, because adding a
-	 * constant is invertible modulo 2^n. This does not hold for inequalities, which is why {@code P} keeps its own
-	 * constant.
+	 * For {@code P} = {@code lhsPolynomial} and the (dis)equality {@code Q = 0} (resp. {@code Q != 0}), returns
+	 * {@code r} such that {@code P = r} (resp. {@code P != r}) is equivalent, namely {@code r = c(P) - c(Q)} for the
+	 * constants {@code c}. Sound under wraparound because adding a constant is invertible modulo 2^n, which does not
+	 * hold for inequalities. {@code P} and {@code Q} must have the same variable part. Returns {@code null} if
+	 * {@code P} is constant or the sort is not a bitvector sort.
 	 */
 	private static BitvectorConstant computeRhsConstantForLhs(final AbstractGeneralizedAffineTerm<?> lhsPolynomial,
 			final PolynomialRelation equalityOrDisequality) {
@@ -389,8 +377,8 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compares two {@link PolynomialRelation}s {@code V + c ▷ 0} with the same variable part {@code V}. The caller
-	 * ensures that both relations have the same sort.
+	 * Compares two {@link PolynomialRelation}s {@code V + c ▷ 0} if they have the same variable part {@code V}. The
+	 * caller ensures that both relations have the same sort.
 	 */
 	private static PolyRelComparisonResult compareRepresentations(final PolynomialRelation lhs,
 			final PolynomialRelation rhs) {
@@ -420,6 +408,7 @@ public final class PolynomialRelationUtils {
 		return new PolyRelComparisonResult(result.entailmentStatus(), fusedRelation);
 	}
 
+	/** For assertions: comparing in the other direction must give the reversed result. */
 	private static boolean compareHelperDoubleCheck(final boolean haveIntegralSort,
 			final RelationSymbol lhsRelationSymbol, final RelationSymbol rhsRelationSymbol, final Rational lhsConstant,
 			final Rational rhsConstant, final RationalRelComparisonResult result) {
@@ -429,12 +418,10 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc lrel 0 and rc rrel 0.
-	 *
-	 * @param haveIntegralSort
-	 *            whether the sort of the relations is integral (int or bitvector) or real. This is relevant for
-	 *            non-strict relations, since e.g., c >= 1 and c > 0 are equivalent for integral sorts, but not for real
-	 *            sorts.
+	 * Compares {@code t + lc ▷ 0} and {@code t + rc ▷' 0}. For integral sorts (Int, bitvector) both relations are first
+	 * made non-strict ({@code t < 6} becomes {@code t <= 5}), so that, e.g., {@code t < 6} and {@code t >= 5} are fused
+	 * to {@code t = 5}. The fusion of a disequality with an inequality is strict in the non-strict form, we return it
+	 * with the strictness of the original inequality and adjust the constant if necessary.
 	 */
 	private static RationalRelComparisonResult compareHelper(final boolean haveIntegralSort,
 			final RelationSymbol lhsRelationSymbol, final RelationSymbol rhsRelationSymbol, final Rational lhsConstant,
@@ -476,23 +463,11 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc lrel 0 and rc rrel 0.
-	 *
-	 * Consider lc and rc as rationals, so that e.g., c > 0 and c >=1 are not considered equivalent.
-	 * <p>
-	 * Besides the {@link EntailmentStatus} the result also contains the fused relation if the conjunction of both
-	 * relations is equivalent to a single relation that is different from both. This is the case iff both constants are
-	 * the same ({@code c}) and
-	 * <ul>
-	 * <li>one relation is {@code <=} and the other is {@code >=}, the fused relation is {@code t + c = 0},
-	 * <li>one relation is {@code !=} and the other is {@code <=}, the fused relation is {@code t + c < 0},
-	 * <li>one relation is {@code !=} and the other is {@code >=}, the fused relation is {@code t + c > 0}.
-	 * </ul>
-	 * The fused relation symbol is always one of {@code =}, {@code <}, {@code >}, also for bitvectors. For integral
-	 * sorts the strict relations were normalized to non-strict relations before (see
-	 * {@link #compareHelper(boolean, RelationSymbol, RelationSymbol, Rational, Rational)}), hence e.g. {@code x < 6}
-	 * and {@code x >= 5} are fused as well. For reals two strict relations and a strict and a non-strict relation in
-	 * opposite directions with the same constant are inconsistent, hence there is nothing to fuse.
+	 * Compares {@code t + lc ▷ 0} and {@code t + rc ▷' 0} with the constants read as rationals, i.e., {@code t > 0} and
+	 * {@code t >= 1} are not equivalent here. Note that a larger constant means a smaller {@code t}. Bitvector symbols
+	 * are treated like their Int counterparts (the caller converted the constants to integers). Fusible iff both
+	 * constants are equal and the symbols are {@code <=} and {@code >=} (fused {@code =}), {@code !=} and {@code <=}
+	 * (fused {@code <}), or {@code !=} and {@code >=} (fused {@code >}).
 	 */
 	private static RationalRelComparisonResult compareHelper(final RelationSymbol lhsRelationSymbol,
 			final RelationSymbol rhsRelationSymbol, final Rational lhsConstant, final Rational rhsConstant) {
@@ -531,7 +506,7 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc neq 0 and rc rrel 0
+	 * Compares {@code t + lc != 0} with {@code t + rc relationSymbol 0}.
 	 */
 	private static RationalRelComparisonResult compareHelperDistinct(final Rational lhsConstant,
 			final RelationSymbol relationSymbol, final Rational rhsConstant) {
@@ -601,7 +576,7 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc = 0 and rc rrel 0
+	 * Compares {@code t + lc = 0} with {@code t + rc rRel 0}.
 	 */
 	private static RationalRelComparisonResult compareHelperEq(final Rational lc, final RelationSymbol rRel,
 			final Rational rc) {
@@ -664,7 +639,7 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc >= 0 and rc rrel 0
+	 * Compares {@code t + lc >= 0} with {@code t + rc rRel 0}.
 	 */
 	private static RationalRelComparisonResult compareHelperGeq(final Rational lc, final RelationSymbol rRel,
 			final Rational rc) {
@@ -735,7 +710,7 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc > 0 and rc rrel 0
+	 * Compares {@code t + lc > 0} with {@code t + rc rRel 0}.
 	 */
 	private static RationalRelComparisonResult compareHelperGreater(final Rational lc, final RelationSymbol rRel,
 			final Rational rc) {
@@ -800,7 +775,7 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc <= 0 and rc rrel 0
+	 * Compares {@code t + lc <= 0} with {@code t + rc rRel 0}.
 	 */
 	private static RationalRelComparisonResult compareHelperLeq(final Rational lc, final RelationSymbol rRel,
 			final Rational rc) {
@@ -871,7 +846,7 @@ public final class PolynomialRelationUtils {
 	}
 
 	/**
-	 * Compare the relations lc < 0 and rc rrel 0
+	 * Compares {@code t + lc < 0} with {@code t + rc rRel 0}.
 	 */
 	private static RationalRelComparisonResult compareHelperLess(final Rational lc, final RelationSymbol rRel,
 			final Rational rc) {
