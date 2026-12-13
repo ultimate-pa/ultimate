@@ -133,6 +133,10 @@ public class QuantifierEliminationTest {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getBitvectorSort1(script));
 	}
 
+	public static Sort getArrayBv64BoolSort(final Script script) {
+		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), SmtSortUtils.getBoolSort(script));
+	}
+
 	public static Sort getArrayBv32Bv8Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort32(script), getBitvectorSort8(script));
 	}
@@ -140,7 +144,7 @@ public class QuantifierEliminationTest {
 	public static Sort getArrayBv64Bv8Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getBitvectorSort8(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv32Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getBitvectorSort32(script));
 	}
@@ -156,15 +160,15 @@ public class QuantifierEliminationTest {
 	public static Sort getArrayBv32Bv32Bv32Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort32(script), getArrayBv32Bv32Sort(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv64Bv8Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getArrayBv64Bv8Sort(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv64Bv32Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getArrayBv64Bv32Sort(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv64Bv64Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getArrayBv64Bv64Sort(script));
 	}
