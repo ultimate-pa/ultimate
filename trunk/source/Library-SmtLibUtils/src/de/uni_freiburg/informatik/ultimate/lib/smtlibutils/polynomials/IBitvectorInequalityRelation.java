@@ -98,6 +98,29 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  */
 public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 
+	/*
+	 * TODO 20261213 Matthias: Write sides with negative coefficients in a more readable way. PolynomialTermTransformer
+	 * converts (bvneg t) to -t and (bvnot t) to -t-1, and toTerm writes -1 as the largest value of the sort. E.g., for
+	 * 32 bit (bvult (bvnot x) y) becomes (bvult (bvadd (bvmul x (_ bv4294967295 32)) (_ bv4294967295 32)) y). Ideas:
+	 *
+	 * (1) Preferred, the general fix: when writing a bitvector polynomial as a term (toTerm of
+	 * AbstractGeneralizedAffineTerm, not only here), split the summands by the signed reading of their coefficient into
+	 * a positive part P and a negative part N and write P - N as (bvsub P N), -N as (bvneg N), a constant c >= 2^(n-1)
+	 * as a subtraction, e.g., x + 255 as (bvsub x (_ bv1 8)), -N-1 as (bvnot N), and P-N-1 as (bvadd P (bvnot N)). UNF
+	 * allows bvsub, bvneg and bvnot. This changes the output everywhere (equalities, TIR results, PolyPoNe, array
+	 * indices), hence first check whether some component relies on the bvmul form (e.g., the translation from
+	 * bitvectors to integers, matching on bvadd/bvmul) and expect many changed expected strings in tests.
+	 *
+	 * (2) Optional, in addition: write the relation or its alternative representation (see
+	 * constructAlternativeRepresentation, l op r iff ~r op ~l), whichever has fewer negative coefficients and
+	 * constants, e.g., (bvult (bvnot x) 5) as (bvult 250 x). Switch only on a strict improvement, so that toTerm stays
+	 * stable if the result is converted again. Negating both sides instead (bvneg) is unsound, it does not reverse the
+	 * order at 0 (unsigned) and at the minimum (signed).
+	 *
+	 * A narrower variant (only sides -t and -t-1 of bitvector inequalities as (bvneg t) and (bvnot t)) was implemented
+	 * and reverted in favor of a general solution.
+	 */
+
 	/**
 	 * Constructs a canonicalized {@link IBitvectorInequalityRelation} for a bitvector inequality {@code term}, or
 	 * {@code null} if {@code term} is not a binary relation, isn't a bitvector inequality (e.g. an equality, or an
