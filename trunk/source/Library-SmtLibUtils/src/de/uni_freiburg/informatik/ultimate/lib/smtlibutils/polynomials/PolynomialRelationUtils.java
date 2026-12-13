@@ -430,7 +430,7 @@ public final class PolynomialRelationUtils {
 
 	/**
 	 * Compare the relations lc lrel 0 and rc rrel 0.
-	 * 
+	 *
 	 * @param haveIntegralSort
 	 *            whether the sort of the relations is integral (int or bitvector) or real. This is relevant for
 	 *            non-strict relations, since e.g., c >= 1 and c > 0 are equivalent for integral sorts, but not for real

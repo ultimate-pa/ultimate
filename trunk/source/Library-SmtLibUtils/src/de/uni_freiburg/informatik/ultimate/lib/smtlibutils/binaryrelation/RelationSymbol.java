@@ -315,14 +315,14 @@ public enum RelationSymbol {
 		}
 		return false;
 	}
-	
+
 	/**
 	 * @return true iff this is a "greater" relation symbol, i.e., one of GEQ, GREATER, BVUGE, BVUGT, BVSGE, BVSGT.
 	 */
 	public boolean isSomeGreaterRelationSymbol() {
 		return isRelationSymbolGE() || isRelationSymbolGT();
 	}
-	
+
 	/**
 	 * @return true iff this is a "less" relation symbol, i.e., one of LEQ, LESS, BVULE, BVULT, BVSLE, BVSLT.
 	 */
@@ -445,7 +445,12 @@ public enum RelationSymbol {
 	/**
 	 * Let `ψ ▷ 0` be a polynomial relation whose sort is `Int`. Which offset δ do we have to add such that the relation
 	 * `ψ + δ ▶ 0` in which ▶is the non-strict version of ▷(if available) is equivalent to the original relation.
-	 * Warning: Such a transformation is not sound for bitvectors.
+	 * <p>
+	 * For the bitvector symbols, the offset may only be applied to the constant {@code c} of a bound {@code x ▷ c} that
+	 * is read as an integer in the signedness of ▷ and is not the minimum or maximum of the sort, e.g., {@code x <u 9}
+	 * is equivalent to {@code x <=u 8} (see {@code PolynomialRelationUtils}). It must not be added to a bitvector
+	 * polynomial, which is unsound because of wraparound, e.g., for 8 bit {@code x <u y} and {@code x + 1 <=u y} differ
+	 * for {@code x = 255}.
 	 */
 	public Rational getOffsetForStrictToNonstrictTransformation() {
 		switch (this) {
