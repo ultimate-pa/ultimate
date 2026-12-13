@@ -30,7 +30,6 @@ import java.math.BigInteger;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.BitvectorUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
-import de.uni_freiburg.informatik.ultimate.logic.Rational;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -40,9 +39,9 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
 /**
  * {@link IBitvectorInequalityRelation} in which exactly one side is a constant, e.g. {@code x <=u 5}, {@code x >u 5},
  * {@code x + y <=u 5} or {@code (bvnot x) <=u 100}. The other side is any polynomial. {@link PolyPoNe} treats that
- * polynomial as one unknown value and compares such relations only by their constants. The constant is never the
- * minimum or maximum of the sort, such a relation collapses to true, false, an equality or a disequality and is
- * represented by a {@link PolynomialRelation} (see {@link #checkCollapseAtSortBoundary}).
+ * polynomial as one unknown value and compares such relations only by their constants. A relation that collapses at the
+ * sort boundary (e.g., {@code x <=u 0} is {@code x = 0}, see {@link #checkCollapseAtSortBoundary}) is represented by a
+ * {@link PolynomialRelation} instead, hence the constant is never the minimum or maximum of the sort.
  * <p>
  * <b>Canonical form.</b> The constant is always the right-hand side and is stored as a {@link BitvectorConstant}, the
  * polynomial is the left-hand side. Hence all eight symbols occur: with one of the four "less" symbols the constant is
@@ -106,15 +105,6 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	}
 
 	/**
-	 * @return true iff the constant is an upper bound of the polynomial ({@code p <u c}, {@code p <=u c},
-	 *         {@code p <s c}, {@code p <=s c}), false iff it is a lower bound ({@code p >u c}, {@code p >=u c},
-	 *         {@code p >s c}, {@code p >=s c}).
-	 */
-	public boolean constantIsUpperBound() {
-		return !mRelationSymbol.isSomeGreaterRelationSymbol();
-	}
-
-	/**
 	 * The polynomial and the constant stay where they are, only the symbol is negated: the negation of {@code x <=u 5}
 	 * is {@code x >u 5}.
 	 */
@@ -139,35 +129,8 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 		return String.format("(%s, %s, %s)", mRelationSymbol, mLhs, mRhs);
 	}
 
-	/**
-	 * @return true iff the non-constant side of this relation is a bare variable (coefficient 1, no offset).
-	 */
-	public boolean isBareVariableVsBareConstant() {
-		return mLhs.getConstant().equals(Rational.ZERO) && mLhs.getAbstractVariable2Coefficient().size() == 1
-				&& mLhs.getAbstractVariable2Coefficient().values().iterator().next().equals(Rational.ONE);
-	}
-
 	private Term getConstantTerm(final Script script) {
 		return BitvectorUtils.constructTerm(script, mRhs);
-	}
-
-	/**
-	 * Extracts the key and the constant side in one call. The key is the whole non-constant expression (offset
-	 * included), so two relations only share a key if their non-constant sides are the same expression.
-	 */
-	PolynomialAndConstant asPolynomialVsConstant(final Script script) {
-		return new PolynomialAndConstant(mLhs.toTerm(script), mRhs);
-	}
-
-	/** Holds the key and the constant side of a {@link BitvectorInequalityWithConstant} together. */
-	static final record PolynomialAndConstant(Term key, BitvectorConstant constantTerm) {
-		public Term getKey() {
-			return key();
-		}
-
-		public BitvectorConstant getConstantTerm() {
-			return constantTerm;
-		}
 	}
 
 	/**
@@ -186,31 +149,16 @@ public class BitvectorInequalityWithConstant implements IBitvectorInequalityRela
 	}
 
 	/**
-	 * Checks whether the relation {@code lhs relationSymbol rhs} collapses because the constant {@code rhs} is the
-	 * minimum or maximum of the sort (unsigned or signed, depending on the symbol), independent of the value of
-	 * {@code lhs}. In addition, strict/non-strict bounds one step away from the boundary can collapse to equality or
-	 * disequality.
-	 *
-	 * Every relation whose constant is the minimum or maximum collapses:
-	 * <ul>
-	 * <li>{@code x <u MIN} and {@code x >u MAX} -&gt; {@code false} (no value is left)
-	 * <li>{@code x <=u MIN} and {@code x >=u MAX} -&gt; {@code x = c} (exactly one value is left)
-	 * <li>{@code x <=u MAX} and {@code x >=u MIN} -&gt; {@code true} (no value is excluded)
-	 * <li>{@code x <u MAX} and {@code x >u MIN} -&gt; {@code x != c} (exactly one value is excluded)
-	 * </ul>
-	 * Also, adjacent constants collapse as follows:
-	 * <ul>
-	 * <li>strict upper bound at {@code MIN+1} and strict lower bound at {@code MAX-1} -&gt; equality (single value
-	 * left),
-	 * <li>non-strict upper bound at {@code MAX-1} and non-strict lower bound at {@code MIN+1} -&gt; disequality (single
-	 * value excluded).
-	 * </ul>
-	 * The signed symbols behave the same way against the signed minimum and maximum. Hence an instance of this class
-	 * never has its constant at the minimum or maximum: the factory {@link IBitvectorInequalityRelation#of} returns a
-	 * {@link PolynomialRelation} instead. {@link #negate()} and {@link #constructAlternativeRepresentation()} preserve
-	 * this, because negation keeps the constant and the signedness, and the complement swaps minimum and maximum.
-	 *
-	 * @return the collapsed relation if the inequality collapses, otherwise {@code null}.
+	 * @return the relation that {@code lhs relationSymbol rhs} collapses to because {@code rhs} is at or next to the
+	 *         minimum or maximum of the sort (MIN and MAX in the signedness of the symbol), otherwise {@code null}. For
+	 *         upper bounds (lower bounds are symmetric):
+	 *         <ul>
+	 *         <li>{@code x < MIN} is false, {@code x <= MAX} is true,
+	 *         <li>{@code x <= MIN} and {@code x < MIN+1} are {@code x = MIN},
+	 *         <li>{@code x < MAX} and {@code x <= MAX-1} are {@code x != MAX}.
+	 *         </ul>
+	 *         {@link #negate()} and {@link #constructAlternativeRepresentation()} never produce a collapsing relation:
+	 *         negation keeps the constant and the signedness, the complement swaps minimum and maximum.
 	 */
 	static IPolynomialRelation checkCollapseAtSortBoundary(final RelationSymbol relationSymbol,
 			final AbstractGeneralizedAffineTerm<?> lhs, final BitvectorConstant rhs) {

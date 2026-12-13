@@ -37,6 +37,7 @@ import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict.Kind;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.EntailmentStatus;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelationUtils.PolyRelComparisonResult;
@@ -46,67 +47,34 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRelation;
 
 /**
- * Internal data structure that we use to construct simplified conjunctions and disjunctions. We distinguish three kinds
- * of parameters of the disjunction/conjunction.
+ * Data structure for constructing simplified conjunctions and disjunctions. The parameters are of three kinds:
  * <ul>
- * <li>polynomial parameter: params that can be converted into a {@link IPolynomialRelation}
- * <li>negative parameters: params that cannot be converted into a {@link IPolynomialRelation} and are negated
+ * <li>polynomial parameters: params that can be converted into an {@link IPolynomialRelation},
+ * <li>negative parameters: other params that are negations,
  * <li>positive parameters: all other params.
  * </ul>
- *
- * Based on a pairwise comparison of params, we decide whether a parameter is redundant and can be omitted or whether
- * the result for two parameters is already the absorbing element of the operation.
- *
- * For disjunctions we store negated versions of the {@link IPolynomialRelation}s, apply the rules for conjunctions, and
- * negate all {@link IPolynomialRelation} before computing the result.
+ * A new parameter is compared with the stored ones (see {@link ParamVerdict.Kind}): it may be redundant, contradict a
+ * stored one (then the result is the absorbing element), or be fused with a stored one, e.g., {@code x <= 42} and
+ * {@code x >= 42} become {@code x = 42}. The result of a fusion is added like a new relation, because it may allow
+ * further fusions. For disjunctions we store the negated parameters, apply the rules for conjunctions, and negate again
+ * when constructing the result, e.g., {@code x <=u 10 or x >=u 5} is {@code true} because {@code x >u 10 and x <u 5}
+ * leaves no value.
  * <p>
- * <b>Store.</b> All {@link IPolynomialRelation}s are kept in one store. A relation is stored under the variable part of
- * its polynomial, i.e., the variables with their coefficients but without the constant. For a
- * {@link BitvectorInequalityWithConstant} the polynomial is the non-constant side (the key of {@code x + y + 2 <=u 5}
- * is {@code x + y}). For a {@link BitvectorInequalityWithoutConstant} it is one of its sides, see
- * {@link BitvectorInequalityWithoutConstant#getKeySide()}. A new relation is only compared with the stored relations
- * under the same key, see {@link PolynomialRelationUtils#compareRepresentations}. Because two relations can be equal
- * but written differently, {@link #checkPolyRel} also compares the alternative representation of the new relation (see
- * {@link IPolynomialRelation#constructAlternativeRepresentation()}), which may have a different key. For a
- * {@link PolynomialRelation} this is the multiple with {@code -1}. For a bitvector inequality it is the relation about
- * the bitwise complement, e.g. {@code (bvnot x) <=u 100} means {@code x >=u 155}, which contradicts a stored
- * {@code x <=u 5}.
+ * <b>Store.</b> A relation is stored under the variable part of its polynomial (the variables with their coefficients,
+ * without the constant). For a {@link BitvectorInequalityWithConstant} this is the variable part of the non-constant
+ * side ({@code x + y} for {@code x + y + 2 <=u 5}), for a {@link BitvectorInequalityWithoutConstant} of
+ * {@link BitvectorInequalityWithoutConstant#getKeySide()}. A new relation is only compared with the relations under the
+ * same key (see {@link PolynomialRelationUtils}). Hence {@link #checkPolyRel} also tries the alternative representation
+ * of the new relation, which may have a different key, e.g., for 8 bit {@code (bvnot x) <=u 100} is {@code x >=u 155},
+ * which contradicts a stored {@code x <=u 5}.
  * <p>
- * If the new relation and a stored one can be replaced by a single relation (fusion, e.g. {@code x <= 42} and
- * {@code x >= 42} become {@code x = 42}), the stored one is removed and the result of the fusion is added like a new
- * relation, because it may allow further fusions, see {@link ParamVerdict.Kind#FUSIBLE}.
+ * <b>Bitvector inequalities</b> are {@link IBitvectorInequalityRelation}s. Bounds on the same expression are compared
+ * as integer bounds in their signedness, e.g., {@code x <=u 7 and x <u 9} gives {@code x <=u 7}, and
+ * {@code x != 3 and x <=u 3} gives {@code x <=u 2}. Bounds with different signedness and bounds whose non-constant
+ * sides differ in their constant ({@code x + 1 <=u 5} and {@code x <=u 5}, unrelated because of wraparound) are not
+ * compared. Inequalities without a constant are only compared if they have the same sides.
  * <p>
- * <b>Bitvector inequalities.</b> Bitvector inequalities ({@code bvult}, {@code bvule}, {@code bvslt}, {@code bvsle} and
- * their "greater" counterparts) cannot be a {@link PolynomialRelation}, see {@link IBitvectorInequalityRelation}.
- * The shared factory {@code IPolynomialRelation.of} that {@link #add} uses builds an
- * {@link IBitvectorInequalityRelation} for them.
- * <p>
- * Two bounds with a constant on the same expression are compared as integer bounds in their signedness ({@code x <u 9}
- * behaves like {@code x <=u 8}). Bounds with different signedness are not compared. The same holds for bounds whose
- * non-constant sides differ in their constant, e.g. {@code x + 1 <=u 5} and {@code x <=u 5}, which are unrelated
- * because of wraparound. Two bounds in the same direction: the tighter one wins, the looser one is dropped or not
- * added. Two bounds in opposite directions: if no value is left between them, the conjunction is inconsistent.
- * Examples:
- * <ul>
- * <li>{@code x <=u 7 and x <u 9} gives {@code x <=u 7}
- * <li>{@code x >=u 10 and x <=u 5} is inconsistent, i.e. {@code false}
- * <li>{@code x <=u 5 and x >=u 5} is fused to {@code x = 5}
- * </ul>
- * Bounds also interact with equalities and disequalities about the same expression:
- * <ul>
- * <li>An equality that fixes the value of the non-constant side (for example {@code x = c}, or {@code x + y = 7} for a
- * bound on {@code x + y + 2}) makes a bound redundant if that value satisfies it and inconsistent if not. This works in
- * both orders: an equality that is added after a bound drops the bound or makes the conjunction inconsistent.
- * <li>A disequality such as {@code x != c} together with a bound whose effective boundary is {@code c} gives a tighter
- * bound: {@code x != 3 and x <=u 3} is {@code x <=u 2}, {@code x != 3 and x <u 4} is {@code x <u 3}. If no value is
- * left, the conjunction is inconsistent.
- * </ul>
- * Bitvector inequalities without a constant, e.g. {@code x <=u y}, are only compared with inequalities that have the
- * same two sides: {@code x <=u y and y <=u x} is fused to {@code x = y}, {@code x <u y and y <=u x} is inconsistent.
- * <p>
- * Disjunctions use these rules on the negated relations: {@code x <=u 10 or x >=u 5} is {@code true}, because
- * {@code x >u 10 and x <u 5} leaves no value. {@link PolyPoNeWithContext} compares a new relation with the relations of
- * its context in the same way, but read-only.
+ * {@link PolyPoNeWithContext} additionally compares a new relation with the relations of a context, read-only.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
@@ -196,10 +164,18 @@ public class PolyPoNe {
 		mScript = script;
 	}
 
+	/**
+	 * @return true iff the stored parameters are inconsistent, i.e., the conjunction is false (for a disjunction, whose
+	 *         parameters are stored negated, the disjunction is true)
+	 */
 	public boolean isInconsistent() {
 		return mInconsistent;
 	}
 
+	/**
+	 * Adds {@code params}, negated if {@code negate} is true (for disjunctions). Stops as soon as the stored parameters
+	 * become inconsistent.
+	 */
 	public void add(final Collection<Term> params, final boolean negate) {
 		for (final Term param : params) {
 			// Integer inequalities are stored non-strict. For disjunctions we store the negated relation, hence we make
@@ -225,11 +201,13 @@ public class PolyPoNe {
 		}
 	}
 
+	/** @return the simplified conjunction of {@code params} (and of the parameters that are already stored) */
 	public Term and(final List<Term> params) {
 		add(params, false);
 		return and();
 	}
 
+	/** @return the simplified disjunction of {@code params} (and of the parameters that are already stored) */
 	public Term or(final List<Term> params) {
 		add(params, true);
 		return or();
@@ -260,6 +238,11 @@ public class PolyPoNe {
 		return new ParamVerdict(Kind.MAYBE_USEFUL);
 	}
 
+	/**
+	 * Compares {@code newPolyRel} with the stored relations under the same key. In {@link CheckMode#STORE} the stored
+	 * relations that are implied by the new relation or by the fusion are removed. Returns {@code null} if nothing was
+	 * detected, then {@link #checkPolyRel} tries the alternative representation.
+	 */
 	private ParamVerdict compareToExistingRepresentations(final IPolynomialRelation newPolyRel, final CheckMode mode) {
 		final boolean removeExpliedPolyRels = mode == CheckMode.STORE;
 		final boolean allowFission = mode == CheckMode.READ_ONLY_WITH_FISSION;
@@ -336,6 +319,11 @@ public class PolyPoNe {
 		return null;
 	}
 
+	/**
+	 * Adds a relation (for disjunctions already negated).
+	 *
+	 * @return true iff the stored parameters became inconsistent
+	 */
 	public boolean addPolyRel(final IPolynomialRelation polyRel) {
 		if (mInconsistent) {
 			throw new AssertionError("must not add if already inconsistent");
@@ -358,6 +346,11 @@ public class PolyPoNe {
 		};
 	}
 
+	/**
+	 * Adds a parameter that is not an {@link IPolynomialRelation} (for disjunctions already negated).
+	 *
+	 * @return true iff the stored parameters became inconsistent
+	 */
 	protected final boolean addNonPolynomial(final Term nonPolynomial) {
 		if (mInconsistent) {
 			throw new AssertionError("must not add if already inconsistent");
@@ -372,6 +365,10 @@ public class PolyPoNe {
 		return result;
 	}
 
+	/**
+	 * Compares the negative parameter {@code (not term)} with the stored ones. {@link PolyPoNeWithContext} overrides
+	 * this to compare with its context first.
+	 */
 	protected ParamVerdict checkNegative(final Term term) {
 		ParamVerdict result;
 		if (mNegative.contains(term)) {
@@ -398,6 +395,10 @@ public class PolyPoNe {
 		};
 	}
 
+	/**
+	 * Compares the positive parameter {@code term} with the stored ones. {@link PolyPoNeWithContext} overrides this to
+	 * compare with its context first.
+	 */
 	protected ParamVerdict checkPositive(final Term term) {
 		ParamVerdict result;
 		if (mPositive.contains(term)) {
@@ -424,6 +425,7 @@ public class PolyPoNe {
 		};
 	}
 
+	/** @return the conjunction of the stored parameters */
 	public final Term and() {
 		if (mInconsistent) {
 			return mScript.term("false");
@@ -439,6 +441,7 @@ public class PolyPoNe {
 		return SmtUtils.andWithExtendedLocalSimplification(mScript, true, params);
 	}
 
+	/** @return the disjunction of the stored parameters, which are stored negated (see {@link #add}) */
 	public final Term or() {
 		if (mInconsistent) {
 			return mScript.term("true");
