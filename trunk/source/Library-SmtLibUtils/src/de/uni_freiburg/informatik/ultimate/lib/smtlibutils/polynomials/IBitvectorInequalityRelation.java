@@ -75,6 +75,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * {@code equals} and {@code hashCode} are deliberately not overridden, {@link PolyPoNe} relies on object identity.
  *
  * @author Roman Vintonyak
+ * @author Matthias Heizmann (matthias.heizmann@iste.uni-stuttgart.de)
  */
 public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 

@@ -50,7 +50,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
  * integer in the signedness of the relation. Two bitvector inequalities without a constant are only compared if they
  * have the same sides.
  *
- * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
+ * @author Matthias Heizmann (matthias.heizmann@iste.uni-stuttgart.de)
  */
 public final class PolynomialRelationUtils {
 
