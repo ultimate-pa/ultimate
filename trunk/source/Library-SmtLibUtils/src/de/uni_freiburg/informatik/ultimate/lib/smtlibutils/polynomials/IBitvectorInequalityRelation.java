@@ -45,54 +45,34 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BitvectorConstant
 
 /**
  * {@link IPolynomialRelation} for bitvector inequalities, i.e. {@code bvult}, {@code bvule}, {@code bvslt},
- * {@code bvsle} and their "greater" counterparts.
+ * {@code bvsle} and their "greater" counterparts. Bitvector equalities and disequalities are
+ * {@link PolynomialRelation}s.
  * <p>
- * <b>Why a separate interface.</b> {@link PolynomialRelation} brings a relation {@code lhs op rhs} into the form
- * {@code lhs - rhs op 0}. That is sound for Int/Real inequalities and for equalities of every sort, but not for
- * bitvector inequalities, because the subtraction wraps around modulo 2^n: {@code x <=u 5} holds for {@code x = 0..5},
- * while {@code x - 5 <=u 0} only holds for {@code x = 5}. The implementations therefore keep the left-hand side
- * ({@link #getLhs()}) and the right-hand side ({@link #getRhs()}) as two separate polynomial terms and never combine
- * them. Equalities and disequalities of bitvectors are not handled here, they stay on {@link PolynomialRelation}.
+ * <b>Why a separate interface.</b> {@link PolynomialRelation} brings {@code lhs op rhs} into the form
+ * {@code lhs - rhs op 0}. For bitvector inequalities this is unsound because the subtraction wraps around modulo 2^n:
+ * {@code x <=u 5} holds for {@code x = 0..5}, while {@code x - 5 <=u 0} only holds for {@code x = 5}. Hence the
+ * implementations keep both sides ({@link #getLhs()}, {@link #getRhs()}) as separate polynomials and never move terms
+ * from one side to the other.
  * <p>
- * <b>Canonical form.</b> Each implementation has its own canonical form, which is established by the factory. The
- * constructors of the implementations expect it. {@link #negate()} and {@link #constructAlternativeRepresentation()}
- * are implemented by the implementations and stay inside it.
+ * <b>Implementations.</b> The factories (here and in {@link IPolynomialRelation}) choose the implementation and
+ * establish its canonical form:
  * <ul>
- * <li>{@link BitvectorInequalityWithConstant}: the constant is always the right-hand side. If the constant is on the
- * left, the sides are swapped and the symbol is mirrored, so all eight symbols occur. For example, {@code (bvule 5 x)}
- * is stored as {@code x bvuge 5}.
- * <li>{@link BitvectorInequalityWithoutConstant}: the four "greater" symbols are mirrored to their "less" counterpart
- * and the sides are swapped, so only BVULT, BVULE, BVSLT and BVSLE occur. For example, {@code (bvuge x y)} is stored as
- * {@code y bvule x}.
+ * <li>{@link BitvectorInequalityWithConstant}: exactly one side is a constant, which is always the right-hand side,
+ * e.g., {@code (bvule 5 x)} is stored as {@code x bvuge 5}. A relation that collapses at the sort boundary is a
+ * {@link PolynomialRelation} instead.
+ * <li>{@link BitvectorInequalityWithoutConstant}: no side is a constant, only the four "less" symbols occur, e.g.,
+ * {@code (bvuge x y)} is stored as {@code y bvule x}.
  * </ul>
- * {@link #toTerm(Script)} never produces one of the four "greater" symbols.
- * <p>
- * <b>Implementations.</b> What can be done with a relation depends on which sides are constants:
- * <ul>
- * <li>{@link BitvectorInequalityWithConstant}: exactly one side is a constant ({@code x <=u 5}, {@code x + y <=u 5},
- * {@code (bvnot x) <=u 100}). {@link PolyPoNe} treats the other side as one unknown value and compares such relations
- * only by their constants. If the constant is the minimum or maximum of the sort, the factory returns a
- * {@link PolynomialRelation} instead (true, false, an equality or a disequality).
- * <li>{@link BitvectorInequalityWithoutConstant}: no side is a constant ({@code x <=u y}). There is no useful way to
- * compare these, {@link PolyPoNe} keeps them as they are.
- * </ul>
- * A relation with constants on both sides is not supported, it can be evaluated to true or false immediately.
+ * {@link #toTerm(Script)} never produces one of the four "greater" symbols. {@link #negate()} and
+ * {@link #constructAlternativeRepresentation()} keep the implementation class and its canonical form.
  * <p>
  * <b>Alternative representation.</b> A fact about an expression {@code e} can also be written as a fact about its
- * bitwise complement {@code -e-1}. For 8 bit, {@code x <=u 5} says the same as {@code 250 <=u bvnot(x)}.
- * {@link #constructAlternativeRepresentation()} computes this second spelling, and {@link PolyPoNe} uses it to compare
- * facts that are written differently. Plain negation {@code v -> -v} cannot be used for this: it reverses the order of
- * the values except at 0 (unsigned) and at the most negative value (signed). Hence multiplying both sides with -1 is
- * unsound, e.g., for signed 8 bit {@code 0 <s -128} is false but {@code -(-128) <s -0}, i.e., {@code -128 <s 0}, is
- * true. The complement {@code v -> -v-1} reverses the order of all values without an exception.
+ * bitwise complement {@code -e-1}, e.g., for 8 bit {@code x <=u 5} is {@code 250 <=u (bvnot x)}. {@link PolyPoNe} uses
+ * this to compare relations that are written differently. Negation {@code v -> -v} cannot be used instead, it does not
+ * reverse the order at 0 (unsigned) and at the minimum (signed): for signed 8 bit {@code 0 <s -128} is false, but
+ * {@code -128 <s 0} (both sides negated) is true.
  * <p>
- * <b>Solving for a subject.</b> A relation can be solved for a variable only if one side is that variable or its
- * complement, see {@link #solveForSubject(Script, Term)}. Terms are never moved from one side to the other.
- * <p>
- * <b>Usage.</b> The shared factory methods of {@link IPolynomialRelation} build these classes for bitvector
- * inequalities, hence every caller of these factories may receive them. See the class documentation of {@link PolyPoNe}
- * for how these relations are simplified. {@code equals} and {@code hashCode} are deliberately not overridden:
- * {@link PolyPoNe} relies on object identity.
+ * {@code equals} and {@code hashCode} are deliberately not overridden, {@link PolyPoNe} relies on object identity.
  *
  * @author Roman Vintonyak
  */
@@ -122,19 +102,12 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	 */
 
 	/**
-	 * Constructs a canonicalized {@link IBitvectorInequalityRelation} for a bitvector inequality {@code term}, or
-	 * {@code null} if {@code term} is not a binary relation, isn't a bitvector inequality (e.g. an equality, or an
-	 * Int/Real relation - this factory is not for those; equalities stay on {@link PolynomialRelation}, which is
-	 * already sound for bitvector equality), or one of its sides could not be converted to a polynomial term. Null-safe
-	 * on purpose - callers need to safely "try this, and if it doesn't apply, move on to something else" for an
-	 * arbitrary atom, rather than assert a precondition only some callers could guarantee.
-	 *
-	 * @return a {@link BitvectorInequalityWithConstant} if exactly one side is a constant, otherwise a
-	 *         {@link BitvectorInequalityWithoutConstant}. If one side is a constant and it is the minimum or maximum of
-	 *         the sort, the relation is equivalent to true, false, an equality or a disequality and the result is a
-	 *         {@link PolynomialRelation} (see {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}). If
-	 *         both sides are constants, the relation is evaluated and the result is the trivial
-	 *         {@link PolynomialRelation} {@code 0 = 0} (true) or {@code 1 = 0} (false).
+	 * @return the relation in canonical form (see the class documentation) for the bitvector inequality {@code term}. A
+	 *         {@link PolynomialRelation} if the relation collapses at the sort boundary (see
+	 *         {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}) or if both sides are constants (then
+	 *         {@code 0 = 0} for true, {@code 1 = 0} for false). {@code null} if {@code term} is not a bitvector
+	 *         inequality (e.g., an equality) or a side is not a polynomial, hence callers can try this factory on
+	 *         arbitrary atoms.
 	 */
 	static IPolynomialRelation of(final Script script, final Term term) {
 		final BinaryNumericRelation bnr = BinaryNumericRelation.convert(term);
@@ -151,6 +124,9 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 		return of(bnr.getRelationSymbol(), polyLhs, polyRhs);
 	}
 
+	/**
+	 * Like {@link #of(Script, Term)}, for one of the eight bitvector inequality symbols and two polynomial sides.
+	 */
 	static IPolynomialRelation of(final RelationSymbol relSymb, final AbstractGeneralizedAffineTerm<?> polyLhs,
 			final AbstractGeneralizedAffineTerm<?> polyRhs) {
 		final boolean lhsIsConstant = polyLhs.isConstant();
@@ -176,10 +152,8 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	}
 
 	/**
-	 * Constructs {@code lhs relationSymbol rhs}. If the constant is the minimum or maximum of the sort, the relation
-	 * collapses (see {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}) and the result is a
-	 * {@link PolynomialRelation}: {@code 0 = 0} for true, {@code 1 = 0} for false, {@code lhs = rhs} for an equality
-	 * and {@code lhs != rhs} for a disequality. Otherwise the result is a {@link BitvectorInequalityWithConstant}.
+	 * {@code lhs relationSymbol rhs}, or the {@link PolynomialRelation} it collapses to at the sort boundary (see
+	 * {@link BitvectorInequalityWithConstant#checkCollapseAtSortBoundary}).
 	 */
 	private static IPolynomialRelation constructWithConstant(final RelationSymbol relationSymbol,
 			final AbstractGeneralizedAffineTerm<?> lhs, final BitvectorConstant rhs) {
@@ -198,8 +172,10 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 				constantTerm.getSort());
 	}
 
+	/** @return the left-hand side in the canonical form of the implementation (never a constant) */
 	AbstractGeneralizedAffineTerm<?> getLhs();
 
+	/** @return the right-hand side in the canonical form of the implementation */
 	AbstractGeneralizedAffineTerm<?> getRhs();
 
 	@Override
@@ -286,13 +262,10 @@ public interface IBitvectorInequalityRelation extends IPolynomialRelation {
 	IBitvectorInequalityRelation negate();
 
 	/**
-	 * Returns the alternative representation of this relation: {@code lhs op rhs} becomes {@code (-rhs-1) op (-lhs-1)},
-	 * same symbol, sides swapped. The map {@code v -> -v-1} (the bitwise complement, see
-	 * {@link AbstractGeneralizedAffineTerm#complement()}) reverses the order of all values, signed and unsigned,
-	 * without an edge case, so the result is logically equivalent. Plain negation {@code v -> -v} is not: it fails at 0
-	 * (unsigned) and at the most negative value (signed). The shape does not change: the complement of a constant is a
-	 * constant, the complement of a non-constant is a non-constant. Hence the result has the same implementation class
-	 * and is in its canonical form.
+	 * Returns the alternative representation {@code (-rhs-1) op (-lhs-1)} of {@code lhs op rhs}, i.e., both sides are
+	 * complemented (see {@link AbstractGeneralizedAffineTerm#complement()}) and swapped. Equivalent, because the
+	 * complement reverses the order of all values, signed and unsigned. The complement of a constant is a constant,
+	 * hence the result has the same implementation class and is in its canonical form.
 	 */
 	@Override
 	IBitvectorInequalityRelation constructAlternativeRepresentation();

@@ -30,8 +30,10 @@ import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
 /**
- * {@link IBitvectorInequalityRelation} in which no side is a constant, e.g. {@code x <=u y}. There is no simple way to
- * compare such relations, {@link PolyPoNe} keeps them as they are.
+ * {@link IBitvectorInequalityRelation} in which no side is a constant, e.g. {@code x <=u y}. In canonical form only the
+ * four "less" symbols occur, a "greater" symbol is mirrored by swapping the sides. Two such relations are only compared
+ * syntactically, i.e., if they have the same or swapped sides (see {@link PolynomialRelationUtils}), e.g.,
+ * {@code x <=u y} and {@code y <=u x} are fused to {@code x = y}.
  *
  * @author Roman Vintonyak
  */
@@ -46,10 +48,8 @@ public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityR
 	private final AbstractGeneralizedAffineTerm<?> mRhs;
 
 	/**
-	 * Side that is used as key for storing the relation in a map whose keys are {@link AbstractGeneralizedAffineTerm}s,
-	 * see {@link #getKeySide()}. Which side is chosen is arbitrary, but the choice has to be symmetric: it may only
-	 * depend on the two sides, not on which of them is the left-hand side. This ensures that a relation and its
-	 * negation (which swaps the sides, see {@link #negate()}) are stored under the same key and hence get compared.
+	 * See {@link #getKeySide()}. The choice must not depend on which side is the left-hand side, otherwise a relation
+	 * and its negation (which swaps the sides) would get different keys and would not be compared.
 	 */
 	private final Side mKey;
 
@@ -92,6 +92,10 @@ public class BitvectorInequalityWithoutConstant implements IBitvectorInequalityR
 		return mRhs;
 	}
 
+	/**
+	 * @return one of the two sides, chosen independently of their order, hence a relation and its negation return the
+	 *         same side. {@link PolyPoNe} stores the relation under the variable part of this side.
+	 */
 	public AbstractGeneralizedAffineTerm<?> getKeySide() {
 		return switch (mKey) {
 		case LHS -> mLhs;

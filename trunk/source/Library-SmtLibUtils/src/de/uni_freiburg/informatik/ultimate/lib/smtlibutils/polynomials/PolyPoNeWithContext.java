@@ -62,6 +62,7 @@ public class PolyPoNeWithContext extends PolyPoNe {
 		mContext = context;
 	}
 
+	/** @return the conjunction of {@code params}, simplified with respect to the conjunction {@code context} */
 	Term and(final Term context, final List<Term> params) {
 		if (SmtUtils.isFalseLiteral(context)) {
 			return mScript.term("false");
@@ -78,11 +79,14 @@ public class PolyPoNeWithContext extends PolyPoNe {
 		return super.and(params);
 	}
 
+	/**
+	 * @return the disjunction of {@code params}, simplified with respect to {@code context}, which is a conjunction
+	 *         also here
+	 */
 	Term or(final Term context, final List<Term> params) {
 		if (SmtUtils.isFalseLiteral(context)) {
 			return mScript.term("true");
 		}
-		// warning: context is always conjunctive
 		return or(Arrays.asList(SmtUtils.getConjuncts(context)), params);
 	}
 
@@ -95,6 +99,10 @@ public class PolyPoNeWithContext extends PolyPoNe {
 		return super.or(params);
 	}
 
+	/**
+	 * Compares {@code polyRel} with the context first, then adds {@code polyRel} or its rewrite with the context
+	 * (fusion or fission, see {@link #rewriteIfRankIncreases}) to the store.
+	 */
 	@Override
 	public final boolean addPolyRel(final IPolynomialRelation polyRel) {
 		if (isInconsistent()) {
@@ -121,14 +129,12 @@ public class PolyPoNeWithContext extends PolyPoNe {
 	}
 
 	/**
-	 * Fusion and fission with the same relation of the context are inverse to each other: if N implies E, the fission
-	 * yields Q = E -> N, and the fusion of Q and E yields N again. If both were applied, a second simplification in the
-	 * same context could undo the first one (e.g., with context {@code z <= 4}, {@code z != 4} would become
-	 * {@code z <= 3} and {@code z <= 3} would become {@code z != 4} again), and a simplification that is repeated
-	 * until nothing changes (e.g., the PolyPac simplification) would not terminate. Hence a rewrite with the context is
-	 * only used if it increases the rank (see {@link #rank}). The rank is compared for the original relation and the
-	 * final result, the intermediate results of repeated fusions may have a lower rank. Because a rewrite never
-	 * decreases the rank, it is never undone, and a relation is rewritten at most twice.
+	 * Fusion and fission with the same context relation E are inverse: if N implies E, the fission yields Q = E -> N,
+	 * and fusing Q with E yields N again. Applying both, a second simplification in the same context undoes the first
+	 * one (with context {@code z <= 4}: {@code z != 4} -> {@code z <= 3} -> {@code z != 4}), and simplifications that
+	 * repeat until nothing changes (PolyPac) do not terminate. Hence a rewrite is only used if it increases the
+	 * {@link #rank}, then it is never undone. Compared are the original relation and the final result, intermediate
+	 * results of repeated fusions may have a lower rank.
 	 */
 	private static IPolynomialRelation rewriteIfRankIncreases(final IPolynomialRelation original,
 			final IPolynomialRelation rewritten) {

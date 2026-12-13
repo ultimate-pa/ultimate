@@ -869,7 +869,8 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		final IPolynomialRelation relation = twoSided("(bvule (bvnot x) (_ bv100 8))");
 		Assert.assertTrue(relation instanceof BitvectorInequalityWithConstant);
-		Assert.assertFalse(((BitvectorInequalityWithConstant) relation).isBareVariableVsBareConstant());
+		// the non-constant side is the expression -x-1, not the bare variable x
+		Assert.assertNotEquals(parse("x"), ((BitvectorInequalityWithConstant) relation).getLhs().toTerm(mScript));
 	}
 
 	@Test
