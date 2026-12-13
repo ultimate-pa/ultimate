@@ -63,7 +63,7 @@ import de.uni_freiburg.informatik.ultimate.test.mocks.UltimateMocks;
  *
  * @author Roman Vintonyak
  */
-public class PolyPoNeTwoSidedTest {
+public class PolyPoNeBitvectorInequalityTest {
 
 	private static final LogLevel LOG_LEVEL = LogLevel.INFO;
 	private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt";
@@ -95,7 +95,7 @@ public class PolyPoNeTwoSidedTest {
 		return TermParseUtils.parseTerm(mScript, formulaAsString);
 	}
 
-	private IPolynomialRelation twoSided(final String formulaAsString) {
+	private IPolynomialRelation bvInequality(final String formulaAsString) {
 		return IBitvectorInequalityRelation.of(mScript, parse(formulaAsString));
 	}
 
@@ -111,8 +111,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv3 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv3 8))"));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv3 8))")));
 	}
 
@@ -121,8 +121,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv3 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv3 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))"));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv3 8))")));
 	}
 
@@ -132,8 +132,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv7 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvult x (_ bv9 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv7 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv9 8))"));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv7 8))")));
 	}
 
@@ -142,8 +142,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvult x (_ bv9 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv7 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv9 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv7 8))"));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv7 8))")));
 	}
 
@@ -153,8 +153,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv7 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvult x (_ bv8 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv7 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv8 8))"));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv7 8))")));
 	}
 
@@ -164,8 +164,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvult x (_ bv0 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv0 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))"));
 		final Term result = polyPoNe.and();
 		final Term expected = parse("(and (bvult x (_ bv0 8)) (bvule x (_ bv5 8)))");
 		Assert.assertEquals(LBool.UNSAT, SmtUtils.checkEquivalence(result, expected, mScript));
@@ -178,7 +178,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= x (_ bv5 8))")));
-		final boolean inconsistent = polyPoNe.addPolyRel(twoSided("(bvult x (_ bv9 8))"));
+		final boolean inconsistent = polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv9 8))"));
 		Assert.assertFalse(inconsistent);
 		// toTerm() rebuilds "=" from the internal representation, which canonically orders it constant-first -
 		// same pattern observed for upperAndLowerBoundWithSameConstantFuseIntoEquality below
@@ -192,7 +192,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= x (_ bv42 8))")));
-		final boolean inconsistent = polyPoNe.addPolyRel(twoSided("(bvslt x (_ bv7 8))"));
+		final boolean inconsistent = polyPoNe.addPolyRel(bvInequality("(bvslt x (_ bv7 8))"));
 		Assert.assertTrue(inconsistent);
 	}
 
@@ -204,7 +204,7 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvult x (_ bv9 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv9 8))"));
 		final boolean inconsistent =
 				polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= x (_ bv5 8))")));
 		Assert.assertFalse(inconsistent);
@@ -219,7 +219,7 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvslt x (_ bv7 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvslt x (_ bv7 8))"));
 		final boolean inconsistent =
 				polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= x (_ bv42 8))")));
 		Assert.assertTrue(inconsistent);
@@ -230,8 +230,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))"));
-		polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv5 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv5 8))"));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(= (_ bv5 8) x)")));
 	}
 
@@ -246,7 +246,7 @@ public class PolyPoNeTwoSidedTest {
 	}
 
 	@Test
-	public void numericFusionStillWorksUnaffectedByTwoSidedBranch() {
+	public void numericFusionIsUnaffectedByBitvectorInequalities() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x") };
 		declare(funDecls);
 		final List<Term> params = List.of(parse("(<= x 5)"), parse("(>= x 5)"));
@@ -254,7 +254,7 @@ public class PolyPoNeTwoSidedTest {
 		MatcherAssert.assertThat(result, IsEqual.equalTo(parse("(= 5 x)")));
 	}
 
-	// --- public entry point (PolyPoNeUtils) - the one live, wired-up path, see BitvectorInequalityRelation#of ---
+	// --- public entry point (PolyPoNeUtils), the path of the simplifier, see IPolynomialRelation#of ---
 
 	@Test
 	public void publicEntryPointDropsRedundantBoundForBitvectors() {
@@ -276,9 +276,9 @@ public class PolyPoNeTwoSidedTest {
 
 	@Test
 	public void publicEntryPointMirrorsGreaterSymbolsInConjunction() {
-		// The 4 "greater" symbols are mirrored to their "less" counterpart by BitvectorInequalityRelation, and PolyPoNe
-		// rebuilds every atom it keeps from that canonical form. x, y, z give relations without a constant, which are
-		// kept as they are and never compared, so every atom survives and must come out mirrored.
+		// The 4 "greater" symbols are mirrored to their "less" counterpart by IBitvectorInequalityRelation.of, and
+		// PolyPoNe rebuilds every atom it keeps from that canonical form. x, y, z give relations without a constant
+		// whose sides differ, which are not compared, so every atom survives and must come out mirrored.
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x", "y", "z") };
 		declare(funDecls);
 		final List<Term> params =
@@ -333,7 +333,7 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x"),
 				new FunDecl(SmtSortUtils::getBoolSort, "p") };
 		declare(funDecls);
-		// "p" is not a binary relation at all - must not trip BitvectorInequalityRelation.of
+		// "p" is not a binary relation at all - must not trip IPolynomialRelation.of
 		final List<Term> params = List.of(parse("(bvule x (_ bv5 8))"), parse("p"));
 		final Term result = PolyPoNeUtils.and(mScript, params);
 		// "and" is commutative and may reorder its arguments, so compare by equivalence rather than exact term
@@ -345,7 +345,7 @@ public class PolyPoNeTwoSidedTest {
 	public void publicEntryPointRecognizesNotWrappedInequalityAsSameRelation() {
 		// (not (bvule x 5)) must be recognized as the very same relation as its canonical negation (bvult 5 x) -
 		// not stored as a separate opaque atom via the addNonPolynomial/unzipNot path (that path is only for
-		// atoms BitvectorInequalityRelation.of can't parse at all). Proof: "or"-ing the not-wrapped term together
+		// atoms IPolynomialRelation.of can't parse at all). Proof: "or"-ing the not-wrapped term together
 		// with its already-canonical equivalent must collapse to ONE relation, not a literal "(or A B)" - an
 		// opaque atom would never be recognized as equal to a differently-shaped term, so it would survive as a
 		// genuine two-way "or" instead.
@@ -452,7 +452,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (_ bv5 8) x)")));
-		final boolean inconsistent = polyPoNe.addPolyRel(twoSided("(bvult x (_ bv9 8))"));
+		final boolean inconsistent = polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv9 8))"));
 		Assert.assertFalse(inconsistent);
 		final Term result = polyPoNe.and();
 		Assert.assertFalse("redundant bound was kept: " + result, result.toString().contains("bvult"));
@@ -464,7 +464,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (_ bv42 8) x)")));
-		final boolean inconsistent = polyPoNe.addPolyRel(twoSided("(bvslt x (_ bv7 8))"));
+		final boolean inconsistent = polyPoNe.addPolyRel(bvInequality("(bvslt x (_ bv7 8))"));
 		Assert.assertTrue(inconsistent);
 	}
 
@@ -484,8 +484,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv10 8))"));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv10 8))"));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))")));
 	}
 
 	@Test
@@ -493,8 +493,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))"));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv10 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))"));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv10 8))")));
 	}
 
 	@Test
@@ -503,8 +503,8 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		// 5 <=s x <=s -3 (bv253) is empty; read unsigned it would be the non-empty 5 <=u x <=u 253
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvsle (_ bv5 8) x)"));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvsle x (_ bv253 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvsle (_ bv5 8) x)"));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvsle x (_ bv253 8))")));
 	}
 
 	@Test
@@ -513,8 +513,8 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		// 5 <u x means x >= 6, and x <u 6 means x <= 5
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvult (_ bv5 8) x)"));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvult x (_ bv6 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvult (_ bv5 8) x)"));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv6 8))")));
 	}
 
 	@Test
@@ -522,8 +522,8 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv5 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvule x (_ bv10 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv5 8))"));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv10 8))")));
 	}
 
 	@Test
@@ -555,7 +555,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(distinctRelation("(distinct x (_ bv3 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvule x (_ bv3 8))")));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv3 8))")));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv2 8))")));
 	}
 
@@ -564,7 +564,7 @@ public class PolyPoNeTwoSidedTest {
 		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getBitvectorSort8, "x") };
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule x (_ bv3 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv3 8))"));
 		Assert.assertFalse(polyPoNe.addPolyRel(distinctRelation("(distinct x (_ bv3 8))")));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule x (_ bv2 8))")));
 	}
@@ -575,7 +575,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(distinctRelation("(distinct x (_ bv3 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv3 8))")));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv3 8))")));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvule (_ bv4 8) x)")));
 	}
 
@@ -586,7 +586,7 @@ public class PolyPoNeTwoSidedTest {
 		// x <u 4 means x <= 3
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(distinctRelation("(distinct x (_ bv3 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvult x (_ bv4 8))")));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvult x (_ bv4 8))")));
 		MatcherAssert.assertThat(polyPoNe.and(), IsEqual.equalTo(parse("(bvult x (_ bv3 8))")));
 	}
 
@@ -596,14 +596,14 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe unsignedMin = new PolyPoNe(mScript);
 		unsignedMin.addPolyRel(distinctRelation("(distinct x (_ bv0 8))"));
-		Assert.assertTrue(unsignedMin.addPolyRel(twoSided("(bvule x (_ bv0 8))")));
+		Assert.assertTrue(unsignedMin.addPolyRel(bvInequality("(bvule x (_ bv0 8))")));
 		final PolyPoNe unsignedMax = new PolyPoNe(mScript);
 		unsignedMax.addPolyRel(distinctRelation("(distinct x (_ bv255 8))"));
-		Assert.assertTrue(unsignedMax.addPolyRel(twoSided("(bvuge x (_ bv255 8))")));
+		Assert.assertTrue(unsignedMax.addPolyRel(bvInequality("(bvuge x (_ bv255 8))")));
 		// bv128 is -128, the signed minimum
 		final PolyPoNe signedMin = new PolyPoNe(mScript);
 		signedMin.addPolyRel(distinctRelation("(distinct x (_ bv128 8))"));
-		Assert.assertTrue(signedMin.addPolyRel(twoSided("(bvsle x (_ bv128 8))")));
+		Assert.assertTrue(signedMin.addPolyRel(bvInequality("(bvsle x (_ bv128 8))")));
 	}
 
 	@Test
@@ -612,7 +612,7 @@ public class PolyPoNeTwoSidedTest {
 		declare(funDecls);
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(distinctRelation("(distinct x (_ bv3 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvule x (_ bv5 8))")));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvule x (_ bv5 8))")));
 		final String result = polyPoNe.and().toString();
 		Assert.assertTrue(result, result.contains("bvule") && !result.contains("bvult"));
 	}
@@ -708,19 +708,19 @@ public class PolyPoNeTwoSidedTest {
 	@Test
 	public void polynomialVsConstantShapeIsRecognized() {
 		declareXyz();
-		Assert.assertTrue(twoSided("(bvule (bvadd x y) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
-		Assert.assertTrue(twoSided("(bvuge (bvadd x y) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
-		Assert.assertTrue(twoSided("(bvule x (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
-		Assert.assertFalse(twoSided("(bvule x y)") instanceof BitvectorInequalityWithConstant);
-		Assert.assertFalse(twoSided("(bvule (_ bv3 8) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertTrue(bvInequality("(bvule (bvadd x y) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertTrue(bvInequality("(bvuge (bvadd x y) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertTrue(bvInequality("(bvule x (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
+		Assert.assertFalse(bvInequality("(bvule x y)") instanceof BitvectorInequalityWithConstant);
+		Assert.assertFalse(bvInequality("(bvule (_ bv3 8) (_ bv5 8))") instanceof BitvectorInequalityWithConstant);
 	}
 
 	@Test
 	public void tighterBoundOnTheSameExpressionDropsTheLooserOne() {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv3 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))"));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv3 8))")));
 		final Term result = polyPoNe.and();
 		assertSameMeaning("tighter bound", parse("(bvule (bvadd x y) (_ bv3 8))"), result);
 		Assert.assertFalse("looser bound was kept: " + result, result.toString().contains("bv5"));
@@ -730,16 +730,16 @@ public class PolyPoNeTwoSidedTest {
 	public void oppositeBoundsOnTheSameExpressionAreInconsistent() {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvuge (bvadd x y) (_ bv10 8))"));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvuge (bvadd x y) (_ bv10 8))"));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))")));
 	}
 
 	@Test
 	public void lowerAndUpperBoundOnTheSameExpressionFuseIntoEquality() {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvuge (bvadd x y) (_ bv5 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))"));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvuge (bvadd x y) (_ bv5 8))")));
 		final Term result = polyPoNe.and();
 		assertSameMeaning("fusion", parse("(= (bvadd x y) (_ bv5 8))"), result);
 		Assert.assertFalse("not fused: " + result, result.toString().contains("bvule"));
@@ -751,7 +751,7 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (bvadd x y) (_ bv7 8))")));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))")));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))")));
 	}
 
 	@Test
@@ -760,7 +760,7 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
 		polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (bvadd x y) (_ bv7 8))")));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv9 8))")));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv9 8))")));
 		assertSameMeaning("only the equality remains", parse("(= (bvadd x y) (_ bv7 8))"), polyPoNe.and());
 		Assert.assertFalse(polyPoNe.and().toString().contains("bvule"));
 	}
@@ -771,10 +771,10 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		final PolyPoNe violated = new PolyPoNe(mScript);
 		violated.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (bvadd x y) (_ bv7 8))")));
-		Assert.assertTrue(violated.addPolyRel(twoSided("(bvule (bvadd (bvadd x y) (_ bv2 8)) (_ bv5 8))")));
+		Assert.assertTrue(violated.addPolyRel(bvInequality("(bvule (bvadd (bvadd x y) (_ bv2 8)) (_ bv5 8))")));
 		final PolyPoNe satisfied = new PolyPoNe(mScript);
 		satisfied.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (bvadd x y) (_ bv7 8))")));
-		Assert.assertFalse(satisfied.addPolyRel(twoSided("(bvule (bvadd (bvadd x y) (_ bv2 8)) (_ bv9 8))")));
+		Assert.assertFalse(satisfied.addPolyRel(bvInequality("(bvule (bvadd (bvadd x y) (_ bv2 8)) (_ bv9 8))")));
 	}
 
 	@Test
@@ -782,7 +782,7 @@ public class PolyPoNeTwoSidedTest {
 		// x + y <=u 5 arrives first, then x + y = 7 - 7 is not <=u 5
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))"));
 		Assert.assertTrue(polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (bvadd x y) (_ bv7 8))"))));
 	}
 
@@ -790,7 +790,7 @@ public class PolyPoNeTwoSidedTest {
 	public void equalityOnExpressionAddedAfterSatisfiedBoundDropsTheBound() {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv9 8))"));
+		polyPoNe.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv9 8))"));
 		Assert.assertFalse(polyPoNe.addPolyRel(IPolynomialRelation.of(mScript, parse("(= (bvadd x y) (_ bv7 8))"))));
 		assertSameMeaning("only the equality remains", parse("(= (bvadd x y) (_ bv7 8))"), polyPoNe.and());
 		Assert.assertFalse(polyPoNe.and().toString().contains("bvule"));
@@ -801,12 +801,12 @@ public class PolyPoNeTwoSidedTest {
 		// x + y != 5 together with x + y <=u 5 is x + y <u 5, in both orders
 		declareXyz();
 		final PolyPoNe boundFirst = new PolyPoNe(mScript);
-		boundFirst.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))"));
+		boundFirst.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))"));
 		Assert.assertFalse(boundFirst.addPolyRel(distinctRelation("(distinct (bvadd x y) (_ bv5 8))")));
 		assertSameMeaning("bound first", parse("(bvult (bvadd x y) (_ bv5 8))"), boundFirst.and());
 		final PolyPoNe distinctFirst = new PolyPoNe(mScript);
 		distinctFirst.addPolyRel(distinctRelation("(distinct (bvadd x y) (_ bv5 8))"));
-		Assert.assertFalse(distinctFirst.addPolyRel(twoSided("(bvule (bvadd x y) (_ bv5 8))")));
+		Assert.assertFalse(distinctFirst.addPolyRel(bvInequality("(bvule (bvadd x y) (_ bv5 8))")));
 		assertSameMeaning("distinct first", parse("(bvult (bvadd x y) (_ bv5 8))"), distinctFirst.and());
 	}
 
@@ -817,8 +817,8 @@ public class PolyPoNeTwoSidedTest {
 				{ "(bvule (bvadd x (_ bv1 8)) (_ bv5 8))", "(bvule x (_ bv3 8))" } };
 		for (final String[] pair : pairs) {
 			final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-			polyPoNe.addPolyRel(twoSided(pair[0]));
-			Assert.assertFalse(polyPoNe.addPolyRel(twoSided(pair[1])));
+			polyPoNe.addPolyRel(bvInequality(pair[0]));
+			Assert.assertFalse(polyPoNe.addPolyRel(bvInequality(pair[1])));
 			final String result = polyPoNe.and().toString();
 			Assert.assertTrue("both must stay: " + result, result.contains("bv5") && result.contains("bv3"));
 		}
@@ -867,7 +867,7 @@ public class PolyPoNeTwoSidedTest {
 	@Test
 	public void boundOnBvnotIsAnExpressionBoundNotABareVariable() {
 		declareXyz();
-		final IPolynomialRelation relation = twoSided("(bvule (bvnot x) (_ bv100 8))");
+		final IPolynomialRelation relation = bvInequality("(bvule (bvnot x) (_ bv100 8))");
 		Assert.assertTrue(relation instanceof BitvectorInequalityWithConstant);
 		// the non-constant side is the expression -x-1, not the bare variable x
 		Assert.assertNotEquals(parse("x"), ((BitvectorInequalityWithConstant) relation).getLhs().toTerm(mScript));
@@ -896,11 +896,11 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		// (bvnot x) <=u 100 means x >=u 155, which contradicts x <=u 5, in both orders
 		final PolyPoNe first = new PolyPoNe(mScript);
-		first.addPolyRel(twoSided("(bvule x (_ bv5 8))"));
-		Assert.assertTrue(first.addPolyRel(twoSided("(bvule (bvnot x) (_ bv100 8))")));
+		first.addPolyRel(bvInequality("(bvule x (_ bv5 8))"));
+		Assert.assertTrue(first.addPolyRel(bvInequality("(bvule (bvnot x) (_ bv100 8))")));
 		final PolyPoNe second = new PolyPoNe(mScript);
-		second.addPolyRel(twoSided("(bvule (bvnot x) (_ bv100 8))"));
-		Assert.assertTrue(second.addPolyRel(twoSided("(bvule x (_ bv5 8))")));
+		second.addPolyRel(bvInequality("(bvule (bvnot x) (_ bv100 8))"));
+		Assert.assertTrue(second.addPolyRel(bvInequality("(bvule x (_ bv5 8))")));
 	}
 
 	@Test
@@ -908,8 +908,8 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		// (bvnot x) <=u 100 means x >=u 155, and x >=u 200 is stronger
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvule (bvnot x) (_ bv100 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv200 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvule (bvnot x) (_ bv100 8))"));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv200 8))")));
 		final Term result = polyPoNe.and();
 		assertSameMeaning("stronger fact", parse("(bvuge x (_ bv200 8))"), result);
 		Assert.assertFalse("weaker fact was kept: " + result, result.toString().contains("bv100"));
@@ -919,8 +919,8 @@ public class PolyPoNeTwoSidedTest {
 	public void weakerFactInOtherSpellingIsRedundant() {
 		declareXyz();
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvuge x (_ bv200 8))"));
-		Assert.assertFalse(polyPoNe.addPolyRel(twoSided("(bvule (bvnot x) (_ bv100 8))")));
+		polyPoNe.addPolyRel(bvInequality("(bvuge x (_ bv200 8))"));
+		Assert.assertFalse(polyPoNe.addPolyRel(bvInequality("(bvule (bvnot x) (_ bv100 8))")));
 		final Term result = polyPoNe.and();
 		assertSameMeaning("stronger fact", parse("(bvuge x (_ bv200 8))"), result);
 		Assert.assertFalse("weaker fact was kept: " + result, result.toString().contains("bv100"));
@@ -931,8 +931,8 @@ public class PolyPoNeTwoSidedTest {
 		declareXyz();
 		// (bvnot x) >=s 0 means x <=s -1, which contradicts x >=s 5
 		final PolyPoNe polyPoNe = new PolyPoNe(mScript);
-		polyPoNe.addPolyRel(twoSided("(bvsle (_ bv5 8) x)"));
-		Assert.assertTrue(polyPoNe.addPolyRel(twoSided("(bvsle (_ bv0 8) (bvnot x))")));
+		polyPoNe.addPolyRel(bvInequality("(bvsle (_ bv5 8) x)"));
+		Assert.assertTrue(polyPoNe.addPolyRel(bvInequality("(bvsle (_ bv0 8) (bvnot x))")));
 	}
 
 	@Test
