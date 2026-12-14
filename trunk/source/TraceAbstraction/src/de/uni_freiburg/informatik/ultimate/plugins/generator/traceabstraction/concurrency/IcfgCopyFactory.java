@@ -58,21 +58,17 @@ public class IcfgCopyFactory implements ICopyActionFactory<IcfgEdge> {
 	public IcfgEdge copy(final IcfgEdge original, final UnmodifiableTransFormula newTransformula,
 			final UnmodifiableTransFormula newTransformulaWithBE) {
 		if (newTransformulaWithBE == null) {
-			if (original instanceof IcfgForkThreadCurrentTransition) {
-				return mEdgeBuilder.constructForkCurrentTransition((IcfgForkThreadCurrentTransition) original,
-						newTransformula, false);
+			if (original instanceof final IcfgForkThreadCurrentTransition forkCurrent) {
+				return mEdgeBuilder.constructForkCurrentTransition(forkCurrent, newTransformula, false);
 			}
-			if (original instanceof IcfgForkThreadOtherTransition) {
-				return mEdgeBuilder.constructForkOtherTransition((IcfgForkThreadOtherTransition) original,
-						newTransformula, false);
+			if (original instanceof final IcfgForkThreadOtherTransition forkOther) {
+				return mEdgeBuilder.constructForkOtherTransition(forkOther, newTransformula, false);
 			}
-			if (original instanceof IcfgJoinThreadCurrentTransition) {
-				return mEdgeBuilder.constructJoinCurrentTransition((IcfgJoinThreadCurrentTransition) original,
-						newTransformula, false);
+			if (original instanceof final IcfgJoinThreadCurrentTransition joinCurrent) {
+				return mEdgeBuilder.constructJoinCurrentTransition(joinCurrent, newTransformula, false);
 			}
-			if (original instanceof IcfgJoinThreadOtherTransition) {
-				return mEdgeBuilder.constructJoinOtherTransition((IcfgJoinThreadOtherTransition) original,
-						newTransformula, false);
+			if (original instanceof final IcfgJoinThreadOtherTransition joinOther) {
+				return mEdgeBuilder.constructJoinOtherTransition(joinOther, newTransformula, false);
 			}
 			return mEdgeBuilder.constructInternalTransition(original, original.getSource(), original.getTarget(),
 					newTransformula);
