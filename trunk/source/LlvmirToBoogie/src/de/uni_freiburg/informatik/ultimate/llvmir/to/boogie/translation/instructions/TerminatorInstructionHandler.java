@@ -39,6 +39,7 @@ import java.util.List;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.AssignmentStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BooleanLiteral;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.GotoStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
@@ -125,7 +126,8 @@ public final class TerminatorInstructionHandler {
 	/**
 	 * Constructs the statements for a conditional branch terminator.
 	 *
-	 * The branch is translated to an IfStatement with a GotoStatement for the true and for the false branch.
+	 * The branch is translated to an IfStatement with a GotoStatement for the true and for the false branch. The
+	 * condition can be a variable or a constant.
 	 *
 	 * @param ctx
 	 *            The parse tree context for the condbr terminator.
@@ -136,14 +138,15 @@ public final class TerminatorInstructionHandler {
 	public static Result handleCondBrTerm(final LLVMIRParser.CondBrTermContext ctx, final LlvmirLocation location) {
 		final Result result = new Result();
 
-		final String variableIdentifier = unifyIdentifier(ctx.value().LocalIdent().getText());
+		final Expression condition = ctx.value().constant() != null
+				? new BooleanLiteral(location, ctx.value().constant().getText().equals("true"))
+				: new IdentifierExpression(location, unifyIdentifier(ctx.value().LocalIdent().getText()));
 		final String thenLabelIdentifier = unifyIdentifier(ctx.label(0).LocalIdent().getText());
 		final String elseLabelIdentifier = unifyIdentifier(ctx.label(1).LocalIdent().getText());
 		final GotoStatement thenGoto = new GotoStatement(location, new String[] { thenLabelIdentifier });
 		final GotoStatement elseGoto = new GotoStatement(location, new String[] { elseLabelIdentifier });
-		final IdentifierExpression variableExpr = new IdentifierExpression(location, variableIdentifier);
 		final IfStatement ifStmt =
-				new IfStatement(location, variableExpr, new Statement[] { thenGoto }, new Statement[] { elseGoto });
+				new IfStatement(location, condition, new Statement[] { thenGoto }, new Statement[] { elseGoto });
 		result.addFuncBlock(ifStmt);
 
 		return result;
