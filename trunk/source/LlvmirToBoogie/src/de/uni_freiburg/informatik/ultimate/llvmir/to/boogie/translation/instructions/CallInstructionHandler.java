@@ -119,7 +119,7 @@ public final class CallInstructionHandler {
 				new VariableDeclaration(location, new Attribute[] {}, new VarList[] { varList });
 
 		final String[] fieldIdentifiers = { "e0", "e1" };
-		final Expression[] fieldValues = {};
+		final Expression[] fieldValues = new Expression[2];
 		final IntegerLiteral bitLengthLiteral = constructBitLengthLiteral(location, bitLength, false);
 		final BinaryExpression binaryExpr1 =
 				new BinaryExpression(location, Operator.ARITHMOD, operation, bitLengthLiteral);
@@ -127,12 +127,11 @@ public final class CallInstructionHandler {
 
 		final IntegerLiteral signedBitLengthLiteral = constructBitLengthLiteral(location, bitLength, isSigned);
 		final BinaryExpression binaryExpr2 =
-				new BinaryExpression(location, Operator.COMPGT, operation, signedBitLengthLiteral);
+				new BinaryExpression(location, Operator.COMPGEQ, operation, signedBitLengthLiteral);
 
-		final Expression expr =
-				isSigned ? new UnaryExpression(location, UnaryExpression.Operator.ARITHNEGATIVE, signedBitLengthLiteral)
-						: new IntegerLiteral(location, "0");
-		final BinaryExpression binaryExpr3 = new BinaryExpression(location, Operator.ARITHPLUS, operation, expr);
+		final Expression expr = isSigned ? new UnaryExpression(location, UnaryExpression.Operator.ARITHNEGATIVE,
+				constructBitLengthLiteral(location, bitLength, true)) : new IntegerLiteral(location, "0");
+		final BinaryExpression binaryExpr3 = new BinaryExpression(location, Operator.COMPLT, operation, expr);
 
 		final BinaryExpression binaryExpr4 = new BinaryExpression(location, Operator.LOGICOR, binaryExpr2, binaryExpr3);
 		fieldValues[1] = binaryExpr4;
@@ -169,8 +168,10 @@ public final class CallInstructionHandler {
 			final Set<String> onlyDeclaredFunctions) {
 		final LLVMIRParser.CallInstContext callInst = instructionType.callInst();
 		final LLVMIRParser.TypeContext typeContext = getCallResultType(callInst);
-		result.addFuncLocalVar(constructVarDecFromTypeContext(typeContext, identifier, location));
 		final String callIdentifier = callInst.value().constant().getText();
+		if (!callIdentifier.contains(".with.overflow.")) {
+			result.addFuncLocalVar(constructVarDecFromTypeContext(typeContext, identifier, location));
+		}
 		if (callIdentifier.equals("@reach_error")) {
 			result.addFuncBlock(constructAssertFalse(location));
 		} else if (callIdentifier.equals("@toupper")) {

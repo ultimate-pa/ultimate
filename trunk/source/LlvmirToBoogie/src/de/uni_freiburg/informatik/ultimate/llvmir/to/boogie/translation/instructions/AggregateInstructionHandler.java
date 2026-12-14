@@ -53,7 +53,8 @@ public final class AggregateInstructionHandler {
 	/**
 	 * Constructs the local variable and the assignment for an extractvalue instruction.
 	 *
-	 * Only values of a struct type are supported. The assigned value is the struct field at the given index.
+	 * Only values of a struct type are supported. The assigned value is the struct field at the given index, which is
+	 * named "e" + index. 
 	 *
 	 * @param result
 	 *            The result to which the local variable and the assignment are added.
@@ -82,7 +83,7 @@ public final class AggregateInstructionHandler {
 				constructExpressionFromValue(instructionType.extractValueInst().typeValue().value(),
 						instructionType.extractValueInst().typeValue().firstClassType().concreteType(), location,
 						false),
-				String.valueOf(indexNumber));
+				"e" + indexNumber);
 		final VariableLHS varLhs = new VariableLHS(location, identifier);
 		final AssignmentStatement assignment =
 				new AssignmentStatement(location, new LeftHandSide[] { varLhs }, new Expression[] { structAccessExpr });
