@@ -43,6 +43,7 @@ import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.InterruptRegionAnnotator.RegionInfo;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 /**
@@ -66,7 +67,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private final Map<String, Set<L>> mProcNameToIsrEntries = new HashMap<>();
 
 	private final IIcfg<?> mIcfg;
-	private final Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> mRegions;
+	private final Map<IIcfgTransition<?>, RegionInfo> mRegions;
 
 	/**
 	 * Constructor for an AtomicInterruptIndependenceRelation for the program represented as ICFG and wrt. the
@@ -85,7 +86,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	/** Uses validated ISR regions when available and supports annotation traversal for legacy graphs. */
 	public AtomicInterruptIndependenceRelation(final IIndependenceRelation<S, L> underlying, final IIcfg<?> icfg,
-			final Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> regions) {
+			final Map<IIcfgTransition<?>, RegionInfo> regions) {
 		mRegions = regions;
 		mUnderlying = underlying;
 		mIsrDependenceCache = new HashMap<>();
@@ -160,8 +161,10 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	@SuppressWarnings("unchecked")
 	private Dependence compareRegions(final L a, final L b) {
-		final var regionA = (Set<L>) mRegions.getOrDefault(a, Set.of(a));
-		final var regionB = (Set<L>) mRegions.getOrDefault(b, Set.of(b));
+		final var infoA = mRegions.get(a);
+		final var infoB = mRegions.get(b);
+		final var regionA = infoA == null ? Set.of(a) : (Set<L>) infoA.members();
+		final var regionB = infoB == null ? Set.of(b) : (Set<L>) infoB.members();
 		return mIsrDependenceCache.computeIfAbsent(new Pair<>(regionA, regionB), pair -> {
 			for (final L left : regionA) {
 				for (final L right : regionB) {

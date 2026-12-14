@@ -237,7 +237,7 @@ public class MainTranslator {
 		final TypeSizeAndOffsetComputer typeSizeAndOffsetComputer = new TypeSizeAndOffsetComputer(typeSizes,
 				expressionTranslation, typeHandler, translationSettings.useBitpreciseBitfields());
 
-		final InterruptRequestHandler irqHandler = new InterruptRequestHandler();
+		final InterruptRequestHandler irqHandler = prerunCHandler.collectInterruptRequests(nodes);
 
 		final CHandler mainCHandler = new CHandler(prerunCHandler, procedureManager, staticObjectsHandler, typeHandler,
 				expressionTranslation, typeSizeAndOffsetComputer, nameHandler, flatSymbolTable, typeSizes, irqHandler);

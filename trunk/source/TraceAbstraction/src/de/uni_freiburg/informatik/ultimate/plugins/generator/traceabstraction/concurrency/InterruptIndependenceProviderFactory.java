@@ -1,7 +1,6 @@
 package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency;
 
 import java.util.Map;
-import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -16,6 +15,7 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.in
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.IndependenceSettings.AbstractionType;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.IndependenceSettings.IndependenceType;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.InterruptRegionAnnotator;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.InterruptRegionAnnotator.RegionInfo;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
 
@@ -23,7 +23,7 @@ public class InterruptIndependenceProviderFactory<L extends IIcfgTransition<?>> 
 
 	private final TAPreferences mPreferences;
 	private IIcfg<IcfgLocation> mIcfg;
-	private Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> mRegions;
+	private Map<IIcfgTransition<?>, RegionInfo> mRegions;
 
 	public InterruptIndependenceProviderFactory(final IUltimateServiceProvider services, final TAPreferences pref,
 			final ICopyActionFactory<L> copyFactory, final IIcfg<IcfgLocation> root) {

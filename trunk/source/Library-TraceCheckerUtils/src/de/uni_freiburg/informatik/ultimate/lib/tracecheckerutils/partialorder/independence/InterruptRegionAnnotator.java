@@ -49,8 +49,8 @@ public final class InterruptRegionAnnotator {
 	}
 
 	/** Annotates marked regions and indexes their guards and body edges by membership. */
-	public static Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> annotate(final IIcfg<?> icfg) {
-		final Map<IIcfgTransition<?>, Set<IIcfgTransition<?>>> membership = new HashMap<>();
+	public static Map<IIcfgTransition<?>, RegionInfo> annotate(final IIcfg<?> icfg) {
+		final Map<IIcfgTransition<?>, RegionInfo> membership = new HashMap<>();
 		for (final var region : collectRegions(icfg)) {
 			final var entry = region.boundary().asAnnotation(ISRLocation.ENTRY);
 			entry.annotate(region.guard());
@@ -61,9 +61,9 @@ public final class InterruptRegionAnnotator {
 
 			final Set<IIcfgTransition<?>> members = new HashSet<>(region.body());
 			members.add(region.guard());
-			final var immutableMembers = Set.copyOf(members);
+			final var info = new RegionInfo(members, region.containsLoop(), region.containsBranching());
 			for (final var edge : members) {
-				membership.put(edge, immutableMembers);
+				membership.put(edge, info);
 			}
 		}
 		return Map.copyOf(membership);
@@ -138,13 +138,21 @@ public final class InterruptRegionAnnotator {
 			exits.add(completion.getSource());
 		}
 
-		final var pending = new ArrayDeque<IcfgLocation>();
+		final var pending = new ArrayDeque<DfsVisit>();
+		final Set<IcfgLocation> active = new HashSet<>();
 		final Set<IcfgLocation> interior = new HashSet<>();
 		final Set<IcfgLocation> reachedExits = new HashSet<>();
 		final Set<IIcfgTransition<?>> body = new HashSet<>();
-		pending.push(guard.getTarget());
+		boolean containsLoop = false;
+		boolean containsBranching = false;
+		pending.push(new DfsVisit(guard.getTarget(), false));
 		while (!pending.isEmpty()) {
-			final var location = pending.pop();
+			final var visit = pending.pop();
+			final var location = visit.location();
+			if (visit.leaving()) {
+				active.remove(location);
+				continue;
+			}
 			require(location != dispatcher && procedure.equals(location.getProcedure())
 					&& location != icfg.getProcedureExitNodes().get(procedure),
 					procedure, "handler left its region without a completion marker");
@@ -152,12 +160,17 @@ public final class InterruptRegionAnnotator {
 				reachedExits.add(location);
 				continue;
 			}
+			containsLoop |= active.contains(location);
 			if (interior.add(location)) {
-				require(!location.getOutgoingEdges().isEmpty(), procedure, "unmarked terminal location in handler");
-				for (final var edge : location.getOutgoingEdges()) {
+				active.add(location);
+				pending.push(new DfsVisit(location, true));
+				final var outgoing = location.getOutgoingEdges();
+				require(!outgoing.isEmpty(), procedure, "unmarked terminal location in handler");
+				containsBranching |= outgoing.size() > 1;
+				for (final var edge : outgoing) {
 					require(edge instanceof IIcfgInternalTransition<?>, procedure, "handler contains a non-internal edge");
 					body.add(edge);
-					pending.push(edge.getTarget());
+					pending.push(new DfsVisit(edge.getTarget(), false));
 				}
 			}
 		}
@@ -173,7 +186,7 @@ public final class InterruptRegionAnnotator {
 					procedure, "completion marker does not leave the handler");
 		}
 
-		return new Region(boundary, guard, interior, body);
+		return new Region(boundary, guard, interior, body, containsLoop, containsBranching);
 	}
 
 	private static void checkIncomingEdges(final IcfgLocation location, final IIcfgTransition<?> guard,
@@ -188,7 +201,20 @@ public final class InterruptRegionAnnotator {
 		}
 	}
 
+	/**
+	 * Membership and control-flow properties of an ISR region. The members include the dispatch guard. The flags
+	 * describe the body, including branches to error locations and excluding the dispatcher and completion edges.
+	 */
+	public record RegionInfo(Set<IIcfgTransition<?>> members, boolean containsLoop, boolean containsBranching) {
+		public RegionInfo {
+			members = Set.copyOf(members);
+		}
+	}
+
 	record Region(InterruptBoundary boundary, IIcfgTransition<?> guard, Set<IcfgLocation> interior,
-			Set<IIcfgTransition<?>> body) {
+			Set<IIcfgTransition<?>> body, boolean containsLoop, boolean containsBranching) {
+	}
+
+	private record DfsVisit(IcfgLocation location, boolean leaving) {
 	}
 }

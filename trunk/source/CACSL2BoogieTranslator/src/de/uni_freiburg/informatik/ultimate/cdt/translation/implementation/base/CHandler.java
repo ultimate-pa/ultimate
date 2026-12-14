@@ -186,6 +186,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.c
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.chandler.TypeSizes;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.expressiontranslation.ExpressionTranslation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.function.InterruptFunctionHandler;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.irq.InterruptRequestCollector;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.irq.InterruptRequestHandler;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.AssertLibraryModel;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.AtomicLibraryModel;
@@ -208,6 +209,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.l
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.StringLibraryModel;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.SvcompLibraryModel;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.TimeLibraryModel;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.UltimateBuiltInFunctions;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.library.VariadicLibraryModel;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfo;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfoBuilder;
@@ -627,6 +629,11 @@ public class CHandler {
 		copyGlobalsFromPrerun(prerunCHandler.mSymbolTable);
 	}
 
+	InterruptRequestHandler collectInterruptRequests(final List<DecoratedUnit> units) {
+		assert mIsPrerun;
+		return InterruptRequestCollector.collect(units, mSymbolTable, mTypeSizes, mLocationFactory);
+	}
+
 	private void copyGlobalsFromPrerun(final FlatSymbolTable prerunSymbolTable) {
 		final ASTType pointerType = mTypeHandler.constructPointerType(null);
 		for (final var entry : prerunSymbolTable.getGlobalScope().entrySet()) {
@@ -684,6 +691,8 @@ public class CHandler {
 				new SvcompLibraryModel(helper, mAuxVarInfoBuilder, mExpressionTranslation, mNameHandler,
 						mSettings.checkErrorFunction(), mExprResultTransformer, mMemoryHandler, this),
 				new TimeLibraryModel(helper, mExpressionTranslation, mAuxVarInfoBuilder),
+				new UltimateBuiltInFunctions(helper, mExprResultTransformer, mAuxVarInfoBuilder, mStaticObjectsHandler,
+						mTypeHandler, mTypeSizes, mIrqHandler),
 				new VariadicLibraryModel(helper, mMemoryHandler, mProcedureManager, mTypeHandler,
 						mExprResultTransformer, mAuxVarInfoBuilder),
 				new StdintLibraryModel(), new LimitsLibraryModel(mTypeSizes, helper), new StdboolLibraryModel(helper),

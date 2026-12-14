@@ -23,10 +23,11 @@
 
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.irq;
 
-import java.util.HashMap;
+import java.math.BigInteger;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Manages interrupt requests (IRQs).
@@ -35,52 +36,65 @@ import java.util.stream.Collectors;
  */
 public class InterruptRequestHandler {
 
-	private final Map<Integer, InterruptRequest> mIrqs;
+	/** Reserved array index for C values that do not identify a registered IRQ. */
+	public static final int UNKNOWN_IRQ_INDEX = 0;
 
-	private int mIrqFreeNum;
-
-	public InterruptRequestHandler() {
-		mIrqs = new HashMap<>();
-		mIrqFreeNum = 1;
-	}
+	private final Map<String, InterruptRequest> mIrqsByName = new LinkedHashMap<>();
+	private final Map<Integer, InterruptRequest> mIrqsByIndex = new LinkedHashMap<>();
+	private final Map<BigInteger, InterruptRequest> mIrqsByCValue = new LinkedHashMap<>();
+	private final Map<String, BigInteger> mCValuesByName = new LinkedHashMap<>();
 
 	public boolean register(final String name) {
-		return register(name, mIrqFreeNum);
-	}
-
-	public boolean register(final String name, final int num) {
-		final boolean containsIrq = mIrqs.values().stream().anyMatch(irq -> irq.getName().equals(name));
-
-		if (!containsIrq) {
-			mIrqs.putIfAbsent(num, new InterruptRequest(name, mIrqFreeNum));
-			mIrqFreeNum += 1;
-		}
-
+		mIrqsByName.computeIfAbsent(name, key -> {
+			final int index = mIrqsByIndex.size() + 1;
+			final var irq = new InterruptRequest(key, index);
+			mIrqsByIndex.put(index, irq);
+			return irq;
+		});
 		return true;
 	}
 
+	/** Registers an IRQ whose name also denotes a C enumeration constant. */
+	public boolean register(final String name, final BigInteger cValue) {
+		final var byValue = mIrqsByCValue.get(cValue);
+		final var previousValue = mCValuesByName.get(name);
+		if ((byValue != null && !name.equals(byValue.getName()))
+				|| (previousValue != null && !previousValue.equals(cValue))) {
+			return false;
+		}
+		register(name);
+		mIrqsByCValue.put(cValue, getIrq(name));
+		mCValuesByName.put(name, cValue);
+		return true;
+	}
+
+	public Map<BigInteger, InterruptRequest> getIrqsByCValue() {
+		return Collections.unmodifiableMap(mIrqsByCValue);
+	}
+
 	public List<InterruptRequest> getIrqs() {
-		return mIrqs.values().stream().collect(Collectors.toList());
+		return List.copyOf(mIrqsByName.values());
 	}
 
 	public boolean hasIrq(final InterruptRequest irq) {
-		return getIrqs().contains(irq);
+		return irq.equals(getIrq(irq.getNum()));
 	}
 
 	public InterruptRequest getIrq(final String name) {
-		return mIrqs.values().stream().filter(irq -> irq.getName().equals(name)).findFirst().orElse(null);
+		return mIrqsByName.get(name);
 	}
 
-	public InterruptRequest getIrq(final int num) {
-		return mIrqs.getOrDefault(num, null);
+	/** Returns the IRQ with the given internal index. */
+	public InterruptRequest getIrq(final int index) {
+		return mIrqsByIndex.get(index);
 	}
 
 	public boolean hasIrq(final String name) {
-		return (getIrq(name) != null) ? true : false;
+		return mIrqsByName.containsKey(name);
 	}
 
-	public boolean hasIrq(final int num) {
-		return mIrqs.containsKey(num);
+	public boolean hasIrq(final int index) {
+		return mIrqsByIndex.containsKey(index);
 	}
 
 }

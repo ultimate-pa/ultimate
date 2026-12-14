@@ -288,6 +288,9 @@ public final class SFO {
 		 */
 		RETURNED("ret"),
 
+		/** Holds a function argument while later arguments are evaluated. */
+		FUNCTION_ARGUMENT("arg"),
+
 		/**
 		 * Auxiliary variable used to specify the dimension of an array.
 		 */
