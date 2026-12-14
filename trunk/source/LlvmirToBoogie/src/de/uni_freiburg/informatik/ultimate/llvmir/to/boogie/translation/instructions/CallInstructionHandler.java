@@ -27,7 +27,6 @@
 package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions;
 
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.constructSpecFromIdentifier;
-import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.ProcedureDeclarationBuilder.getProcedureFromDeclarations;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.TypeDeclarationBuilder.bitLengthPairExists;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.TypeDeclarationBuilder.constructBitLengthPairTypeDeclaration;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromTypeContext;
@@ -39,6 +38,7 @@ import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.u
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructSignedExpression;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.getBitLengthFromType;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.unifyIdentifier;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.ADDRESS_IDENTIFIER;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.MEMORY_IDENTIFIER;
 
 import java.math.BigInteger;
@@ -61,11 +61,8 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IfThenElseExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IntegerLiteral;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.LeftHandSide;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.ModifiesSpecification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.NamedAttribute;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.NamedType;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.Procedure;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.Specification;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.StructConstructor;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.UnaryExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VarList;
@@ -199,7 +196,7 @@ public final class CallInstructionHandler {
 		} else if (onlyDeclaredFunctions.contains(callIdentifier) && !callIdentifier.startsWith("@llvm.")) {
 			addNondetStatements(result, typeContext, callIdentifier, identifier, location);
 		} else {
-			addModifiedGlobalVars(result, callIdentifier, location, declarations);
+			addModifiedGlobalVars(result, location);
 			final ArrayList<Expression> args = new ArrayList<>();
 			for (final LLVMIRParser.ArgContext arg : callInst.args().arg()) {
 				args.add(constructExpressionFromValue(arg.value(), arg.concreteType(), location, false));
@@ -218,14 +215,14 @@ public final class CallInstructionHandler {
 	 *            The parse tree context for the call instruction.
 	 * @param location
 	 *            The location in the source code where this instruction is defined.
-	 * @param declarations
-	 *            The declarations of the translation so far.
+	 * @param onlyDeclaredFunctions
+	 *            The identifiers of the functions that are only declared anad not defined.
 	 * @return A Result object containing the CallStatement or AssertStatement.
 	 * @throws AssertionError
 	 *             if the called procedure is not declared.
 	 */
 	public static Result handleCallInstWithoutResult(final LLVMIRParser.CallInstContext ctx,
-			final LlvmirLocation location, final ArrayList<Declaration> declarations) {
+			final LlvmirLocation location, final Set<String> onlyDeclaredFunctions) {
 		final Result result = new Result();
 
 		final String callIdentifier = ctx.value().constant().getText();
@@ -238,8 +235,10 @@ public final class CallInstructionHandler {
 			addMemcpyStatements(result, ctx, location);
 		} else if (callIdentifier.equals("@printf")) {
 			// This call can be ignored as it is not relevant for the Boogie translation
+		} else if (onlyDeclaredFunctions.contains(callIdentifier) && !callIdentifier.startsWith("@llvm.")) {
+			// The function is only declared, so the call can be ignored
 		} else {
-			addModifiedGlobalVars(result, callIdentifier, location, declarations);
+			addModifiedGlobalVars(result, location);
 			final ArrayList<Expression> args = new ArrayList<>();
 			for (final LLVMIRParser.ArgContext arg : ctx.args().arg()) {
 				args.add(constructExpressionFromValue(arg.value(), arg.concreteType(), location, false));
@@ -425,31 +424,16 @@ public final class CallInstructionHandler {
 	}
 
 	/**
-	 * Adds the modified global variables of the called procedure to the result.
+	 * Adds the global variables that the called procedure may modify to the result.
 	 *
 	 * @param result
 	 *            The result to which the modified global variables are added.
-	 * @param callIdentifier
-	 *            The identifier of the called procedure.
 	 * @param location
 	 *            The location in the source code where the instruction is defined.
-	 * @param declarations
-	 *            The declarations of the translation so far.
-	 * @throws AssertionError
-	 *             if the called procedure is not declared.
 	 */
-	private static void addModifiedGlobalVars(final Result result, final String callIdentifier,
-			final LlvmirLocation location, final ArrayList<Declaration> declarations) {
-		final Procedure proc = getProcedureFromDeclarations(unifyIdentifier(callIdentifier), declarations);
-		for (final Specification spec : proc.getSpecification()) {
-			if (!(spec instanceof ModifiesSpecification)) {
-				continue;
-			}
-			for (final VariableLHS varLhs : ((ModifiesSpecification) spec).getIdentifiers()) {
-				final String varIdentifier = varLhs.getIdentifier();
-				result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(varIdentifier, location));
-			}
-		}
+	private static void addModifiedGlobalVars(final Result result, final LlvmirLocation location) {
+		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(MEMORY_IDENTIFIER, location));
+		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(ADDRESS_IDENTIFIER, location));
 	}
 
 	/**

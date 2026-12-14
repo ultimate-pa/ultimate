@@ -127,7 +127,7 @@ public final class ProcedureDeclarationBuilder {
 
 		for (final LLVMIRParser.ParamContext param : params) {
 			PrimitiveType paramType = null;
-			if (param.type().intType().getText().equals("i1")) {
+			if (param.type().intType() != null && param.type().intType().getText().equals("i1")) {
 				paramType = new PrimitiveType(location, "bool");
 			} else {
 				paramType = new PrimitiveType(location, "int");

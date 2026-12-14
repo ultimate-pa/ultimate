@@ -513,7 +513,7 @@ public class LlvmirToBoogieVisitor extends LLVMIRBaseVisitor<Result> {
 	 */
 	@Override
 	public Result visitCallInst(final LLVMIRParser.CallInstContext ctx) {
-		return handleCallInstWithoutResult(ctx, constructLocation(ctx), mDeclarations);
+		return handleCallInstWithoutResult(ctx, constructLocation(ctx), mOnlyDeclaredFunctions);
 	}
 
 	/**
