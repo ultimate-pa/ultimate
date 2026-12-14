@@ -26,9 +26,16 @@
  */
 package de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.instructions;
 
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromString;
 import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.declarations.VariableDeclarationBuilder.constructVarDecFromTypeContext;
+import static de.uni_freiburg.informatik.ultimate.llvmir.to.boogie.translation.util.BoogieExpressionHelper.constructExpressionFromValue;
 
+import de.uni_freiburg.informatik.ultimate.boogie.ast.AssignmentStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.HavocStatement;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.LeftHandSide;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
 import de.uni_freiburg.informatik.ultimate.core.lib.models.annotation.Overapprox;
 import de.uni_freiburg.informatik.ultimate.lib.llvmir.LLVMIRParser;
@@ -77,10 +84,10 @@ public final class BitwiseInstructionHandler {
 	}
 
 	/**
-	 * Constructs the local variable and a havoc statement for an and instruction.
+	 * Constructs the local variable and the statements for an and instruction.
 	 *
 	 * @param result
-	 *            The result to which the local variable and the havoc statement are added.
+	 *            The result to which the local variable and the statements are added.
 	 * @param instructionType
 	 *            The value instruction context from the LLVM IR parse tree.
 	 * @param identifier
@@ -90,15 +97,15 @@ public final class BitwiseInstructionHandler {
 	 */
 	public static void handleAndInst(final Result result, final LLVMIRParser.ValueInstructionContext instructionType,
 			final String identifier, final LlvmirLocation location) {
-		constructHavocStatementFromTypeValue(result, instructionType.andInst().typeValue(), location, identifier,
-				"andInst");
+		addBitwiseOperation(result, instructionType.andInst().typeValue(), instructionType.andInst().value(),
+				Operator.LOGICAND, identifier, location, "andInst");
 	}
 
 	/**
-	 * Constructs the local variable and a havoc statement for an or instruction.
+	 * Constructs the local variable and the statements for an or instruction.
 	 *
 	 * @param result
-	 *            The result to which the local variable and the havoc statement are added.
+	 *            The result to which the local variable and the statements are added.
 	 * @param instructionType
 	 *            The value instruction context from the LLVM IR parse tree.
 	 * @param identifier
@@ -108,15 +115,15 @@ public final class BitwiseInstructionHandler {
 	 */
 	public static void handleOrInst(final Result result, final LLVMIRParser.ValueInstructionContext instructionType,
 			final String identifier, final LlvmirLocation location) {
-		constructHavocStatementFromTypeValue(result, instructionType.orInst().typeValue(), location, identifier,
-				"orInst");
+		addBitwiseOperation(result, instructionType.orInst().typeValue(), instructionType.orInst().value(),
+				Operator.LOGICOR, identifier, location, "orInst");
 	}
 
 	/**
-	 * Constructs the local variable and a havoc statement for a xor instruction.
+	 * Constructs the local variable and the statements for a xor instruction.
 	 *
 	 * @param result
-	 *            The result to which the local variable and the havoc statement are added.
+	 *            The result to which the local variable and the statements are added.
 	 * @param instructionType
 	 *            The value instruction context from the LLVM IR parse tree.
 	 * @param identifier
@@ -126,8 +133,8 @@ public final class BitwiseInstructionHandler {
 	 */
 	public static void handleXorInst(final Result result, final LLVMIRParser.ValueInstructionContext instructionType,
 			final String identifier, final LlvmirLocation location) {
-		constructHavocStatementFromTypeValue(result, instructionType.xorInst().typeValue(), location, identifier,
-				"xorInst");
+		addBitwiseOperation(result, instructionType.xorInst().typeValue(), instructionType.xorInst().value(),
+				Operator.COMPNEQ, identifier, location, "xorInst");
 	}
 
 	/**
@@ -182,5 +189,42 @@ public final class BitwiseInstructionHandler {
 			final String identifier, final LlvmirLocation location) {
 		constructHavocStatementFromTypeValue(result, instructionType.lShrInst().typeValue(), location, identifier,
 				"lShrInst");
+	}
+
+	/**
+	 * Constructs the local variable and the statements for a bitwise instruction.
+	 *
+	 * On i1 the instruction is translated exactly with the given boolean operator, for other types the result is
+	 * havoced.
+	 *
+	 * @param result
+	 *            The result to which the local variable and the statements are added.
+	 * @param typeValue
+	 *            The type and the first operand of the instruction.
+	 * @param secondValue
+	 *            The second operand of the instruction.
+	 * @param operator
+	 *            The boolean operator that is used on i1.
+	 * @param identifier
+	 *            The identifier of the local variable that receives the result.
+	 * @param location
+	 *            The location in the source code where this instruction is defined.
+	 * @param instructionName
+	 *            The name of the instruction for the havoc statement.
+	 */
+	private static void addBitwiseOperation(final Result result, final LLVMIRParser.TypeValueContext typeValue,
+			final LLVMIRParser.ValueContext secondValue, final Operator operator, final String identifier,
+			final LlvmirLocation location, final String instructionName) {
+		if (!typeValue.firstClassType().getText().equals("i1")) {
+			constructHavocStatementFromTypeValue(result, typeValue, location, identifier, instructionName);
+			return;
+		}
+		final Expression left =
+				constructExpressionFromValue(typeValue.value(), typeValue.firstClassType(), location, false);
+		final Expression right = constructExpressionFromValue(secondValue, typeValue.firstClassType(), location, false);
+		result.addFuncLocalVar(constructVarDecFromString("bool", identifier, location));
+		result.addFuncBlock(
+				new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, identifier) },
+						new Expression[] { new BinaryExpression(location, operator, left, right) }));
 	}
 }

@@ -173,6 +173,8 @@ public final class CallInstructionHandler {
 		final String callIdentifier = callInst.value().constant().getText();
 		if (callIdentifier.equals("@reach_error")) {
 			result.addFuncBlock(constructAssertFalse(location));
+		} else if (callIdentifier.equals("@toupper")) {
+			result.addFuncBlock(constructToupperAssignment(callInst.args().arg(0), identifier, location));
 		} else if (callIdentifier.equals("@printf")) {
 			result.addFuncBlock(constructHavocStatement(identifier, location));
 		} else if (callIdentifier.equals("@malloc")) {
@@ -516,4 +518,31 @@ public final class CallInstructionHandler {
 		result.addFuncModifiedGlobalVar(constructSpecFromIdentifier(MEMORY_IDENTIFIER, location));
 
 	}
+
+	/**
+	 * Constructs the assignment for a call of toupper.
+	 *
+	 * Lowercase letters from 'a' (97) to 'z' (122) are converted to uppercase by subtracting 32, all other values stay
+	 * the same.
+	 *
+	 * @param arg
+	 *            The argument of the call.
+	 * @param identifier
+	 *            The identifier of the local variable that receives the result.
+	 * @param location
+	 *            The location in the source code where this instruction is defined.
+	 * @return The assignment of the result.
+	 */
+	private static AssignmentStatement constructToupperAssignment(final LLVMIRParser.ArgContext arg,
+			final String identifier, final LlvmirLocation location) {
+		final Expression c = constructExpressionFromValue(arg.value(), arg.concreteType(), location, false);
+		final Expression isLowercase = new BinaryExpression(location, Operator.LOGICAND,
+				new BinaryExpression(location, Operator.COMPLEQ, new IntegerLiteral(location, "97"), c),
+				new BinaryExpression(location, Operator.COMPLEQ, c, new IntegerLiteral(location, "122")));
+		final Expression uppercase =
+				new BinaryExpression(location, Operator.ARITHMINUS, c, new IntegerLiteral(location, "32"));
+		return new AssignmentStatement(location, new LeftHandSide[] { new VariableLHS(location, identifier) },
+				new Expression[] { new IfThenElseExpression(location, isLowercase, uppercase, c) });
+	}
+
 }
