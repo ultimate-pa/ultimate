@@ -29,20 +29,27 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.c
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.CfgSmtToolkit;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgEdge;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgEdgeFactory;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.debugidentifiers.StringDebugIdentifier;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions.UnmodifiableTransFormula;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 
 public class IcfgSymmetricDifferenceFactory implements ISymmetricDifferenceActionFactory<IcfgEdge> {
-
 	private final IcfgEdgeFactory mIcfgEdgeFactory;
+	private final IcfgLocation mDummyLocation;
 
 	public IcfgSymmetricDifferenceFactory(final CfgSmtToolkit cfgSmtToolkit) {
 		mIcfgEdgeFactory = cfgSmtToolkit.getIcfgEdgeFactory();
+
+		// We use a dummy ICFG location for the IcfgEdges we create.
+		// Using existing locations leads to problems in SdHoareTripleChecker (specifically InternalCheckHelper), in
+		// particular if the action seems to switch to a different procedure.
+		// TODO Make sure this workaround does not cause (other) problems.
+		mDummyLocation = new IcfgLocation(new StringDebugIdentifier("___dummy_location___"), "___dummy_procedure___");
 	}
 
 	@Override
 	public IcfgEdge create(final IcfgEdge letter1, final IcfgEdge letter2, final UnmodifiableTransFormula difference) {
-		return mIcfgEdgeFactory.createInternalTransition(letter1.getSource(), letter2.getTarget(), null, difference);
+		return mIcfgEdgeFactory.createInternalTransition(mDummyLocation, mDummyLocation, null, difference);
 	}
-
 }
