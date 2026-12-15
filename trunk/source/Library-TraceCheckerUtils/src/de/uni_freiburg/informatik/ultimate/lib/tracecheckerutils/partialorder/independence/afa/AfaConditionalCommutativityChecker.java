@@ -101,6 +101,11 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 			return new Result<>(ResultType.ALREADY_INDEPENDENT);
 		}
 
+		// TODO Instead of hard-coding this check here, consult the independence relation.
+		if (fromSameThread(letter1, letter2)) {
+			return new Result<>(ResultType.NO_COMMUTATIVITY_POSSIBLE);
+		}
+
 		// Compute the symmetric difference
 		final UnmodifiableTransFormula difference = mDifference.compute(letter1, letter2);
 
@@ -192,6 +197,14 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 	}
 
 	public enum ResultType {
-		ALREADY_INDEPENDENT, PROOF_IMPERFECT, UNKNOWN_CHECK, FAILURE, SUCCESS
+		ALREADY_INDEPENDENT, NO_COMMUTATIVITY_POSSIBLE, PROOF_IMPERFECT, UNKNOWN_CHECK, FAILURE, SUCCESS
+	}
+
+	private boolean fromSameThread(final L a, final L b) {
+		// TODO avoid code duplication from ThreadSeparatingIndependenceRelation
+		return Objects.equals(a.getPrecedingProcedure(), b.getPrecedingProcedure())
+				|| Objects.equals(a.getPrecedingProcedure(), b.getSucceedingProcedure())
+				|| Objects.equals(a.getSucceedingProcedure(), b.getPrecedingProcedure())
+				|| Objects.equals(a.getSucceedingProcedure(), b.getSucceedingProcedure());
 	}
 }

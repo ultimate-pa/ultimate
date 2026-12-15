@@ -77,7 +77,10 @@ public class ThreadSeparatingIndependenceRelation<S, L extends IAction> implemen
 	}
 
 	private boolean fromSameThread(final L a, final L b) {
-		return Objects.equals(a.getPrecedingProcedure(), b.getPrecedingProcedure());
+		return Objects.equals(a.getPrecedingProcedure(), b.getPrecedingProcedure())
+				|| Objects.equals(a.getPrecedingProcedure(), b.getSucceedingProcedure())
+				|| Objects.equals(a.getSucceedingProcedure(), b.getPrecedingProcedure())
+				|| Objects.equals(a.getSucceedingProcedure(), b.getSucceedingProcedure());
 	}
 
 	@Override

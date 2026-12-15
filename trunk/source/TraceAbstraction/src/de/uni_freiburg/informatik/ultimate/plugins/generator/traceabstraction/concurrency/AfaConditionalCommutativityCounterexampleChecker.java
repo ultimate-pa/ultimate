@@ -146,6 +146,9 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 					case UNKNOWN_CHECK, FAILURE:
 						mLogger.info("Commutativity condition check yielded %s.", checkResult.getType());
 						break;
+					case NO_COMMUTATIVITY_POSSIBLE:
+						mLogger.info("Statements cannot be independent.");
+						break;
 					}
 					// searching for another c is pointless so we skip to the next pair
 					break;
