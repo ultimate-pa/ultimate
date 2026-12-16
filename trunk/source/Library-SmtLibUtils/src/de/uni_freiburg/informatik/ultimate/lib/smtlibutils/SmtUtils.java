@@ -101,7 +101,8 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 /**
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
- * @author Alexander Nutz (nutz@informatik.uni-freiburg.de) (methods added by me are marked specifically)
+ * @author Alexander Nutz (nutz@informatik.uni-freiburg.de) (methods added by me
+ *         are marked specifically)
  */
 public final class SmtUtils {
 
@@ -111,7 +112,8 @@ public final class SmtUtils {
 	private static final String ERROR_MESSAGE_UNKNOWN_ENUM_CONSTANT = "unknown enum constant ";
 	private static final String ERROR_MSG_UNKNOWN_SORT = "unknown sort ";
 	/**
-	 * Avoid the construction of "bvadd" with more than two arguments and use nested "bvadd" terms instead.
+	 * Avoid the construction of "bvadd" with more than two arguments and use nested
+	 * "bvadd" terms instead.
 	 */
 	private static final boolean BINARY_BITVECTOR_SUM_WORKAROUND = false;
 
@@ -121,8 +123,9 @@ public final class SmtUtils {
 	public static final String FP_TO_IEEE_BV_EXTENSION = "fp.to_ieee_bv";
 
 	/**
-	 * Enum for conjunctions and disjunctions. The toString method returns the string that is required to construct a
-	 * term via {@link Script#term} or {@link SmtUtils#unfTerm}
+	 * Enum for conjunctions and disjunctions. The toString method returns the
+	 * string that is required to construct a term via {@link Script#term} or
+	 * {@link SmtUtils#unfTerm}
 	 *
 	 */
 	public enum Junction {
@@ -147,10 +150,13 @@ public final class SmtUtils {
 
 		SIMPLIFY_DDA2(true),
 
+		SIMPLIFY_DDA3(true),
+
 		POLY_PAC(false),
 
 		/**
-		 * Simplification that uses the (non-standard) simplify command which is implemented by some SMT solvers.
+		 * Simplification that uses the (non-standard) simplify command which is
+		 * implemented by some SMT solvers.
 		 */
 		NATIVE(false),
 
@@ -173,8 +179,8 @@ public final class SmtUtils {
 	private static final boolean EXTENDED_LOCAL_SIMPLIFICATION = true;
 
 	/**
-	 * Has problems with {@link ElimStore3}. Set to true once {@link ElimStore3} has been replace by
-	 * {@link ElimStorePlain}.
+	 * Has problems with {@link ElimStore3}. Set to true once {@link ElimStore3} has
+	 * been replace by {@link ElimStorePlain}.
 	 */
 	private static final boolean FLATTEN_ARRAY_TERMS = true;
 	private static final boolean DEBUG_ASSERT_ULTIMATE_NORMAL_FORM = false;
@@ -203,6 +209,7 @@ public final class SmtUtils {
 		if (!SmtUtils.isTrueLiteral(context) && simplificationTechnique != SimplificationTechnique.POLY_PAC
 				&& simplificationTechnique != SimplificationTechnique.SIMPLIFY_DDA
 				&& simplificationTechnique != SimplificationTechnique.SIMPLIFY_DDA2
+				&& simplificationTechnique != SimplificationTechnique.SIMPLIFY_DDA3
 				&& simplificationTechnique != SimplificationTechnique.NATIVE
 				&& simplificationTechnique != SimplificationTechnique.NONE) {
 			throw new UnsupportedOperationException(
@@ -240,6 +247,9 @@ public final class SmtUtils {
 			break;
 		case SIMPLIFY_DDA2:
 			simplified = SimplifyDDA2.simplify(services, mgdScript, context, formula);
+			break;
+		case SIMPLIFY_DDA3:
+			simplified = SimplifyDDA3.simplify(services, mgdScript, context, formula);
 			break;
 		case SIMPLIFY_QUICK:
 			simplified = new SimplifyQuick(mgdScript.getScript(), services).getSimplifiedTerm(formula);
@@ -342,11 +352,10 @@ public final class SmtUtils {
 	 *
 	 * @param mgnScript
 	 * @param services
-	 * @param splitNumericEqualities
-	 *            iff true, numeric equality relations (e.g., (= x 3)) are converted to inequalities (e.g., (and (>= x
-	 *            3) (<= x 3)).
-	 * @param term
-	 *            The term that should be cannibalized
+	 * @param splitNumericEqualities iff true, numeric equality relations (e.g., (=
+	 *                               x 3)) are converted to inequalities (e.g., (and
+	 *                               (>= x 3) (<= x 3)).
+	 * @param term                   The term that should be cannibalized
 	 * @return
 	 */
 	public static Term[] cannibalize(final ManagedScript mgnScript, final IUltimateServiceProvider services,
@@ -392,9 +401,10 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Takes an ApplicationTerm with pairwise function symbol (e.g. distinct) or chainable function symbol (e.g.
-	 * equality) and return a conjunction of pairwise applications of the function symbol. E.g. the ternary equality (=
-	 * a b c) becomes (and (= a b) (= a c) (= b c)).
+	 * Takes an ApplicationTerm with pairwise function symbol (e.g. distinct) or
+	 * chainable function symbol (e.g. equality) and return a conjunction of
+	 * pairwise applications of the function symbol. E.g. the ternary equality (= a
+	 * b c) becomes (and (= a b) (= a c) (= b c)).
 	 */
 	public static Term binarize(final Script script, final ApplicationTerm term) {
 		final FunctionSymbol functionSymbol = term.getFunction();
@@ -423,8 +433,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Given Term lhs and Term rhs of Sort "Bool". Returns a Term that is equivalent to (= lhs rhs) but uses only the
-	 * boolean connectives "and" and "or".
+	 * Given Term lhs and Term rhs of Sort "Bool". Returns a Term that is equivalent
+	 * to (= lhs rhs) but uses only the boolean connectives "and" and "or".
 	 */
 	public static Term binaryBooleanEquality(final Script script, final Term lhs, final Term rhs) {
 		assert SmtSortUtils.isBoolSort(lhs.getSort());
@@ -435,8 +445,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Given Term lhs and Term rhs of Sort "Bool". Returns a Term that is equivalent to (not (= lhs rhs)) but uses only
-	 * the boolean connectives "and" and "or".
+	 * Given Term lhs and Term rhs of Sort "Bool". Returns a Term that is equivalent
+	 * to (not (= lhs rhs)) but uses only the boolean connectives "and" and "or".
 	 */
 	public static Term binaryBooleanNotEquals(final Script script, final Term lhs, final Term rhs) {
 		assert SmtSortUtils.isBoolSort(lhs.getSort());
@@ -447,8 +457,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Given a list of Terms term1, ... ,termn returns a new list that contains (not term1), ... ,(not termn) in this
-	 * order.
+	 * Given a list of Terms term1, ... ,termn returns a new list that contains (not
+	 * term1), ... ,(not termn) in this order.
 	 */
 	public static List<Term> negateElementwise(final Script script, final List<Term> terms) {
 		final List<Term> result = new ArrayList<>(terms.size());
@@ -459,8 +469,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the term that selects the element at index from (possibly) multi dimensional array a. E.g. If the array
-	 * has Sort (Int -> Int -> Int) and index is [23, 42], this method returns the term ("select" ("select" a 23) 42).
+	 * Returns the term that selects the element at index from (possibly) multi
+	 * dimensional array a. E.g. If the array has Sort (Int -> Int -> Int) and index
+	 * is [23, 42], this method returns the term ("select" ("select" a 23) 42).
 	 */
 	public static Term multiDimensionalSelect(final Script script, final Term a, final ArrayIndex index) {
 		assert a.getSort().isArraySort();
@@ -472,8 +483,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the term that stores the element at index from (possibly) multi dimensional array a. E.g. If the array
-	 * has Sort (Int -> Int -> Int) and we store the value val at index [23, 42], this method returns the term (store a
+	 * Returns the term that stores the element at index from (possibly) multi
+	 * dimensional array a. E.g. If the array has Sort (Int -> Int -> Int) and we
+	 * store the value val at index [23, 42], this method returns the term (store a
 	 * 23 (store (select a 23) 42 val)).
 	 */
 	public static Term multiDimensionalStore(final Script script, final Term a, final ArrayIndex index,
@@ -501,8 +513,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Given the array of terms [lhs_1, ..., lhs_n] and the array of terms [rhs_1, ..., rhs_n], return the conjunction
-	 * of the following equalities lhs_1 = rhs_1, ... , lhs_n = rhs_n.
+	 * Given the array of terms [lhs_1, ..., lhs_n] and the array of terms [rhs_1,
+	 * ..., rhs_n], return the conjunction of the following equalities lhs_1 =
+	 * rhs_1, ... , lhs_n = rhs_n.
 	 */
 	public static Term pairwiseEquality(final Script script, final List<? extends Term> lhs,
 			final List<? extends Term> rhs) {
@@ -528,8 +541,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Return term that represents the sum of all summands. Return the neutral element for sort sort if summands is
-	 * empty. (This method should be kept simple and does not remove "0" from the list of summands. If you want to get
+	 * Return term that represents the sum of all summands. Return the neutral
+	 * element for sort sort if summands is empty. (This method should be kept
+	 * simple and does not remove "0" from the list of summands. If you want to get
 	 * rid of "0" then use {@link AffineTerm}).
 	 */
 	public static Term sum(final Script script, final Sort sort, final Term... summands) {
@@ -562,10 +576,9 @@ public final class SmtUtils {
 	/**
 	 * Construct nested binary "bvadd" terms.
 	 *
-	 * @param sort
-	 *            bitvector sort of the arguments (required if summands is empty)
-	 * @param summands
-	 *            bitvector terms that each have the same sort
+	 * @param sort     bitvector sort of the arguments (required if summands is
+	 *                 empty)
+	 * @param summands bitvector terms that each have the same sort
 	 */
 	public static Term binaryBitvectorSum(final Script script, final Sort sort, final Term... summands) {
 		if (summands.length == 0) {
@@ -593,8 +606,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Return term that represents the product of all factors. Return the neutral element for sort sort if factors is
-	 * empty.
+	 * Return term that represents the product of all factors. Return the neutral
+	 * element for sort sort if factors is empty.
 	 */
 	public static Term mul(final Script script, final Sort sort, final Term... factors) {
 		assert SmtSortUtils.isNumericSort(sort) || SmtSortUtils.isBitvecSort(sort);
@@ -617,8 +630,7 @@ public final class SmtUtils {
 	/**
 	 * Return sum, in affine representation if possible.
 	 *
-	 * @param funcname
-	 *            either "+" or "bvadd".
+	 * @param funcname either "+" or "bvadd".
 	 */
 	public static Term sum(final Script script, final String funcname, final Term... summands) {
 		assert "+".equals(funcname) || "bvadd".equals(funcname);
@@ -633,8 +645,7 @@ public final class SmtUtils {
 	/**
 	 * Return product, in affine representation if possible.
 	 *
-	 * @param funcname
-	 *            either "*" or "bvmul".
+	 * @param funcname either "*" or "bvmul".
 	 */
 	public static Term mul(final Script script, final String funcname, final Term... factors) {
 		assert "*".equals(funcname) || "bvmul".equals(funcname);
@@ -747,8 +758,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * TODO 20210516 Matthias: Extend optimizations of the methods called by {@link SmtUtils#binaryEquality} to this
-	 * method. Currently, this is not very important since we have mainly binary equalities in program verification.
+	 * TODO 20210516 Matthias: Extend optimizations of the methods called by
+	 * {@link SmtUtils#binaryEquality} to this method. Currently, this is not very
+	 * important since we have mainly binary equalities in program verification.
 	 *
 	 */
 	public static Term equality(final Script script, final Term... params) {
@@ -759,8 +771,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the equality ("=" lhs rhs), or true resp. false if some simple checks detect validity or unsatisfiablity
-	 * of the equality.
+	 * Returns the equality ("=" lhs rhs), or true resp. false if some simple checks
+	 * detect validity or unsatisfiablity of the equality.
 	 */
 	public static Term binaryEquality(final Script script, final Term lhs, final Term rhs) {
 		if (lhs == rhs) {
@@ -782,16 +794,19 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the negated equality (not ("=" lhs rhs)), or true resp. false if some simple checks detect validity or
-	 * unsatisfiablity of the equality. We deliberately do not return the "distinct" function from SMT-LIB. In Ultimate
-	 * we prefer explicit negations, because these can help us detect inconsitencies between terms syntactically.
+	 * Returns the negated equality (not ("=" lhs rhs)), or true resp. false if some
+	 * simple checks detect validity or unsatisfiablity of the equality. We
+	 * deliberately do not return the "distinct" function from SMT-LIB. In Ultimate
+	 * we prefer explicit negations, because these can help us detect inconsitencies
+	 * between terms syntactically.
 	 */
 	public static Term distinct(final Script script, final Term lhs, final Term rhs) {
 		return SmtUtils.not(script, binaryEquality(script, lhs, rhs));
 	}
 
 	/**
-	 * Returns the equality ("=" lhs rhs), but checks if one of the arguments is true/false and simplifies accordingly.
+	 * Returns the equality ("=" lhs rhs), but checks if one of the arguments is
+	 * true/false and simplifies accordingly.
 	 */
 	private static Term booleanEquality(final Script script, final Term lhs, final Term rhs) {
 		if (isTrueLiteral(lhs)) {
@@ -810,7 +825,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the equality ("=" lhs rhs), for inputs of sort BitVec. Simplifies if both inputs are literals.
+	 * Returns the equality ("=" lhs rhs), for inputs of sort BitVec. Simplifies if
+	 * both inputs are literals.
 	 */
 	private static Term bitvectorEquality(final Script script, final Term lhs, final Term rhs) {
 		if (!SmtSortUtils.isBitvecSort(lhs.getSort())) {
@@ -823,8 +839,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the equality ("=" lhs rhs), for inputs of numeric sort (int, real) Simplifies if both inputs are
-	 * literals.
+	 * Returns the equality ("=" lhs rhs), for inputs of numeric sort (int, real)
+	 * Simplifies if both inputs are literals.
 	 */
 	private static Term numericEquality(final Script script, final Term lhs, final Term rhs) {
 		if (!lhs.getSort().isNumericSort()) {
@@ -837,8 +853,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns the equality ("=" lhs rhs), for inputs of array sort. If the term if of the form ("=" a ("store" a k v))
-	 * it is simplified to ("=" ("select" a k) v). Rationale: the latter term is simpler than the first term for our
+	 * Returns the equality ("=" lhs rhs), for inputs of array sort. If the term if
+	 * of the form ("=" a ("store" a k v)) it is simplified to ("=" ("select" a k)
+	 * v). Rationale: the latter term is simpler than the first term for our
 	 * algorithms
 	 */
 	private static Term arrayEquality(final Script script, final Term lhs, final Term rhs) {
@@ -874,8 +891,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Removes vertical bars from a String. In SMT-LIB identifiers can be quoted using | (vertical bar) and vertical
-	 * bars must not be nested.
+	 * Removes vertical bars from a String. In SMT-LIB identifiers can be quoted
+	 * using | (vertical bar) and vertical bars must not be nested.
 	 */
 	public static String removeSmtQuoteCharacters(final String string) {
 		return string.replace("|", "");
@@ -902,8 +919,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * This method tries to declare and construct a fresh constant symbol for a {@link TermVariable}. We are unable to
-	 * find out which constants were already declared hence we append the hash code of the variable to the identifier of
+	 * This method tries to declare and construct a fresh constant symbol for a
+	 * {@link TermVariable}. We are unable to find out which constants were already
+	 * declared hence we append the hash code of the variable to the identifier of
 	 * the constant symbol and hope that this has not yet been declared.
 	 */
 	public static Map<TermVariable, Term> termVariables2PseudofreshConstants(final Script script,
@@ -934,7 +952,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true, iff the term contains an application of at least one of the the given functionNames
+	 * Returns true, iff the term contains an application of at least one of the the
+	 * given functionNames
 	 */
 	public static boolean containsFunctionApplication(final Term term, final Collection<String> functionNames) {
 		return functionNames.stream().anyMatch(x -> containsFunctionApplication(term, x));
@@ -952,8 +971,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true, iff the term is array-free. This is the case, if no array variables, no select- and no
-	 * store-expressions are found in it.
+	 * Returns true, iff the term is array-free. This is the case, if no array
+	 * variables, no select- and no store-expressions are found in it.
 	 */
 	public static boolean isArrayFree(final Term term) {
 		return !containsArrayVariables(term) && !containsFunctionApplication(term, Arrays.asList("select", "store"));
@@ -989,7 +1008,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * A constant is an ApplicationTerm with zero parameters whose function symbol is not intern.
+	 * A constant is an ApplicationTerm with zero parameters whose function symbol
+	 * is not intern.
 	 */
 	public static boolean isConstant(final Term term) {
 		if (term instanceof ApplicationTerm) {
@@ -1000,8 +1020,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return true iff term is the literal "true" or the literal "false". Faster than calling both,
-	 *         {@link #isTrueLiteral} and {@link #isFalseLiteral}.
+	 * @return true iff term is the literal "true" or the literal "false". Faster
+	 *         than calling both, {@link #isTrueLiteral} and
+	 *         {@link #isFalseLiteral}.
 	 */
 	public static boolean isBooleanLiteral(final Term term) {
 		if (term instanceof ApplicationTerm) {
@@ -1016,7 +1037,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return true iff term is some literal of sort Int whose value is the input number.
+	 * @return true iff term is some literal of sort Int whose value is the input
+	 *         number.
 	 */
 	public static boolean isIntegerLiteral(final BigInteger number, final Term term) {
 		if (term instanceof ConstantTerm && SmtSortUtils.isIntSort(term.getSort())) {
@@ -1033,13 +1055,13 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @param term
-	 *            A {@link Term} whose {@link Sort} is "Bool". For other {@link Sort}s the notion of atomicity is not
-	 *            defined
-	 * @return true iff the given term is an atomic formula, which means it does not contain any logical symbols (e.g.,
-	 *         and, or, not, implication, biimplication, quantifiers) FIXME 2017-07-31 Matthias: provides incorrect
-	 *         result for user defined or theory defined (does such a theory exists?) function symbols with Boolean
-	 *         parameters.
+	 * @param term A {@link Term} whose {@link Sort} is "Bool". For other
+	 *             {@link Sort}s the notion of atomicity is not defined
+	 * @return true iff the given term is an atomic formula, which means it does not
+	 *         contain any logical symbols (e.g., and, or, not, implication,
+	 *         biimplication, quantifiers) FIXME 2017-07-31 Matthias: provides
+	 *         incorrect result for user defined or theory defined (does such a
+	 *         theory exists?) function symbols with Boolean parameters.
 	 */
 	public static boolean isAtomicFormula(final Term term) {
 		if (SmtSortUtils.isBoolSort(term.getSort())) {
@@ -1061,11 +1083,11 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @param term
-	 *            A {@link Term} whose {@link Sort} is "Bool". For other {@link Sort}s the notion of atomicity is not
-	 *            defined
-	 * @return true iff the term is an atomic formula or the negation of an atomic formula. In this class, "literal"
-	 *         already means a constant such as true, false or an integer. Hence we do not want to call this literal
+	 * @param term A {@link Term} whose {@link Sort} is "Bool". For other
+	 *             {@link Sort}s the notion of atomicity is not defined
+	 * @return true iff the term is an atomic formula or the negation of an atomic
+	 *         formula. In this class, "literal" already means a constant such as
+	 *         true, false or an integer. Hence we do not want to call this literal
 	 *         here.
 	 */
 	public static boolean isAtomicFormulaOrNegatedAtomicFormula(final Term term) {
@@ -1074,8 +1096,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true iff the given term is in NNF (only {@code and}, {@code or} and {@code not} as logical operators,
-	 * where only atoms occurs after a {@code not}).
+	 * Returns true iff the given term is in NNF (only {@code and}, {@code or} and
+	 * {@code not} as logical operators, where only atoms occurs after a
+	 * {@code not}).
 	 */
 	public static boolean isNNF(final Term term) {
 		for (final String f : Arrays.asList("=", "=>", "xor", "distinct", "ite")) {
@@ -1149,9 +1172,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @param pullOutCommonInnerJuncts
-	 *            If true, common disjuncts are pulled out of the conjunctions and disjunctions. E.g., (and (or a b) (or
-	 *            a c)) becomes (or a (and b c)).
+	 * @param pullOutCommonInnerJuncts If true, common disjuncts are pulled out of
+	 *                                 the conjunctions and disjunctions. E.g., (and
+	 *                                 (or a b) (or a c)) becomes (or a (and b c)).
 	 */
 	public static Term andWithExtendedLocalSimplification(final Script script, final boolean pullOutCommonInnerJuncts,
 			final Collection<Term> terms) {
@@ -1220,8 +1243,8 @@ public final class SmtUtils {
 				Arrays.asList(QuantifierUtils.getCorrespondingFiniteJuncts(correspondingQuantifier, it.next())));
 		while (it.hasNext()) {
 			final Term innerJunction = it.next();
-			final Term[] innerJuncts =
-					QuantifierUtils.getCorrespondingFiniteJuncts(correspondingQuantifier, innerJunction);
+			final Term[] innerJuncts = QuantifierUtils.getCorrespondingFiniteJuncts(correspondingQuantifier,
+					innerJunction);
 			commonOuterJuncts.retainAll(Arrays.asList(innerJuncts));
 			if (commonOuterJuncts.isEmpty()) {
 				return Collections.emptySet();
@@ -1231,9 +1254,10 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @param pullOutCommonInnerJuncts
-	 *            If true, common disjuncts are pulled out of the conjunctions and disjunctions. E.g., (or (and a b)
-	 *            (and a c)) becomes (and a (or b c)).
+	 * @param pullOutCommonInnerJuncts If true, common disjuncts are pulled out of
+	 *                                 the conjunctions and disjunctions. E.g., (or
+	 *                                 (and a b) (and a c)) becomes (and a (or b
+	 *                                 c)).
 	 */
 	public static Term orWithExtendedLocalSimplification(final Script script, final boolean pullOutCommonInnerJuncts,
 			final Collection<Term> terms) {
@@ -1264,34 +1288,35 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Auxiliary method for constructing simplified versions of conjunctions and disjunctions. Does the following
-	 * simplications
+	 * Auxiliary method for constructing simplified versions of conjunctions and
+	 * disjunctions. Does the following simplications
 	 * <ul>
-	 * <li>if some junct is neutral element, we can omit it (e.g., we can drop "true" from conjunctions)
-	 * <li>if some junct is absorbing element, result is equivalent to absorbing element (e.g., "x=0 /\ false" is
-	 * equivalent to "false")
-	 * <li>if some junct is has the same connective, we can flatten it (e.g., "((A /\ B) /\ C)" is equivalent to "(A /\
-	 * B /\ C)")
-	 * <li>if some junct and its negation occur, the result is equivalent to the absorbing element (e.g., "A /\ (not A)"
-	 * is equivalent to "false")
-	 * <li>if some junct occurs twice we can drop one occurrence. (e.g., "A /\ A" is equivalent to "A")
+	 * <li>if some junct is neutral element, we can omit it (e.g., we can drop
+	 * "true" from conjunctions)
+	 * <li>if some junct is absorbing element, result is equivalent to absorbing
+	 * element (e.g., "x=0 /\ false" is equivalent to "false")
+	 * <li>if some junct is has the same connective, we can flatten it (e.g., "((A
+	 * /\ B) /\ C)" is equivalent to "(A /\ B /\ C)")
+	 * <li>if some junct and its negation occur, the result is equivalent to the
+	 * absorbing element (e.g., "A /\ (not A)" is equivalent to "false")
+	 * <li>if some junct occurs twice we can drop one occurrence. (e.g., "A /\ A" is
+	 * equivalent to "A")
 	 * </ul>
 	 *
-	 * @param connective
-	 *            either "and" or "or"
-	 * @param isNeutral
-	 *            {@link Predicate} that is true iff input is the neutral element wrt. the connective ("true" is neutral
-	 *            for "and", "false" is neutral for "or")
-	 * @param isAbsorbing
-	 *            {@link Predicate} that is true iff input is the absorbing element wrt. the connective ("false" is
-	 *            absorbing for "and", "true" is absorbing for "or")
-	 * @param inputJuncts
-	 *            disjuncts or conjuncts that are the input to this simplification
-	 * @param resultJuncts
-	 *            disjuncts or conjuncts that will belong to the final output
-	 * @param negatedJuncts
-	 *            arguments of juncts whose connective is "not"
-	 * @return true iff we detected that the result is equivalent to the absorbing element of the connective
+	 * @param connective    either "and" or "or"
+	 * @param isNeutral     {@link Predicate} that is true iff input is the neutral
+	 *                      element wrt. the connective ("true" is neutral for
+	 *                      "and", "false" is neutral for "or")
+	 * @param isAbsorbing   {@link Predicate} that is true iff input is the
+	 *                      absorbing element wrt. the connective ("false" is
+	 *                      absorbing for "and", "true" is absorbing for "or")
+	 * @param inputJuncts   disjuncts or conjuncts that are the input to this
+	 *                      simplification
+	 * @param resultJuncts  disjuncts or conjuncts that will belong to the final
+	 *                      output
+	 * @param negatedJuncts arguments of juncts whose connective is "not"
+	 * @return true iff we detected that the result is equivalent to the absorbing
+	 *         element of the connective
 	 */
 	private static boolean recursiveAndOrSimplificationHelper(final Script script, final String connective,
 			final Predicate<Term> isNeutral, final Predicate<Term> isAbsorbing, final Collection<Term> inputJuncts,
@@ -1310,9 +1335,9 @@ public final class SmtUtils {
 				if (appTerm.getFunction().getName().equals(connective)) {
 					// current junct has same connective as result
 					// descend recusively to check and add its subjuncts
-					final boolean resultIsAbsorbingElement =
-							recursiveAndOrSimplificationHelper(script, connective, isNeutral, isAbsorbing,
-									Arrays.asList(appTerm.getParameters()), resultJuncts, negatedJuncts);
+					final boolean resultIsAbsorbingElement = recursiveAndOrSimplificationHelper(script, connective,
+							isNeutral, isAbsorbing, Arrays.asList(appTerm.getParameters()), resultJuncts,
+							negatedJuncts);
 					if (resultIsAbsorbingElement) {
 						return true;
 					}
@@ -1340,7 +1365,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Copy of {@link Util#ite} that uses our library methods for the construction of terms.
+	 * Copy of {@link Util#ite} that uses our library methods for the construction
+	 * of terms.
 	 */
 	public static Term ite(final Script script, final Term cond, final Term thenPart, final Term elsePart) {
 		if (isTrueLiteral(cond) || thenPart == elsePart) {
@@ -1388,7 +1414,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return term that is equivalent to (bvule lhs rhs) TODO move to BitvectorUtils/optimize
+	 * @return term that is equivalent to (bvule lhs rhs) TODO move to
+	 *         BitvectorUtils/optimize
 	 */
 	public static Term bvule(final Script script, final Term lhs, final Term rhs) {
 		return comparison(script, "bvule", lhs, rhs);
@@ -1444,7 +1471,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return term that is equivalent to lhs X rhs where X is either leq, less, geq, or greater.
+	 * @return term that is equivalent to lhs X rhs where X is either leq, less,
+	 *         geq, or greater.
 	 */
 	private static Term comparison(final Script script, final String functionSymbol, final Term lhs, final Term rhs) {
 		final RelationSymbol rel = RelationSymbol.convert(functionSymbol);
@@ -1476,13 +1504,11 @@ public final class SmtUtils {
 	/**
 	 * Declare and return a new constant. A constant is a 0-ary application term.
 	 *
-	 * @param name
-	 *            name of the resulting constant
-	 * @param sort
-	 *            the sort of the resulting constant
+	 * @param name name of the resulting constant
+	 * @param sort the sort of the resulting constant
 	 * @return resulting constant as a ApplicationTerm
-	 * @throws SMTLIBException
-	 *             if declaration of constant fails, e.g. the name is already defined
+	 * @throws SMTLIBException if declaration of constant fails, e.g. the name is
+	 *                         already defined
 	 */
 	public static ApplicationTerm buildNewConstant(final Script script, final String name, final String sortname) {
 		script.declareFun(name, new Sort[0], script.sort(sortname));
@@ -1490,15 +1516,15 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Auxiliary method for {@link TermTransformer}. The method {@link TermTransformer#convertApplicationTerm}
-	 * constructs new terms that may violate the Ultimate Normal Form (UNF) {@link UltimateNormalFormUtils}. Classes in
-	 * Ultimate that inherit {@link TermTransformer} should overwrite {@link TermTransformer#convertApplicationTerm} by
-	 * a method that uses this method for the construction of new terms. See e.g., {@link Substitution}.
+	 * Auxiliary method for {@link TermTransformer}. The method
+	 * {@link TermTransformer#convertApplicationTerm} constructs new terms that may
+	 * violate the Ultimate Normal Form (UNF) {@link UltimateNormalFormUtils}.
+	 * Classes in Ultimate that inherit {@link TermTransformer} should overwrite
+	 * {@link TermTransformer#convertApplicationTerm} by a method that uses this
+	 * method for the construction of new terms. See e.g., {@link Substitution}.
 	 *
-	 * @param appTerm
-	 *            original ApplicationTerm
-	 * @param newArgs
-	 *            parameters of the transformed ApplicationTerm
+	 * @param appTerm original ApplicationTerm
+	 * @param newArgs parameters of the transformed ApplicationTerm
 	 */
 	public static Term convertApplicationTerm(final ApplicationTerm appTerm, final Term[] newArgs,
 			final Script script) {
@@ -1514,8 +1540,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Variation of {@link SmtUtils#unfTerm(Script, String, String[], Sort, Term...)} for the case that you already have
-	 * a {@link FunctionSymbol}.
+	 * Variation of
+	 * {@link SmtUtils#unfTerm(Script, String, String[], Sort, Term...)} for the
+	 * case that you already have a {@link FunctionSymbol}.
 	 */
 	public static Term unfTerm(final Script script, final FunctionSymbol fun, final Term... params) {
 		final Sort resultSort = fun.isReturnOverload() ? fun.getReturnSort() : null;
@@ -1523,18 +1550,22 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Ultimate's default method for constructing terms. In contrast to {@link Script#term} this method applies some
-	 * lightweight simplifications that are computationally inexpensive. The method ensures that the output is in
+	 * Ultimate's default method for constructing terms. In contrast to
+	 * {@link Script#term} this method applies some lightweight simplifications that
+	 * are computationally inexpensive. The method ensures that the output is in
 	 * Ultimate normal form (UNF) if the input was in UNF. <br />
-	 * You should only apply {@link Script#term} instead of this method in the following two cases.
-	 * <li>You want to construct a term that has to have the syntactic form specified by your arguments. (Note that this
-	 * might violate the UNF and some of your algorithms will not be able to process your term.)
-	 * <li>You implement a method in this package that is (transitively) called by this method (needed to avoid infinite
-	 * loops) and you take care by yourself that the UNF is preserved.
+	 * You should only apply {@link Script#term} instead of this method in the
+	 * following two cases.
+	 * <li>You want to construct a term that has to have the syntactic form
+	 * specified by your arguments. (Note that this might violate the UNF and some
+	 * of your algorithms will not be able to process your term.)
+	 * <li>You implement a method in this package that is (transitively) called by
+	 * this method (needed to avoid infinite loops) and you take care by yourself
+	 * that the UNF is preserved.
 	 *
-	 * @param resultSort
-	 *            must be non-null if and only if we have an explicitly instantiated polymorphic FunctionSymbol, i.e., a
-	 *            function of the form `(as <name> <sort>)`
+	 * @param resultSort must be non-null if and only if we have an explicitly
+	 *                   instantiated polymorphic FunctionSymbol, i.e., a function
+	 *                   of the form `(as <name> <sort>)`
 	 */
 	public static Term unfTerm(final Script script, final String funcname, final String[] indices,
 			final Sort resultSort, final Term... params) {
@@ -1700,9 +1731,10 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Construct store term from the array theory. Uses an optimization for (syntactically) similar indices. E.g., if we
-	 * have a store term of the form `(store (store (store (store a k 0) j 1) k 2) j 3)`, the two innermost store terms
-	 * are dropped because the outer store terms use also index k and j.
+	 * Construct store term from the array theory. Uses an optimization for
+	 * (syntactically) similar indices. E.g., if we have a store term of the form
+	 * `(store (store (store (store a k 0) j 1) k 2) j 3)`, the two innermost store
+	 * terms are dropped because the outer store terms use also index k and j.
 	 */
 	public static Term store(final Script script, final Term array, final Term index, final Term value) {
 		ArrayStore as = ArrayStore.of(array);
@@ -1735,7 +1767,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return idx if array has form (store a idx v) return null if array has a different form
+	 * @return idx if array has form (store a idx v) return null if array has a
+	 *         different form
 	 */
 	public static Term getArrayStoreIdx(final Term array) {
 		if (array instanceof ApplicationTerm) {
@@ -1750,8 +1783,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Takes a Term with array sort and unwraps all select and store terms until it hits the TermVariable or
-	 * ConstantTerm that can no longer be unwrapped. Examples: let a be an array variable, i1, i2, v some terms
+	 * Takes a Term with array sort and unwraps all select and store terms until it
+	 * hits the TermVariable or ConstantTerm that can no longer be unwrapped.
+	 * Examples: let a be an array variable, i1, i2, v some terms
 	 * <ul>
 	 * <li>a returns a
 	 * <li>(store a i v) returns a
@@ -1760,8 +1794,8 @@ public final class SmtUtils {
 	 *
 	 * @author Alexander Nutz (nutz@informatik.uni-freiburg.de)
 	 *
-	 * @return the simple array term inside the given array term that is obtained by taking the first argument of store
-	 *         and select terms exhaustively.
+	 * @return the simple array term inside the given array term that is obtained by
+	 *         taking the first argument of store and select terms exhaustively.
 	 */
 	public static Term getBasicArrayTerm(final Term possiblyComplexArrayTerm) {
 		assert possiblyComplexArrayTerm.getSort().isArraySort();
@@ -1775,8 +1809,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Checks if the given {@link Term} is a basic array term (i.e. a constant or a variable with an array sort). (In
-	 * the same sense as in {@link #getBasicArrayTerm(Term)})
+	 * Checks if the given {@link Term} is a basic array term (i.e. a constant or a
+	 * variable with an array sort). (In the same sense as in
+	 * {@link #getBasicArrayTerm(Term)})
 	 *
 	 * @author Alexander Nutz (nutz@informatik.uni-freiburg.de)
 	 *
@@ -1815,15 +1850,17 @@ public final class SmtUtils {
 	 * Division for reals with the following simplifications.
 	 * <ul>
 	 * <li>Initial literals are simplified by division.
-	 * <li>A non-initial zero cannot be simplified (semantics of division by zero similar to uninterpreted function see
-	 * http://smtlib.cs.uiowa.edu/theories-Reals.shtml). This means especially that an initial zero does not make the
-	 * result zero, because 0.0 is not equivalent to (/ 0.0 0.0).
+	 * <li>A non-initial zero cannot be simplified (semantics of division by zero
+	 * similar to uninterpreted function see
+	 * http://smtlib.cs.uiowa.edu/theories-Reals.shtml). This means especially that
+	 * an initial zero does not make the result zero, because 0.0 is not equivalent
+	 * to (/ 0.0 0.0).
 	 * <li>An intermediate 1.0 literal is dropped.
 	 * <li>Intermediate literals are simplified by multiplication.
 	 * </ul>
 	 *
-	 * See {@link SmtUtilsTest#divRealTest01} for tests. TODO: Apply flattening such that (div (div x y) z) becomes (div
-	 * x y z).
+	 * See {@link SmtUtilsTest#divRealTest01} for tests. TODO: Apply flattening such
+	 * that (div (div x y) z) becomes (div x y z).
 	 */
 	public static Term divReal(final Script script, final Term... inputParams) {
 		final List<Term> resultParams = new ArrayList<>();
@@ -1888,19 +1925,18 @@ public final class SmtUtils {
 	 * Division for ints with the several simplifications.
 	 */
 	public static Term divInt(final Script script, final Term... inputParams) {
-		final AbstractGeneralizedAffineTerm<?>[] polynomialArgs =
-				new AbstractGeneralizedAffineTerm<?>[inputParams.length];
+		final AbstractGeneralizedAffineTerm<?>[] polynomialArgs = new AbstractGeneralizedAffineTerm<?>[inputParams.length];
 		for (int i = 0; i < inputParams.length; i++) {
-			polynomialArgs[i] =
-					(AbstractGeneralizedAffineTerm<?>) PolynomialTermTransformer.convert(script, inputParams[i]);
+			polynomialArgs[i] = (AbstractGeneralizedAffineTerm<?>) PolynomialTermTransformer.convert(script,
+					inputParams[i]);
 		}
 		return polynomialArgs[0].div(script, Arrays.copyOfRange(polynomialArgs, 1, polynomialArgs.length))
 				.toTerm(script);
 	}
 
 	/**
-	 * Convert `(div (div a1 ... an) d)` to `(div a1 ... d*an)` if `an` and `d` are non-zero literals and convert it to
-	 * `(div a1 ... an d)` otherwise.
+	 * Convert `(div (div a1 ... an) d)` to `(div a1 ... d*an)` if `an` and `d` are
+	 * non-zero literals and convert it to `(div a1 ... an d)` otherwise.
 	 */
 	public static Term divIntFlatten(final Script script, final Term divident, final Term divisor) {
 		final Rational divisorRat = SmtUtils.tryToConvertToLiteral(divisor);
@@ -1929,8 +1965,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Convert `(div (div a1 ... an) d)` to `(div a1 ... d*an)` if `an` is a positive literal and convert it to `(div a1
-	 * ... an d)` otherwise. Note that the similar transformation would be unsound for negative literals, see
+	 * Convert `(div (div a1 ... an) d)` to `(div a1 ... d*an)` if `an` is a
+	 * positive literal and convert it to `(div a1 ... an d)` otherwise. Note that
+	 * the similar transformation would be unsound for negative literals, see
 	 * {@link PolynomialTest#intDivision10}
 	 */
 	public static Term divIntFlatten(final Script script, final Term divident, final BigInteger divisorBigInt) {
@@ -1978,8 +2015,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns a possibly simplified version of the Term (mod dividend divisor). See {@link PolynomialTest} for
-	 * examples.
+	 * Returns a possibly simplified version of the Term (mod dividend divisor). See
+	 * {@link PolynomialTest} for examples.
 	 */
 	public static Term mod(final Script script, final Term divident, final Term divisor) {
 		final Rational divisorAsRational = tryToConvertToLiteral(divisor);
@@ -1988,14 +2025,15 @@ public final class SmtUtils {
 			return script.term("mod", divident, divisor);
 		} else {
 			assert divisorAsRational.isIntegral();
-			final AbstractGeneralizedAffineTerm<?> agat =
-					(AbstractGeneralizedAffineTerm<?>) PolynomialTermTransformer.convert(script, divident);
+			final AbstractGeneralizedAffineTerm<?> agat = (AbstractGeneralizedAffineTerm<?>) PolynomialTermTransformer
+					.convert(script, divident);
 			return agat.mod(script, divisorAsRational.numerator()).toTerm(script);
 		}
 	}
 
 	/**
-	 * @return A BigDecimal if this rational is representable as a finite BigDecimal, nothing otherwise.
+	 * @return A BigDecimal if this rational is representable as a finite
+	 *         BigDecimal, nothing otherwise.
 	 */
 	public static Optional<BigDecimal> toDecimal(final Rational rational) {
 		if (!rational.isRational()) {
@@ -2039,8 +2077,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Check if term represents a literal. If this is the case, then return its value as a {@link Rational} otherwise
-	 * return null.
+	 * Check if term represents a literal. If this is the case, then return its
+	 * value as a {@link Rational} otherwise return null.
 	 */
 	public static Rational tryToConvertToLiteral(final Term term) {
 		final Rational result;
@@ -2064,12 +2102,13 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Check if {@link Term} which may contain free {@link TermVariable}s is satisfiable with respect to the current
-	 * assertion stack of {@link Script}. Compute unsat core if unsatisfiable. Use {@link LoggingScript} to see the
-	 * input. TODO: Show values of satisfying assignment (including array access) if satisfiable.
+	 * Check if {@link Term} which may contain free {@link TermVariable}s is
+	 * satisfiable with respect to the current assertion stack of {@link Script}.
+	 * Compute unsat core if unsatisfiable. Use {@link LoggingScript} to see the
+	 * input. TODO: Show values of satisfying assignment (including array access) if
+	 * satisfiable.
 	 *
-	 * @param term
-	 *            may contain free variables
+	 * @param term may contain free variables
 	 */
 	public static LBool checkSatDebug(final Script script, final Term term, final ILogger logger) {
 		script.push(1);
@@ -2117,11 +2156,12 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Convert a {@link ConstantTerm} which has numeric {@link Sort} into a {@literal Rational}.
+	 * Convert a {@link ConstantTerm} which has numeric {@link Sort} into a
+	 * {@literal Rational}.
 	 *
 	 * @return a Rational which represents the input constTerm
-	 * @throws UnsupportedOperationException
-	 *             if ConstantTerm cannot converted to Rational
+	 * @throws UnsupportedOperationException if ConstantTerm cannot converted to
+	 *                                       Rational
 	 */
 	public static Rational toRational(final ConstantTerm constTerm) {
 		if (!SmtSortUtils.isNumericSort(constTerm.getSort())) {
@@ -2140,8 +2180,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return true iff tv does not occur in appTerm, or appTerm has two parameters, tv is the left parameter and tv
-	 *         does not occur in the right prarameter.
+	 * @return true iff tv does not occur in appTerm, or appTerm has two parameters,
+	 *         tv is the left parameter and tv does not occur in the right
+	 *         prarameter.
 	 */
 	public static boolean occursAtMostAsLhs(final TermVariable tv, final ApplicationTerm appTerm) {
 		if (appTerm.getParameters().length != 2) {
@@ -2163,15 +2204,16 @@ public final class SmtUtils {
 	 * <li>Nested quantified formulas that have the same quantifier are merged.
 	 * <li>Quantified variables that do not occur in the subformula are dropped.
 	 * </ul>
-	 * The order of the quantified variables is preserved. If quantified formulas are merged, the variables of the outer
-	 * formula come before the variables of the inner formula.
+	 * The order of the quantified variables is preserved. If quantified formulas
+	 * are merged, the variables of the outer formula come before the variables of
+	 * the inner formula.
 	 */
 	public static Term quantifier(final Script script, final int quantifier, final Collection<TermVariable> vars,
 			final Term subformula) {
 		final LinkedHashMap<String, TermVariable> varMap = new LinkedHashMap<>();
 		Term currentSubformula = subformula;
-		Set<TermVariable> freeVarsOfCurrentSubformula =
-				Arrays.stream(currentSubformula.getFreeVars()).collect(Collectors.toSet());
+		Set<TermVariable> freeVarsOfCurrentSubformula = Arrays.stream(currentSubformula.getFreeVars())
+				.collect(Collectors.toSet());
 		vars.stream().filter(freeVarsOfCurrentSubformula::contains).forEach(x -> varMap.put(x.getName(), x));
 		while (currentSubformula instanceof QuantifiedFormula
 				&& ((QuantifiedFormula) currentSubformula).getQuantifier() == quantifier) {
@@ -2190,7 +2232,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns a new {@link Set} that contains all variables that are contained in vars and occur freely in term.
+	 * Returns a new {@link Set} that contains all variables that are contained in
+	 * vars and occur freely in term.
 	 */
 	public static List<TermVariable> projectToFreeVars(final List<TermVariable> vars, final Term term) {
 		final Set<TermVariable> freeVars = Arrays.stream(term.getFreeVars()).collect(Collectors.toSet());
@@ -2199,7 +2242,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns a new {@link Set} that contains all variables that are contained in vars and occur freely in term.
+	 * Returns a new {@link Set} that contains all variables that are contained in
+	 * vars and occur freely in term.
 	 */
 	public static Set<TermVariable> projectToFreeVars(final Set<TermVariable> vars, final Term term) {
 		final HashSet<TermVariable> result = new HashSet<>();
@@ -2212,8 +2256,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * If term is QuantifiedFormula whose quantifier is quant we return term as QuantifiedFormula otherwise we return
-	 * null;
+	 * If term is QuantifiedFormula whose quantifier is quant we return term as
+	 * QuantifiedFormula otherwise we return null;
 	 */
 	public static QuantifiedFormula isQuantifiedFormulaWithSameQuantifier(final int quant, final Term term) {
 		if (term instanceof QuantifiedFormula) {
@@ -2299,9 +2343,10 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true for {@link Sorts} for which we can obtain values. E.g. for arrays we cannot get values that our
-	 * analysis can process, since arrays are infinite in general. However, if the range Sort of an array is bitvector
-	 * sort we can get values for array cells (resp. the corresponding select term).
+	 * Returns true for {@link Sorts} for which we can obtain values. E.g. for
+	 * arrays we cannot get values that our analysis can process, since arrays are
+	 * infinite in general. However, if the range Sort of an array is bitvector sort
+	 * we can get values for array cells (resp. the corresponding select term).
 	 */
 	public static boolean isSortForWhichWeCanGetValues(final Sort sort) {
 		return SmtSortUtils.isNumericSort(sort) || SmtSortUtils.isBoolSort(sort) || SmtSortUtils.isBitvecSort(sort)
@@ -2311,13 +2356,12 @@ public final class SmtUtils {
 	/**
 	 * Get values from script and transform them try to simplify them.
 	 *
-	 * @param script
-	 *            Script that is in a state where it can provide values, e.g., after a check-sat where the response was
-	 *            sat.
-	 * @param terms
-	 *            Collection of term for which we want to have possible values in the current satisfying model
-	 * @return Mapping that maps to each term for which we want a value a possible value in the current satisfying
-	 *         model.
+	 * @param script Script that is in a state where it can provide values, e.g.,
+	 *               after a check-sat where the response was sat.
+	 * @param terms  Collection of term for which we want to have possible values in
+	 *               the current satisfying model
+	 * @return Mapping that maps to each term for which we want a value a possible
+	 *         value in the current satisfying model.
 	 */
 	public static Map<Term, Term> getValues(final Script script, final Collection<Term> terms) {
 		if (terms.isEmpty()) {
@@ -2326,8 +2370,8 @@ public final class SmtUtils {
 		final Term[] asArray = terms.toArray(new Term[terms.size()]);
 		final Map<Term, Term> mapFromSolver = script.getValue(asArray);
 		/*
-		 * Some solvers, e.g., Z3 return -1 not as a literal but as a unary minus of a positive literal. We use our
-		 * affine term to obtain the negative literal.
+		 * Some solvers, e.g., Z3 return -1 not as a literal but as a unary minus of a
+		 * positive literal. We use our affine term to obtain the negative literal.
 		 */
 		final Map<Term, Term> copyWithNiceValues = new HashMap<>();
 		for (final Entry<Term, Term> entry : mapFromSolver.entrySet()) {
@@ -2351,7 +2395,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return the dual quantifier: - existential if input is universal, and - universal if input is existential
+	 * @return the dual quantifier: - existential if input is universal, and -
+	 *         universal if input is existential
 	 */
 	public static int getOtherQuantifier(final int quantifier) {
 		if (quantifier == QuantifiedFormula.EXISTS) {
@@ -2364,7 +2409,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return "or" if input is existential quantifier and "and" if input is universal quantifier
+	 * @return "or" if input is existential quantifier and "and" if input is
+	 *         universal quantifier
 	 */
 	public static String getCorrespondingFiniteConnective(final int quantifier) {
 		if (quantifier == QuantifiedFormula.EXISTS) {
@@ -2377,8 +2423,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * This is an (the) alternative to script.numeral that constructs an integer constant that respects the
-	 * UltimateNormalForm. See {@link UltimateNormalFormUtils}.
+	 * This is an (the) alternative to script.numeral that constructs an integer
+	 * constant that respects the UltimateNormalForm. See
+	 * {@link UltimateNormalFormUtils}.
 	 */
 	public static Term constructIntValue(final Script script, final BigInteger number) {
 		return Rational.valueOf(number, BigInteger.ONE).toTerm(SmtSortUtils.getIntSort(script));
@@ -2401,8 +2448,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns a filtered Term of {@code formula} w.r.t to the given {@code variables}. This means, all conjuncts of
-	 * {@code formula}, that do not contain any of {@code variables} are discarded and the other ones returned.
+	 * Returns a filtered Term of {@code formula} w.r.t to the given
+	 * {@code variables}. This means, all conjuncts of {@code formula}, that do not
+	 * contain any of {@code variables} are discarded and the other ones returned.
 	 */
 	public static Term filterFormula(final Term formula, final Set<TermVariable> variables, final Script script) {
 		final Term[] oldConjuncts = getConjuncts(formula);
@@ -2417,15 +2465,17 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true iff the boolean formulas formula1 and formula2 are equivalent w.r.t script.
+	 * Returns true iff the boolean formulas formula1 and formula2 are equivalent
+	 * w.r.t script.
 	 */
 	public static boolean areFormulasEquivalent(final Term formula1, final Term formula2, final Script script) {
 		return checkEquivalence(formula1, formula2, script) == LBool.UNSAT;
 	}
 
 	/**
-	 * @return LBool.UNSAT if SMT solver was able to prove that both formulas are equivalent, LBool.SAT if SMT solver
-	 *         was able to prove that both formulas are not equivalent, and LBool.UNKNOWN otherwise.
+	 * @return LBool.UNSAT if SMT solver was able to prove that both formulas are
+	 *         equivalent, LBool.SAT if SMT solver was able to prove that both
+	 *         formulas are not equivalent, and LBool.UNKNOWN otherwise.
 	 */
 	public static LBool checkEquivalence(final Term formula1, final Term formula2, final Script script) {
 		final Term notEq = script.term("distinct", formula1, formula2);
@@ -2433,8 +2483,10 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return LBool.UNSAT if the SMT solver was able to prove that the antecedent implies the succedent, LBool.SAT if
-	 *         the SMT was able to prove that the antecent does not imply the succedent, and LBool.UNKNOWN otherwise.
+	 * @return LBool.UNSAT if the SMT solver was able to prove that the antecedent
+	 *         implies the succedent, LBool.SAT if the SMT was able to prove that
+	 *         the antecent does not imply the succedent, and LBool.UNKNOWN
+	 *         otherwise.
 	 */
 	public static LBool checkImplication(final Term antecedent, final Term succedent, final Script script) {
 		final Term notImply = SmtUtils.and(script, antecedent, SmtUtils.not(script, succedent));
@@ -2442,8 +2494,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true iff the boolean formulas formula1 and formula2 are equivalent under the given assumption w.r.t
-	 * script.
+	 * Returns true iff the boolean formulas formula1 and formula2 are equivalent
+	 * under the given assumption w.r.t script.
 	 */
 	public static LBool checkEquivalenceUnderAssumption(final Term formula1, final Term formula2, final Term assumption,
 			final Script script) {
@@ -2471,8 +2523,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Returns true iff the boolean formulas formula1 and formula2 are equivalent under the given assumption w.r.t
-	 * script.
+	 * Returns true iff the boolean formulas formula1 and formula2 are equivalent
+	 * under the given assumption w.r.t script.
 	 */
 	public static boolean areFormulasEquivalent(final Term formula1, final Term formula2, final Term assumption,
 			final Script script) {
@@ -2494,11 +2546,12 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Tries to compute an interpolant I for the term (and first second) by first checking if the term is indeed unsat
-	 * and then retrieving the interpolants.
+	 * Tries to compute an interpolant I for the term (and first second) by first
+	 * checking if the term is indeed unsat and then retrieving the interpolants.
 	 *
-	 * @return A pair containing the result of the {@link Script#checkSat()} call as first element and as second element
-	 *         the interpolant if the result was {@link LBool#UNSAT} or null.
+	 * @return A pair containing the result of the {@link Script#checkSat()} call as
+	 *         first element and as second element the interpolant if the result was
+	 *         {@link LBool#UNSAT} or null.
 	 */
 	public static Pair<LBool, Term> interpolateBinary(final Script script, final Term first, final Term second) {
 		script.push(1);
@@ -2521,7 +2574,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Creates an annotated term from term and name, asserts that term and returns a term representing the name.
+	 * Creates an annotated term from term and name, asserts that term and returns a
+	 * term representing the name.
 	 *
 	 * Note: This method changes the state of the solver!
 	 */
@@ -2600,8 +2654,8 @@ public final class SmtUtils {
 	 * gcd( (a/b), (c/d) ) = gcd(a*d,c*b) / b * d
 	 */
 	public static Rational gcd(final Rational r1, final Rational r2) {
-		final BigInteger numerator =
-				Rational.gcd(r1.numerator().multiply(r2.denominator()), r2.numerator().multiply(r1.denominator()));
+		final BigInteger numerator = Rational.gcd(r1.numerator().multiply(r2.denominator()),
+				r2.numerator().multiply(r1.denominator()));
 		final BigInteger denominator = r1.denominator().multiply(r2.denominator());
 		return Rational.valueOf(numerator, denominator);
 	}
@@ -2619,8 +2673,8 @@ public final class SmtUtils {
 
 	/**
 	 *
-	 * @param onlyOutermost
-	 *            if set to true we do not descend to subterms of a term that has been found
+	 * @param onlyOutermost if set to true we do not descend to subterms of a term
+	 *                      that has been found
 	 */
 	@SuppressWarnings("unchecked")
 	public static Set<ApplicationTerm> extractApplicationTerms(final String fun, final Term term,
@@ -2630,8 +2684,8 @@ public final class SmtUtils {
 
 	/**
 	 *
-	 * @param onlyOutermost
-	 *            if set to true we do not descend to subterms of a term that has been found
+	 * @param onlyOutermost if set to true we do not descend to subterms of a term
+	 *                      that has been found
 	 */
 	@SuppressWarnings("unchecked")
 	public static Set<ApplicationTerm> extractApplicationTerms(final Set<String> funs, final Term term,
@@ -2641,11 +2695,14 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Find all subterms of the given term that are constants (i.e. {@link ApplicationTerm}s with zero parameters).
+	 * Find all subterms of the given term that are constants (i.e.
+	 * {@link ApplicationTerm}s with zero parameters).
 	 *
-	 * @param restrictToNonTheoryConstants
-	 *            If set to true, we omit constants that are defined by the SMT that our solver is using. E.g. for the
-	 *            theory of floats, we omit roundTowardZero which is a constant that defines a certain rounding mode.
+	 * @param restrictToNonTheoryConstants If set to true, we omit constants that
+	 *                                     are defined by the SMT that our solver is
+	 *                                     using. E.g. for the theory of floats, we
+	 *                                     omit roundTowardZero which is a constant
+	 *                                     that defines a certain rounding mode.
 	 */
 	@SuppressWarnings("unchecked")
 	public static Set<ApplicationTerm> extractConstants(final Term term, final boolean restrictToNonTheoryConstants) {
@@ -2663,7 +2720,8 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * If the term is a negated formula return the subformula of the `not` operator, otherwise return null.
+	 * If the term is a negated formula return the subformula of the `not` operator,
+	 * otherwise return null.
 	 */
 	public static Term unzipNot(final Term term) {
 		if (term instanceof ApplicationTerm) {
@@ -2676,10 +2734,12 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Flatten `(⊕ (⊕ x1 ... xn) y1 .. yn)` to `(⊕ x1 ... xn y1 .. yn)`. Sound is ⊕ left-associative. Warning:
-	 * Flattening sometimes allow further simplifications, especially if ⊕ is commutative. These simplifications are not
-	 * done if you use this method. Do not change this such that it utilizes simplifications afterwards. This might lead
-	 * to nonterminating loops since this is a low-level methods that is utilized by simplifications itself.
+	 * Flatten `(⊕ (⊕ x1 ... xn) y1 .. yn)` to `(⊕ x1 ... xn y1 .. yn)`. Sound is ⊕
+	 * left-associative. Warning: Flattening sometimes allow further
+	 * simplifications, especially if ⊕ is commutative. These simplifications are
+	 * not done if you use this method. Do not change this such that it utilizes
+	 * simplifications afterwards. This might lead to nonterminating loops since
+	 * this is a low-level methods that is utilized by simplifications itself.
 	 */
 	public static Term flattenIntoFirstArgument(final Script script, final String funcname, final Term firstParam,
 			final Term... otherParams) {
@@ -2700,8 +2760,9 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * SMTInterpol changed its API with 2.5-554-g428a944, so we cannot pass BigInteger indices anymore, but have to
-	 * convert them to strings. This function performs this conversion, until we can decide for each place which
+	 * SMTInterpol changed its API with 2.5-554-g428a944, so we cannot pass
+	 * BigInteger indices anymore, but have to convert them to strings. This
+	 * function performs this conversion, until we can decide for each place which
 	 * handling is better.
 	 */
 	public static Term oldAPITerm(final Script script, final String funName, final BigInteger[] indices,
@@ -2779,9 +2840,10 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * @return true iff this number is the binary representation of a bitvector whose two's complement representation is
-	 *         -1 (i.e., minus one). Exclude however the special case where bitvectors have length 1 and hence -1 and 1
-	 *         coincide.
+	 * @return true iff this number is the binary representation of a bitvector
+	 *         whose two's complement representation is -1 (i.e., minus one).
+	 *         Exclude however the special case where bitvectors have length 1 and
+	 *         hence -1 and 1 coincide.
 	 */
 	// <pre>
 	// TODO #bvineq 20201017 Matthias:
@@ -2829,12 +2891,15 @@ public final class SmtUtils {
 	}
 
 	/**
-	 * Auxiliary method that replaces all free variables in a term by constant symbols (i.e., 0-ary function symbols).
-	 * These constant symbols are declared in the script. <br>
-	 * Use this method with caution. The constant symbols will live forever in the current stack frame, hence this
-	 * method should be used in combination with push/pop in order to remove the constant symbols from the assertion
-	 * stack after they are not needed any more. <br>
-	 * The name for the new constant symbols are defined by the method {@link SmtUtils#termVariable2constant}).
+	 * Auxiliary method that replaces all free variables in a term by constant
+	 * symbols (i.e., 0-ary function symbols). These constant symbols are declared
+	 * in the script. <br>
+	 * Use this method with caution. The constant symbols will live forever in the
+	 * current stack frame, hence this method should be used in combination with
+	 * push/pop in order to remove the constant symbols from the assertion stack
+	 * after they are not needed any more. <br>
+	 * The name for the new constant symbols are defined by the method
+	 * {@link SmtUtils#termVariable2constant}).
 	 */
 	public static Term replaceFreeVariablesByConstants(final Script script, final Term term) {
 		final TermVariable[] vars = term.getFreeVars();

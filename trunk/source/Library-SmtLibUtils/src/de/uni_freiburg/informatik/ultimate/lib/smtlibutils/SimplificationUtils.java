@@ -38,7 +38,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimension
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelect;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverNestedStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraph;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraphInterface;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
@@ -57,14 +57,14 @@ public final class SimplificationUtils {
 	}
 
 	/**
-	 * Use equalities of the form `x=l` (where x is a constant symbol or variable and l is a number) to substitute all
-	 * occurrences of x by the number l.
+	 * Use equalities of the form `x=l` (where x is a constant symbol or variable
+	 * and l is a number) to substitute all occurrences of x by the number l.
 	 *
-	 * @param context
-	 *            Term that we check for equalities. This term is not added to the result. E.g., in the
-	 *            {@link PolyPacSimplificationTermWalker} this is the critical constraint.
-	 * @param term
-	 *            Term in which we apply the substitution.
+	 * @param context Term that we check for equalities. This term is not added to
+	 *                the result. E.g., in the
+	 *                {@link PolyPacSimplificationTermWalker} this is the critical
+	 *                constraint.
+	 * @param term    Term in which we apply the substitution.
 	 */
 	public static Term applyConstantPropagation(final ManagedScript mgdScript, final Term context, final Term term) {
 		final Map<Term, Term> substitutionMapping = new HashMap<>();
@@ -83,43 +83,46 @@ public final class SimplificationUtils {
 		if (substitutionMapping.isEmpty()) {
 			return term;
 		}
-		return Substitution.apply(mgdScript, substitutionMapping, term);
+		final Term outTerm = Substitution.apply(mgdScript, substitutionMapping, term);
+		return outTerm;
 	}
 
 	/**
 	 * TODO: egraph, equalities, representative, substitution
 	 *
-	 * @param context
-	 *            Term that we check for equalities. This term is not added to the result. E.g., in the
-	 *            {@link PolyPacSimplificationTermWalker} this is the critical constraint.
-	 * @param term
-	 *            Term in which we apply the substitution.
+	 * @param context Term that we check for equalities. This term is not added to
+	 *                the result. E.g., in the
+	 *                {@link PolyPacSimplificationTermWalker} this is the critical
+	 *                constraint.
+	 * @param term    Term in which we apply the substitution.
 	 */
-	public static Term applyEqualityPropagation(final ManagedScript mgdScript, final Term context, final Term term) {
-		final EGraph egraph = new EGraph(mgdScript, null);
-		egraph.addFormula(context);
+	public static Term applyEqualityPropagation(final ManagedScript mgdScript, final EGraphInterface egraph,
+			final Term term) {
 		final Map<Term, Term> substitutionMapping = egraph.getRepresentativeMap();
 		if (substitutionMapping.isEmpty()) {
 			return term;
 		}
-		return Substitution.apply(mgdScript, substitutionMapping, term);
+		final Term outTerm = Substitution.apply(mgdScript, substitutionMapping, term);
+		return outTerm;
 	}
 
 	@FunctionalInterface
 	public interface ValidityCheck {
 		/**
-		 * @return LBool.UNSAT is each of the terms is valid, LBool.SAT if at least one of terms is not valid,
-		 *         LBool.UKNOWN if we were unable to decide validity for at least one of the terms.
+		 * @return LBool.UNSAT is each of the terms is valid, LBool.SAT if at least one
+		 *         of terms is not valid, LBool.UKNOWN if we were unable to decide
+		 *         validity for at least one of the terms.
 		 */
 		LBool isValid(Term... terms);
 	}
 
 	/**
-	 * If term contains a subterm of the form `(mod t k)` and we know that in this context t is greater than or equal to
-	 * 0 `(<= 0 t)` and t is strictly smaller than k `(< t k)` then we can replace `(mod t k)` by t.
+	 * If term contains a subterm of the form `(mod t k)` and we know that in this
+	 * context t is greater than or equal to 0 `(<= 0 t)` and t is strictly smaller
+	 * than k `(< t k)` then we can replace `(mod t k)` by t.
 	 *
-	 * @param validityCheck
-	 *            A function that checks whether `(<= 0 t)` and `(< t k)` are valid in the current context.
+	 * @param validityCheck A function that checks whether `(<= 0 t)` and `(< t k)`
+	 *                      are valid in the current context.
 	 *
 	 * @return The original input if no simplification was possible.
 	 */
@@ -144,8 +147,8 @@ public final class SimplificationUtils {
 			}
 			final Term dividentGeq0 = SmtUtils.geq(mgdScript.getScript(), modTerm.getDivident(), SmtUtils
 					.constructIntegerValue(mgdScript.getScript(), SmtSortUtils.getIntSort(mgdScript), BigInteger.ZERO));
-			final Term dividentSmallerDivisor =
-					SmtUtils.less(mgdScript.getScript(), modTerm.getDivident(), modTerm.getDivisor());
+			final Term dividentSmallerDivisor = SmtUtils.less(mgdScript.getScript(), modTerm.getDivident(),
+					modTerm.getDivisor());
 			final LBool modIsSuperfluous = validityCheck.isValid(dividentGeq0, dividentSmallerDivisor);
 			if (modIsSuperfluous == LBool.UNSAT) {
 				substitutionMapping.put(subTerm, modTerm.getDivident());
@@ -160,17 +163,19 @@ public final class SimplificationUtils {
 	}
 
 	/**
-	 * Try to apply a select-over-store simplification. Use the context in which we consider the current formula to
-	 * infer whether indices are similar or distinct.
+	 * Try to apply a select-over-store simplification. Use the context in which we
+	 * consider the current formula to infer whether indices are similar or
+	 * distinct.
 	 *
-	 * TODO 20250510 Matthias: Could be extended to cases where we have select-over-store in indices or values. Could be
-	 * extended to store-over-store.
+	 * TODO 20250510 Matthias: Could be extended to cases where we have
+	 * select-over-store in indices or values. Could be extended to
+	 * store-over-store.
 	 *
 	 */
 	public static Term tryArraySimplification(final ManagedScript mgdScript, final ValidityCheck validityCheck,
 			final Term term) {
-		final List<MultiDimensionalSelectOverNestedStore> list =
-				MultiDimensionalSelectOverNestedStore.extractMultiDimensionalSelectOverNestedStore(term, true);
+		final List<MultiDimensionalSelectOverNestedStore> list = MultiDimensionalSelectOverNestedStore
+				.extractMultiDimensionalSelectOverNestedStore(term, true);
 		if (list.isEmpty()) {
 			return term;
 		}
@@ -202,7 +207,8 @@ public final class SimplificationUtils {
 			final ArrayIndex storeIndex = storeIndices.get(i);
 			final LBool isEquivalentToSelectIndex;
 			if (i > 0 || storeIndices.size() == 1) {
-				// we can use this information if the current storeIndex is the outermost storeIndex or not the
+				// we can use this information if the current storeIndex is the outermost
+				// storeIndex or not the
 				// innermost storeIndex.
 				isEquivalentToSelectIndex = checkIndexEquivalence(mgdScript, validityCheck, storeIndex, selectIndex);
 			} else {
@@ -213,8 +219,8 @@ public final class SimplificationUtils {
 				// select reads from this position
 				return storeValues.get(i);
 			}
-			final LBool differentFromSelectIndex =
-					checkIndexNotEquals(mgdScript, validityCheck, selectIndex, storeIndex);
+			final LBool differentFromSelectIndex = checkIndexNotEquals(mgdScript, validityCheck, selectIndex,
+					storeIndex);
 			if (differentFromSelectIndex == LBool.UNSAT) {
 				// select reads from different position, we can remove this store
 				storeIndices.remove(i);
@@ -222,8 +228,8 @@ public final class SimplificationUtils {
 			} else {
 				for (int j = i + 1; j < storeIndices.size(); j++) {
 					final ArrayIndex laterStoreIndex = storeIndices.get(j);
-					final LBool similarThanLaterStoreIndex =
-							checkIndexEquivalence(mgdScript, validityCheck, storeIndex, laterStoreIndex);
+					final LBool similarThanLaterStoreIndex = checkIndexEquivalence(mgdScript, validityCheck, storeIndex,
+							laterStoreIndex);
 					if (similarThanLaterStoreIndex == LBool.UNSAT) {
 						// we can remove the current store, because it is overwritten by a later store
 						storeIndices.remove(i);
@@ -233,7 +239,8 @@ public final class SimplificationUtils {
 				}
 			}
 			if (i > 0 && isEquivalentToSelectIndex == LBool.UNSAT) {
-				// We can remove all preceding stores, because the select reads from this position.
+				// We can remove all preceding stores, because the select reads from this
+				// position.
 				// So we remove the elements from 0 to i-1 (inclusive) from the lists.
 				storeIndices.subList(0, i - 1).clear();
 				storeValues.subList(0, i - 1).clear();
@@ -241,18 +248,18 @@ public final class SimplificationUtils {
 			}
 		}
 		if (storeIndices.isEmpty()) {
-			final MultiDimensionalSelect mds =
-					new MultiDimensionalSelect(mdsons.getNestedStore().getArray(), mdsons.getSelectIndex());
+			final MultiDimensionalSelect mds = new MultiDimensionalSelect(mdsons.getNestedStore().getArray(),
+					mdsons.getSelectIndex());
 			return mds.toTerm(mgdScript.getScript());
 		}
 		if (storeIndices.size() == mdsons.getNestedStore().getIndices().size()) {
 			// cannot simplify this select-over-store
 			return null;
 		}
-		final MultiDimensionalNestedStore mdns =
-				new MultiDimensionalNestedStore(mdsons.getNestedStore().getArray(), storeIndices, storeValues);
-		final MultiDimensionalSelectOverNestedStore mdsons2 =
-				new MultiDimensionalSelectOverNestedStore(mdsons.getSelectIndex(), mdns);
+		final MultiDimensionalNestedStore mdns = new MultiDimensionalNestedStore(mdsons.getNestedStore().getArray(),
+				storeIndices, storeValues);
+		final MultiDimensionalSelectOverNestedStore mdsons2 = new MultiDimensionalSelectOverNestedStore(
+				mdsons.getSelectIndex(), mdns);
 		return mdsons2.toTerm(mgdScript.getScript());
 	}
 
