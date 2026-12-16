@@ -687,9 +687,15 @@ public class FunctionHandler {
 			} else if (calleeProcInfo.getCType() != null) {
 				// we already know the parameters: do implicit casts and bool/int conversion
 				if (i >= calleeProcCType.getParameterTypes().length && calleeProcCType.hasVarArgs()) {
-					// For varargs all arguments with smaller types (char, short) are promoted to int
-					// (see C standard section 7.6.11.2)
-					final ExpressionResult inPromoted = mExprResultTransformer.promoteToIntegerIfNecessary(loc, in);
+					// For varargs, integer promotions are performed, and additionally float is promoted to double
+					// (see C11 standard, 6.5.2.2.6).
+					final ExpressionResult inPromoted;
+					if (in.getCType() instanceof final CPrimitive prim && prim.getType() == CPrimitives.FLOAT) {
+						inPromoted =
+								mExprResultTransformer.convertIfNecessary(loc, in, new CPrimitive(CPrimitives.DOUBLE));
+					} else {
+						inPromoted = mExprResultTransformer.promoteToIntegerIfNecessary(loc, in);
+					}
 					// Dispatch the arguments and add them to the list to be processed later, if the varargs are used.
 					varargs.add(inPromoted);
 					functionCallExpressionResultBuilder.addAllExceptLrValue(inPromoted);
