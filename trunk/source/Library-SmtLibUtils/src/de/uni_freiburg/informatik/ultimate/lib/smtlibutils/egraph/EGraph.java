@@ -517,7 +517,8 @@ public class EGraph implements EGraphInterface {
 			}
 
 		} else {
-			throw new AssertionError("term is not a binary equality relation");
+			return Implication.UNKNOWN;
+			// throw new AssertionError("term is not a binary equality relation");
 		}
 	}
 
