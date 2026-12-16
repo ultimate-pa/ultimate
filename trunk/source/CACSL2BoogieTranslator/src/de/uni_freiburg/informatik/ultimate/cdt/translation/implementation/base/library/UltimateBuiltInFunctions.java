@@ -51,6 +51,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.i
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfoBuilder;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive.CPrimitives;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.exception.UnsupportedSyntaxException;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResult;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultBuilder;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultTransformer;
@@ -94,10 +95,13 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 			final ILocation loc, final String name) {
 		final IASTInitializerClause[] arguments = node.getArguments();
 		mHelper.checkArguments(loc, 2, name, arguments);
-		final ExpressionResult irq =
-				mExprResultTransformer.transformDispatchDecaySwitchImplicitConversion(main, loc, arguments[0], INT);
-		final ExpressionResult priority =
-				mExprResultTransformer.transformDispatchDecaySwitchImplicitConversion(main, loc, arguments[1], INT);
+		final ExpressionResult irq = translateIntArgument(main, loc, arguments[0]);
+		final ExpressionResult priority = translateIntArgument(main, loc, arguments[1]);
+		final Expression priorityValue = priority.getLrValue().getValue();
+		final BigInteger constantPriority = mTypeSizes.extractIntegerValue(priorityValue, INT);
+		if (constantPriority == null) {
+			throw new UnsupportedSyntaxException(loc, "Interrupt priority must fold to a constant integer");
+		}
 
 		final var builder = new ExpressionResultBuilder().addAllExceptLrValue(irq);
 		Expression irqValue = mapIrqToIndex(loc, irq.getLrValue().getValue());
@@ -121,13 +125,16 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 		final var priorities = ExpressionFactory.constructVariableLHS(loc, mPrioritiesType, PRIORITIES,
 				DeclarationInformation.DECLARATIONINFO_GLOBAL);
 		final var element = ExpressionFactory.constructNestedArrayLHS(loc, priorities, new Expression[] { irqValue });
-		final Expression priorityValue = priority.getLrValue().getValue();
 		final var assignment = StatementFactory.constructSingleAssignmentStatement(loc, element, priorityValue);
-		final BigInteger constantPriority = mTypeSizes.extractIntegerValue(priorityValue, INT);
-		assert constantPriority != null
-				: "Interrupt priority expressions should be convertable to a constant expression";
 		new SetPriorityAnnotation(irqValue, constantPriority, constantIrqIndex).annotate(assignment);
 		return builder.addStatementAndAnnotateOverapprox(assignment).build();
+	}
+
+	private ExpressionResult translateIntArgument(final IDispatcher main, final ILocation loc,
+			final IASTInitializerClause argument) {
+		final ExpressionResult value =
+				mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, argument);
+		return mExprResultTransformer.performImplicitConversion(value, INT, loc);
 	}
 
 	private Expression mapIrqToIndex(final ILocation loc, final Expression irqValue) {
