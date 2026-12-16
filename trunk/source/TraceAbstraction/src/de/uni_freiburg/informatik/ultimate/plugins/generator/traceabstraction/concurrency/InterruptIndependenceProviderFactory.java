@@ -14,8 +14,8 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.in
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.IndependenceSettings;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.IndependenceSettings.AbstractionType;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.IndependenceSettings.IndependenceType;
-import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.InterruptRegionAnnotator;
-import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.InterruptRegionAnnotator.RegionInfo;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.InterruptRegionAnnotator;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.InterruptRegionAnnotator.RegionInfo;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
 
