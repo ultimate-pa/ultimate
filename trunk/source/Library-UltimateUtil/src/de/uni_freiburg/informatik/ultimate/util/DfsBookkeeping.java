@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
@@ -119,7 +120,7 @@ public class DfsBookkeeping<V> {
 		assert isVisited(oldNode) : "stack node must have been visited";
 
 		Pair<Integer, V> loopHead = mVisited2LoopHeadIndex.get(oldNode);
-		if (loopHead != null && loopHead.getSecond() == oldNode) {
+		if (loopHead != null && Objects.equals(loopHead.getSecond(), oldNode)) {
 			// The outermost loop head can be backtracked completely.
 			mVisited2LoopHeadIndex.put(oldNode, null);
 			loopHead = null;
@@ -178,7 +179,7 @@ public class DfsBookkeeping<V> {
 			}
 
 			final V loopHeadNode = loopHead.getSecond();
-			if (loopHeadNode == currentNode) {
+			if (Objects.equals(loopHeadNode, currentNode)) {
 				return null;
 			}
 
@@ -189,6 +190,7 @@ public class DfsBookkeeping<V> {
 	}
 
 	private boolean validLoopHead(final Pair<Integer, V> loopHead) {
-		return loopHead.getFirst() < mStack.size() && mStack.get(loopHead.getFirst()) == loopHead.getSecond();
+		return loopHead.getFirst() < mStack.size()
+				&& Objects.equals(mStack.get(loopHead.getFirst()), loopHead.getSecond());
 	}
 }
