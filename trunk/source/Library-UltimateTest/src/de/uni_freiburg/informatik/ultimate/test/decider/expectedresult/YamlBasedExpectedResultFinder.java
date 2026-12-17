@@ -83,8 +83,7 @@ public class YamlBasedExpectedResultFinder<OVERALL_RESULT> extends AbstractExpec
 		if (expectedResult.isEmpty()) {
 			super.mExpectedResult = null;
 			super.mEvaluationStatus = ExpectedResultFinderStatus.NO_EXPECTED_RESULT_FOUND;
-			super.mExpectedResultEvaluation =
-					"Neither filename nor path nor first line contains a keyword that defines the expected result";
+			super.mExpectedResultEvaluation = "YAML file does not define expected result";
 		} else if (expectedResult.size() == 1) {
 			super.mExpectedResult = expectedResult.iterator().next();
 			super.mEvaluationStatus = ExpectedResultFinderStatus.EXPECTED_RESULT_FOUND;
