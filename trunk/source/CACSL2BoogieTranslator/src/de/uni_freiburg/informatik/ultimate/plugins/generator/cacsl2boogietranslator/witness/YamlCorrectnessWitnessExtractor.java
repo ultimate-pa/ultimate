@@ -219,14 +219,20 @@ public class YamlCorrectnessWitnessExtractor extends CorrectnessWitnessExtractor
 				// previous value.
 				result.addGhostUpdate(node, new ExtractedGhostUpdate(replGhost,
 						nondet + " ? " + variable + " : " + replGhost, node, false));
-				// transition_invariant_should_hold := transition_invariant_should_hold || any_prev_nondet;
-				result.addGhostUpdate(node,
-						new ExtractedGhostUpdate(shouldHold, shouldHold + " || " + nondet, node, false));
 			} else {
-				// For LastPrev, just assign last_prev_x to x and transition_invariant_should_hold to 1.
+				// For LastPrev, just assign last_prev_x to x.
 				result.addGhostUpdate(node, new ExtractedGhostUpdate(replGhost, variable, node, false));
-				result.addGhostUpdate(node, new ExtractedGhostUpdate(shouldHold, "1", node, false));
 			}
+		}
+		if (nondet == null) {
+			// If there is no nondet variable (i.e., the transition invariants contains no AnyPrev), just set
+			// transition_invariant_should_hold to 1.
+			result.addGhostUpdate(node, new ExtractedGhostUpdate(shouldHold, "1", node, false));
+		} else {
+			// Otherwise:
+			// transition_invariant_should_hold := transition_invariant_should_hold || any_prev_nondet;
+			result.addGhostUpdate(node,
+					new ExtractedGhostUpdate(shouldHold, shouldHold + " || " + nondet, node, false));
 		}
 		return "!" + shouldHold + " || (" + replacedInvariant + ")";
 	}
