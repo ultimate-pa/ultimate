@@ -55,7 +55,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IAfaInte
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IntersectionState;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization.INondeterminizationStateFactory;
-import de.uni_freiburg.informatik.ultimate.automata.afa.CachedLexicographicReductionAFA;
+import de.uni_freiburg.informatik.ultimate.automata.afa.CachedAfa;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
@@ -128,10 +128,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, UnionState<IPredicate>> mIndependenceAutomaton;
 
 	private CommutativityProof<L> mIndependenceProof;
-	private final Map<CachedLexicographicReductionAFA.SuccessorKey<L, ReductionState<L, UnionState<IPredicate>, LockstepState>>, BDD> mReductionCache =
+	private final Map<CachedAfa.SuccessorKey<L, ReductionState<L, UnionState<IPredicate>, LockstepState>>, BDD> mReductionCache =
 			new HashMap<>();
 
-	private CachedLexicographicReductionAFA<L, UnionState<IPredicate>, LockstepState> mReduction;
+	private CachedAfa<L, ReductionState<L, UnionState<IPredicate>, LockstepState>> mReduction;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
@@ -285,7 +285,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			final var reductionAfa = new LexicographicReductionAFA<>(mProgram.getAlphabet(), mIndependenceAutomaton,
 					mOrderAutomaton, mIndependenceRelation);
 
-			mReduction = new CachedLexicographicReductionAFA<>(mReductionCache, reductionAfa);
+			mReduction = new CachedAfa<>(mReductionCache, reductionAfa);
 
 			// intersect the current abstraction (initial abstraction minus interpolant automata) and the reduction AFA
 			final var intersection =
