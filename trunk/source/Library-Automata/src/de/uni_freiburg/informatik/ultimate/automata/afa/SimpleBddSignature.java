@@ -39,8 +39,12 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.BidirectionalMap;
  *            the type of variables
  */
 public class SimpleBddSignature<V> implements IBddSignature<V> {
+	private static final int VARIABLE_INCREASE_DELTA = 100;
+
 	private final BidirectionalMap<V, Integer> mVariableIndices = new BidirectionalMap<>();
 	private final BDDFactory mManager;
+
+	private int mMaxUsedVariable = -1;
 
 	public SimpleBddSignature(final BDDFactory manager) {
 		mManager = manager;
@@ -66,8 +70,12 @@ public class SimpleBddSignature<V> implements IBddSignature<V> {
 	}
 
 	private int getFreshVariable() {
-		final int variable = mManager.varNum();
-		mManager.setVarNum(variable + 1);
+		++mMaxUsedVariable;
+		final int variable = mMaxUsedVariable;
+		assert variable <= mManager.varNum();
+		if (variable == mManager.varNum()) {
+			mManager.setVarNum(variable + VARIABLE_INCREASE_DELTA);
+		}
 		return variable;
 	}
 }
