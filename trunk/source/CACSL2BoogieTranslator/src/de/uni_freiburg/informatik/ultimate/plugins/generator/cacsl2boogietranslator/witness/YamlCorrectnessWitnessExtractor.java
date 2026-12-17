@@ -190,10 +190,6 @@ public class YamlCorrectnessWitnessExtractor extends CorrectnessWitnessExtractor
 			matcher.appendReplacement(replacedInvariant, Matcher.quoteReplacement(repl));
 		}
 		matcher.appendTail(replacedInvariant);
-		if (replacements.isEmpty()) {
-			// There is no \at, nothing to do
-			return transitionInvariant;
-		}
 		String nondet = null;
 		// Introduce a ghost variable to track, whether the invariant is supposed to hold. It should hold trivially in
 		// the first loop iteration.
