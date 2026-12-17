@@ -32,7 +32,8 @@ Require-Bundle: de.uni_freiburg.informatik.ultimate.lib.core,
  de.uni_freiburg.informatik.ultimate.lib.sifa,
  de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils,
  de.uni_freiburg.informatik.ultimate.lib.acceleratedinterpolation,
- de.uni_freiburg.informatik.ultimate.lib.kinduction
+ de.uni_freiburg.informatik.ultimate.lib.kinduction,
+ com.github.com-github-javabdd.com.github.javabdd
 Bundle-ActivationPolicy: lazy
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Export-Package: de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction,
@@ -49,4 +50,3 @@ Export-Package: de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstr
  de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling,
  de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.witnesschecking
 Automatic-Module-Name: de.uni.freiburg.informatik.ultimate.plugins.generator.traceabstraction
-Import-Package: com.github.javabdd;version="[10.0.0,11.0.0)"
