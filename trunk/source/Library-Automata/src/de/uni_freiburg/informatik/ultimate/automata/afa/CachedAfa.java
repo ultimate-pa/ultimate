@@ -26,22 +26,23 @@
  */
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
-import java.util.Map;
 import java.util.Set;
 
 import com.github.javabdd.BDD;
 
+import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap2;
+
 public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 
-	private final Map<SuccessorKey<L, S>, BDD> mCache;
+	private final NestedMap2<S, L, BDD> mCache;
 	private final IAlternatingFiniteAutomaton<L, S> mAfa;
 
-	public CachedAfa(final Map<SuccessorKey<L, S>, BDD> cache, final IAlternatingFiniteAutomaton<L, S> afa) {
+	public CachedAfa(final NestedMap2<S, L, BDD> cache, final IAlternatingFiniteAutomaton<L, S> afa) {
 		mCache = cache;
 		mAfa = afa;
 	}
 
-	public Map<SuccessorKey<L, S>, BDD> getCache() {
+	public NestedMap2<S, L, BDD> getCache() {
 		return mCache;
 	}
 
@@ -72,22 +73,18 @@ public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 
 	@Override
 	public BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
-		final var key = new SuccessorKey<>(state, letter);
-		final BDD cached = mCache.get(key);
+		final BDD cached = mCache.get(state, letter);
 		if (cached != null) {
 			return cached.id();
 		}
 
 		final BDD successors = mAfa.getSuccessors(state, letter, bddFactory);
-		mCache.put(key, successors.id());
+		mCache.put(state, letter, successors.id());
 		return successors;
 	}
 
 	@Override
 	public Set<L> letters(final S state) {
 		return mAfa.letters(state);
-	}
-
-	public record SuccessorKey<L, S>(S state, L letter) {
 	}
 }

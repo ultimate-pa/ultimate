@@ -31,11 +31,9 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.c
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 
@@ -107,10 +105,15 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IpAbStrategyModuleStraightlineAll;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.StrategyFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.TaCheckAndRefinementPreferences;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap2;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> extends
 		BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, ComplementState<UnionState<IPredicate>>>>> {
+	// NOTE: Enabling this requires that we use the same BddFactory in every iteration!
+	// TODO If we decide to support this, and it shows good results, we can probably eliminate this flag.
+	private static final boolean REUSE_REDUCTION_BDD_CACHE = false;
+
 	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mProgram;
 	private final IIndependenceRelation<UnionState<IPredicate>, L> mIndependenceRelation;
 	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
@@ -128,8 +131,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, UnionState<IPredicate>> mIndependenceAutomaton;
 
 	private CommutativityProof<L> mIndependenceProof;
-	private final Map<CachedAfa.SuccessorKey<L, ReductionState<L, UnionState<IPredicate>, LockstepState>>, BDD> mReductionCache =
-			new HashMap<>();
+	private final NestedMap2<ReductionState<L, UnionState<IPredicate>, LockstepState>, L, BDD> mReductionCache =
+			new NestedMap2<>();
 
 	private CachedAfa<L, ReductionState<L, UnionState<IPredicate>, LockstepState>> mReduction;
 
@@ -298,6 +301,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 			mCounterexample = checkEmptiness(nondet);
 			switchToReadonlyMode();
 
+			if (!REUSE_REDUCTION_BDD_CACHE) {
+				mReductionCache.clear();
+			}
+
 			// TODO re-enable this check once AFA word acceptance is implemented
 			// assert mCounterexample == null || accepts(getServices(), mAbstraction, mCounterexample.getWord(), false)
 			// : "Counterexample is not accepted by abstraction";
@@ -399,12 +406,13 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		mIndependenceAutomata.add(automaton);
 		mIndependenceAutomaton = new NaiveUnionNwa<>(mIndependenceAutomata, mIndependenceAlphabet);
 
-		final var iterator = mReductionCache.entrySet().iterator();
-		while (iterator.hasNext()) {
-			final var entry = iterator.next();
-			if (entry.getKey().state() instanceof ReductionState.Initial<?, ?, ?>) {
-				entry.getValue().free();
-				iterator.remove();
+		if (REUSE_REDUCTION_BDD_CACHE) {
+			// Evict the initial state of the reduction AFA from the cache: its successors change when a new
+			// independence automaton is added.
+			assert mReductionCache.containsKey(new ReductionState.Initial<>()) : "initial state not in cache";
+			final var cachedBDDs = mReductionCache.remove(new ReductionState.Initial<>());
+			for (final BDD cachedBDD : cachedBDDs.values()) {
+				cachedBDD.free();
 			}
 		}
 	}
