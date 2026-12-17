@@ -27,6 +27,7 @@
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
@@ -47,6 +48,9 @@ import com.github.javabdd.JFactory;
  *            the type of variables
  */
 public class BddFactory<V> {
+	// TODO Replace this test by a more efficient method to ensure minimality.
+	private static final boolean NAIVE_MINIMALITY_TEST = true;
+
 	private final BDDFactory mManager;
 	private final IBddSignature<V> mSignature;
 
@@ -85,7 +89,15 @@ public class BddFactory<V> {
 	// FIXME this method does not correctly implement the computation of minimal assignments / cubes!!!!
 	public Stream<Set<V>> primeImplicants(final BDD bdd) {
 		final int[] relevantVariables = bdd.support().toArray();
-		return streamAssignments(bdd).map(assignment -> convertAssignment(assignment, relevantVariables));
+		final var assignmentStream =
+				streamAssignments(bdd).map(assignment -> convertAssignment(assignment, relevantVariables));
+
+		if (!NAIVE_MINIMALITY_TEST) {
+			return assignmentStream;
+		}
+
+		final var allAssignments = assignmentStream.toList();
+		return allAssignments.stream().filter(assignment -> isAssignmentMinimal(allAssignments, assignment));
 	}
 
 	private static Stream<byte[]> streamAssignments(final BDD bdd) {
@@ -108,6 +120,11 @@ public class BddFactory<V> {
 		case 1 -> true;
 		default -> throw new IllegalStateException("unexpected value in assignment");
 		};
+	}
+
+	private boolean isAssignmentMinimal(final List<Set<V>> allAssignments, final Set<V> assignment) {
+		return allAssignments.stream()
+				.noneMatch(subset -> assignment.containsAll(subset) && assignment.size() > subset.size());
 	}
 
 	public <W> BddFactory<W> withRenaming(final Function<W, V> renamer) {
