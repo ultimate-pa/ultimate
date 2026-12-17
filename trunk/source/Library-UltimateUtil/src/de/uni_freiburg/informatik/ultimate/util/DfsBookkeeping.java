@@ -165,6 +165,10 @@ public class DfsBookkeeping<V> {
 		}
 	}
 
+	public int getVisitedCount() {
+		return mVisited2LoopHeadIndex.size();
+	}
+
 	private Pair<Integer, V> getStackedLoopHead(final V node) {
 		int currentIndex = Integer.MAX_VALUE;
 		V currentNode = node;

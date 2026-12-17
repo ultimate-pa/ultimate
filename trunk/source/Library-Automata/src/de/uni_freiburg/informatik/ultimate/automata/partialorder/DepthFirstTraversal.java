@@ -96,6 +96,8 @@ public class DepthFirstTraversal<L, S> {
 		mVisitor = visitor;
 
 		traverse();
+
+		mLogger.info("DepthFirstTraversal finished after visiting %d states.", mDfs.getVisitedCount());
 	}
 
 	/**
@@ -225,6 +227,9 @@ public class DepthFirstTraversal<L, S> {
 			return true;
 		}
 		mDfs.push(state);
+		if (mDfs.getVisitedCount() % 10_000 == 0) {
+			mLogger.warn("DepthFirstTraversal has seen %d states and continues...", mDfs.getVisitedCount());
+		}
 
 		if (pruneSuccessors) {
 			debugIndent("-> visitor pruned all outgoing edges");
