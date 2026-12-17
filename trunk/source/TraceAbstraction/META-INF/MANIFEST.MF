@@ -49,3 +49,4 @@ Export-Package: de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstr
  de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling,
  de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.witnesschecking
 Automatic-Module-Name: de.uni.freiburg.informatik.ultimate.plugins.generator.traceabstraction
+Import-Package: com.github.javabdd;version="[10.0.0,11.0.0)"

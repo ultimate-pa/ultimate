@@ -31,11 +31,15 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.c
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
+
+import com.github.javabdd.BDD;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
@@ -51,6 +55,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IAfaInte
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IntersectionState;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization.INondeterminizationStateFactory;
+import de.uni_freiburg.informatik.ultimate.automata.afa.CachedLexicographicReductionAFA;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceLetter;
@@ -123,7 +128,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, UnionState<IPredicate>> mIndependenceAutomaton;
 
 	private CommutativityProof<L> mIndependenceProof;
-	private LexicographicReductionAFA<L, UnionState<IPredicate>, LockstepState> mReduction;
+	private final Map<CachedLexicographicReductionAFA.SuccessorKey<L, ReductionState<L, UnionState<IPredicate>, LockstepState>>, BDD> mReductionCache =
+			new HashMap<>();
+
+	private CachedLexicographicReductionAFA<L, UnionState<IPredicate>, LockstepState> mReduction;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
@@ -274,8 +282,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		try {
 			// construct reduction automaton
 			// TODO perhaps this should be moved: only re-construct it when mIndependenceAutomaton changes
-			mReduction = new LexicographicReductionAFA<>(mProgram.getAlphabet(), mIndependenceAutomaton,
+			final var reductionAfa = new LexicographicReductionAFA<>(mProgram.getAlphabet(), mIndependenceAutomaton,
 					mOrderAutomaton, mIndependenceRelation);
+
+			mReduction = new CachedLexicographicReductionAFA<>(mReductionCache, reductionAfa);
 
 			// intersect the current abstraction (initial abstraction minus interpolant automata) and the reduction AFA
 			final var intersection =
@@ -385,8 +395,18 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 
 	private void addIndependenceAutomaton(
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate> automaton) {
+
 		mIndependenceAutomata.add(automaton);
 		mIndependenceAutomaton = new NaiveUnionNwa<>(mIndependenceAutomata, mIndependenceAlphabet);
+
+		final var iterator = mReductionCache.entrySet().iterator();
+		while (iterator.hasNext()) {
+			final var entry = iterator.next();
+			if (entry.getKey().state() instanceof ReductionState.Initial<?, ?, ?>) {
+				entry.getValue().free();
+				iterator.remove();
+			}
+		}
 	}
 
 	@Override
