@@ -146,10 +146,19 @@ public class AfaComplementation<L, S, C> implements IAlternatingFiniteAutomaton<
 		// build a substitution that replaces every variable in the operand's support by its negation
 		final var complementLiterals = factory.makePair();
 		for (final int variable : operand.support().toArray()) {
-			complementLiterals.set(variable, factory.nithVar(variable));
+			final var negatedVar = factory.nithVar(variable);
+			complementLiterals.set(variable, negatedVar);
+			negatedVar.free();
 		}
 
-		return operand.veccompose(complementLiterals).not();
+		final var substituted = operand.veccompose(complementLiterals);
+		operand.free();
+		complementLiterals.reset();
+
+		final var result = substituted.not();
+		substituted.free();
+
+		return result;
 	}
 
 	public interface IAfaComplementationStateFactory<S, C> {
