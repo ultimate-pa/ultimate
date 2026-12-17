@@ -134,7 +134,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	private final NestedMap2<ReductionState<L, UnionState<IPredicate>, LockstepState>, L, BDD> mReductionCache =
 			new NestedMap2<>();
 
-	private CachedAfa<L, ReductionState<L, UnionState<IPredicate>, LockstepState>> mReduction;
+	private IAlternatingFiniteAutomaton<L, ReductionState<L, UnionState<IPredicate>, LockstepState>> mReduction;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
