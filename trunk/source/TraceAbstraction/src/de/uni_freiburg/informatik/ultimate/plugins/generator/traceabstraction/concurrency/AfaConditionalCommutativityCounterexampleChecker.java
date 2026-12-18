@@ -29,8 +29,10 @@ package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.c
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
@@ -75,6 +77,10 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	private final AutomataLibraryServices mAutomataServices;
 	private final Set<L> mProgramAlphabet;
 
+	// We approximate path programs by looking at the set of control configurations.
+	private final Map<Set<?>, Integer> mPreviouslySeenPathPrograms = new HashMap<>();
+	private final int mPathProgramThreshold;
+
 	public AfaConditionalCommutativityCounterexampleChecker(final IUltimateServiceProvider services,
 			final AfaConditionalCommutativityChecker<L> checker, final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
 			final BiFunction<Word<L>, VpAlphabet<L>, IIpAbStrategyModule<L>> automatonBuilderFactory,
@@ -86,6 +92,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 		mIndependenceRelation = independenceRelation;
 		mAutomataServices = new AutomataLibraryServices(services);
 		mProgramAlphabet = programAlphabet;
+		mPathProgramThreshold = 2;
 	}
 
 	// TODO: what exactly do we have as an input here? A run? What kind of run? Do we need to implement a BddRun?
@@ -94,6 +101,16 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	public CommutativityProof<L> getCommutativityProof(final NestedWord<L> trace,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
 			final List<?> controlConfigurations) {
+
+		final Set<?> pathProgram = Set.copyOf(controlConfigurations);
+		final int occurrence = mPreviouslySeenPathPrograms.getOrDefault(pathProgram, 0) + 1;
+		mPreviouslySeenPathPrograms.put(pathProgram, occurrence);
+
+		if (occurrence < mPathProgramThreshold) {
+			mLogger.info("Commutativity condition synthesis is only active after more than %d occurrences. Skipping...",
+					mPathProgramThreshold);
+			return null;
+		}
 
 		final List<L> traceLetters = trace.asList();
 		final List<S2> orderStates = computeOrderStates(trace);
