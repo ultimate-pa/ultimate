@@ -167,7 +167,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 			IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, ComplementState<UnionState<IPredicate>>>>
 			buildAbstraction(final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program,
 					final List<INwaOutgoingLetterAndTransitionProvider<L, IPredicate>> infeasibilityAutomata) {
-		final var unionAfa = new Nfa2Afa<>(new NaiveUnionNwa<>(infeasibilityAutomata, program.getVpAlphabet()));
+		final var unionAfa = new Nfa2Afa<>(new NaiveUnionNwa<>(infeasibilityAutomata, program.getVpAlphabet()),
+				BiContextualCommutativityCegarLoop::isAcceptingInterpolantSink);
 		final var complAfa = new AfaComplementation<>(unionAfa, new IAfaComplementationStateFactory.Default<>());
 		return new AfaIntersection<>(new Nfa2Afa<>(program), complAfa, new IAfaIntersectionStateFactory.Default<>());
 	}

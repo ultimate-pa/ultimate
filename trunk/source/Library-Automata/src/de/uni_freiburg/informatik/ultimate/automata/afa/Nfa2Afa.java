@@ -27,6 +27,7 @@
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.StreamSupport;
 
 import com.github.javabdd.BDD;
@@ -44,9 +45,16 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomat
  */
 public class Nfa2Afa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	private final INwaOutgoingLetterAndTransitionProvider<L, S> mNFA;
+	private final Predicate<S> mIsAcceptingSink;
 
 	public Nfa2Afa(final INwaOutgoingLetterAndTransitionProvider<L, S> nfa) {
+		this(nfa, s -> false);
+	}
+
+	public Nfa2Afa(final INwaOutgoingLetterAndTransitionProvider<L, S> nfa, final Predicate<S> isAcceptingSink) {
 		mNFA = nfa;
+		mIsAcceptingSink = isAcceptingSink;
+
 		assert NestedWordAutomataUtils.isFiniteAutomaton(nfa);
 	}
 
@@ -83,6 +91,13 @@ public class Nfa2Afa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	@Override
 	public BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
 		return StreamSupport.stream(mNFA.internalSuccessors(state, letter).spliterator(), false)
-				.map(transition -> bddFactory.variable(transition.getSucc())).collect(bddFactory.toDisjunction());
+				.map(transition -> toBDD(bddFactory, transition.getSucc())).collect(bddFactory.toDisjunction());
+	}
+
+	private BDD toBDD(final BddFactory<S> bddFactory, final S state) {
+		if (mIsAcceptingSink.test(state)) {
+			return bddFactory.getTrue();
+		}
+		return bddFactory.variable(state);
 	}
 }
