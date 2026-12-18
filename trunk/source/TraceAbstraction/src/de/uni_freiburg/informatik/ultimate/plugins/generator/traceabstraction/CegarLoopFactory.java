@@ -33,12 +33,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
 import de.uni_freiburg.informatik.ultimate.automata.IAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.DefaultPreferenceOrder;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.DefaultPreferenceOrderAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.petrinet.netdatastructures.BoundedPetriNet;
 import de.uni_freiburg.informatik.ultimate.automata.statefactory.IPetriNet2FiniteAutomatonStateFactory;
 import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.RunningTaskInfo;
@@ -197,10 +200,19 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 					mIndependenceProviderFactory =
 							new IndependenceProviderFactory<>(mBaseServices, mPrefs, mCopyFactory);
 				}
-				final var bccCegar = new BiContextualCommutativityCegarLoop<>(name,
-						createPartialOrderAbstraction(services, predicateFactory, stateFactoryForRefinement, root,
-								errorLocs),
-						root, csToolkit, predicateFactory, mPrefs, errorLocs, services,
+				final Set<String> errorThreads =
+						errorLocs.stream().map(IcfgLocation::getProcedure).collect(Collectors.toSet());
+
+				final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program = createPartialOrderAbstraction(
+						services, predicateFactory, stateFactoryForRefinement, root, errorLocs);
+
+				// creates a default DefaultPreferenceOrderAutomaton, i.e. with a single sink state, that uses a
+				// DefaultPreferenceOrder, i.e. orders threads by their name similar to BY_SERIAL_NUMBER
+				final DefaultPreferenceOrderAutomaton<L> orderAutomaton = new DefaultPreferenceOrderAutomaton<>(
+						new DefaultPreferenceOrder<>(errorThreads), program.getVpAlphabet());
+
+				final var bccCegar = new BiContextualCommutativityCegarLoop<>(name, program, root, csToolkit,
+						predicateFactory, mPrefs, orderAutomaton, errorLocs, services,
 						mIndependenceProviderFactory.createProviders(root, predicateFactory), mTransitionClazz,
 						stateFactoryForRefinement, mSymmetricDifferenceFactory);
 				return new Pair<>(bccCegar, null);

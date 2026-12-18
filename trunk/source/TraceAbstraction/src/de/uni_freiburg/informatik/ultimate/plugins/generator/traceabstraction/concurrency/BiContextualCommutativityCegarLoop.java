@@ -71,8 +71,6 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.ConstantDfsOrder;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.DepthFirstTraversal;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.IPreferenceOrderAutomaton;
-import de.uni_freiburg.informatik.ultimate.automata.partialorder.LockstepPreferenceOrderAutomaton;
-import de.uni_freiburg.informatik.ultimate.automata.partialorder.LockstepPreferenceOrderAutomaton.LockstepState;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.ConditionTransformingIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.AcceptingRunSearchVisitor;
@@ -108,7 +106,7 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap2;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
-public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> extends
+public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S> extends
 		BasicCegarLoop<L, IAlternatingFiniteAutomaton<L, IntersectionState<IPredicate, ComplementState<UnionState<IPredicate>>>>> {
 	// NOTE: Enabling this requires that we use the same BddFactory in every iteration!
 	// TODO If we decide to support this, and it shows good results, we can probably eliminate this flag.
@@ -116,10 +114,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 
 	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mProgram;
 	private final IIndependenceRelation<UnionState<IPredicate>, L> mIndependenceRelation;
-	private final IPreferenceOrderAutomaton<L, LockstepState> mOrderAutomaton;
+	private final IPreferenceOrderAutomaton<L, S> mOrderAutomaton;
 
 	private final VpAlphabet<IndependenceLetter<L>> mIndependenceAlphabet;
-	private final AfaConditionalCommutativityCounterexampleChecker<L, UnionState<IPredicate>, LockstepState> mConCounterexampleChecker;
+	private final AfaConditionalCommutativityCounterexampleChecker<L, UnionState<IPredicate>, S> mConCounterexampleChecker;
 
 	private final List<AbstractInterpolantAutomaton<L>> mOnDemandItpAutomata = new LinkedList<>();
 	private final List<INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate>> mIndependenceAutomata =
@@ -131,15 +129,15 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, UnionState<IPredicate>> mIndependenceAutomaton;
 
 	private CommutativityProof<L> mIndependenceProof;
-	private final NestedMap2<ReductionState<L, UnionState<IPredicate>, LockstepState>, L, BDD> mReductionCache =
-			new NestedMap2<>();
+	private final NestedMap2<ReductionState<L, UnionState<IPredicate>, S>, L, BDD> mReductionCache = new NestedMap2<>();
 
-	private IAlternatingFiniteAutomaton<L, ReductionState<L, UnionState<IPredicate>, LockstepState>> mReduction;
+	private IAlternatingFiniteAutomaton<L, ReductionState<L, UnionState<IPredicate>, S>> mReduction;
 
 	public BiContextualCommutativityCegarLoop(final DebugIdentifier name,
 			final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> program, final IIcfg<IcfgLocation> rootNode,
 			final CfgSmtToolkit csToolkit, final PredicateFactory predicateFactory, final TAPreferences taPrefs,
-			final Set<IcfgLocation> errorLocs, final IUltimateServiceProvider services,
+			final IPreferenceOrderAutomaton<L, S> orderAutomaton, final Set<IcfgLocation> errorLocs,
+			final IUltimateServiceProvider services,
 			final List<IRefinableIndependenceProvider<L>> independenceProviders, final Class<L> transitionClazz,
 			final PredicateFactoryRefinement stateFactoryForRefinement,
 			final ISymmetricDifferenceActionFactory<L> factory) {
@@ -156,7 +154,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		mIndependenceRelation =
 				new ConditionTransformingIndependenceRelation<>(independenceRelation, UnionState<IPredicate>::state);
 
-		mOrderAutomaton = createOrderAutomaton(rootNode);
+		mOrderAutomaton = orderAutomaton;
 		mIndependenceAlphabet = IndependenceLetter.constructAlphabet(program.getAlphabet());
 		mConCounterexampleChecker = setupCommutativityConditionSynthesis(factory, transitionClazz);
 
@@ -173,13 +171,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>> ex
 		return new AfaIntersection<>(new Nfa2Afa<>(program), complAfa, new IAfaIntersectionStateFactory.Default<>());
 	}
 
-	private IPreferenceOrderAutomaton<L, LockstepState> createOrderAutomaton(final IIcfg<IcfgLocation> rootNode) {
-		// TODO: Do we fix a specific order here (e.g. LockstepPreferenceOrderAutomaton) or leave it as a parameter?
-		return new LockstepPreferenceOrderAutomaton<>(List.copyOf(rootNode.getProcedureEntryNodes().keySet()),
-				mProgram.getVpAlphabet());
-	}
-
-	private AfaConditionalCommutativityCounterexampleChecker<L, UnionState<IPredicate>, LockstepState>
+	private AfaConditionalCommutativityCounterexampleChecker<L, UnionState<IPredicate>, S>
 			setupCommutativityConditionSynthesis(final ISymmetricDifferenceActionFactory<L> factory,
 					final Class<L> transitionClazz) {
 
