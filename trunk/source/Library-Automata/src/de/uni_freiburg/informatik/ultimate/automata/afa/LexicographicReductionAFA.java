@@ -34,6 +34,7 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.SequencedSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -50,8 +51,12 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtil
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnifyHash;
 
 // This implementation follows the definition of the (original) prefix-suffix AFA's transition function in our paper.
+//
 // We extend it by allowing clients to pass an order automaton (for a monitor-based preference order).
 // This requires ReductionState.Track(...) states to also track the current state of this order automaton.
+//
+// Furthermore, we allow clients to pass a predicate identifying accepting sink states in the independence automaton;
+// and we avoid creating Wait() or Check() states for such accepting sink states.
 public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteAutomaton<L, ReductionState<L, S1, S2>> {
 
 	// The order automaton must be total and deterministic.
@@ -62,23 +67,31 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	// The independence automaton accepts words of the form "rho <ab> sigma" s.t. (rho,a,b,sigma) in I
 	private final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> mIndependenceAutomaton;
 	private final IIndependenceRelation<S1, L> mIndependenceRelation;
+	private final Predicate<S1> mIsAcceptingSink;
 
 	private final SequencedSet<ReductionState<L, S1, S2>> mInitialStates;
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
 
 	private final S2 mOrderInitialState;
 
-	// before the search, do an intersection of the current abstraction (transformed to an AFA) with the reduction AFA
 	public LexicographicReductionAFA(final Set<L> alphabet,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
-			final IPreferenceOrderAutomaton<L, S2> orderAutomaton,
-			final IIndependenceRelation<S1, L> independenceRelation) {
+			final IIndependenceRelation<S1, L> independenceRelation,
+			final IPreferenceOrderAutomaton<L, S2> orderAutomaton) {
+		this(alphabet, independenceAutomaton, independenceRelation, s -> false, orderAutomaton);
+	}
+
+	public LexicographicReductionAFA(final Set<L> alphabet,
+			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
+			final IIndependenceRelation<S1, L> independenceRelation, final Predicate<S1> isAcceptingSink,
+			final IPreferenceOrderAutomaton<L, S2> orderAutomaton) {
 		mAlphabet = alphabet;
 		mIndependenceAutomaton = independenceAutomaton;
 		mOrderAutomaton = orderAutomaton;
 		mOrderInitialState = DataStructureUtils.getOneAndOnly(orderAutomaton.getInitialStates(), "initial state");
 		// TODO: also has to be a symmetric relation, right?
 		mIndependenceRelation = independenceRelation;
+		mIsAcceptingSink = isAcceptingSink;
 		mInitialStates = constructInitialState();
 		// TODO also allow prefix-state conditional independence! --> avoid "wait" disjunct
 	}
@@ -140,7 +153,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		case final ReductionState.Initial<L, S1, S2> initial: {
 			// the initial state is interpreted as the conjunction over the independence automaton's initial states
 			if (mIndependenceAutomaton == null) {
-				return bddFactory.variable(unify(new ReductionState.Track<>(null, mOrderInitialState)));
+				return toBDD(bddFactory, new ReductionState.Track<>(null, mOrderInitialState));
 			}
 
 			// TODO: what if the independence automaton doesn't have any initial states (shouldn't happen!)
@@ -204,8 +217,10 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			return stayAsleepDisjunct.or(dependenceDisjunct);
 
 		case ReductionState.Wait(final S1 independenceState, final L waitLetter):
+			assert !mIsAcceptingSink.test(independenceState) : "Wait state for accepting sink should never be created";
+
 			if (Objects.equals(waitLetter, letter)) {
-				return bddFactory.variable(unify(new ReductionState.Check<>(independenceState)));
+				return toBDD(bddFactory, new ReductionState.Check<>(independenceState));
 			}
 
 			// /\ { wait(q', waitLetter) | independenceState --(letter)--> q' }
@@ -213,6 +228,8 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 					.map(q -> new ReductionState.Wait<>(q, waitLetter)));
 
 		case ReductionState.Check(final S1 independenceState):
+			assert !mIsAcceptingSink.test(independenceState) : "Check state for accepting sink should never be created";
+
 			// /\ { check(q') | independenceState --(letter)--> q' }
 			return conjunction(bddFactory,
 					getWrappedSuccessors(independenceState, letter, false).map(q -> new ReductionState.Check<>(q)));
@@ -257,9 +274,22 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 		return StreamSupport.stream(items.spliterator(), false);
 	}
 
+	private BDD toBDD(final BddFactory<ReductionState<L, S1, S2>> bddFactory, final ReductionState<L, S1, S2> state) {
+		return switch (state) {
+		// Wait and Check states wrapping an accepting sink recognize the empty language.
+		// By replacing them with an explicit "False", AFA explorations can be pruned early.
+		case ReductionState.Wait(final S1 independenceState, final L letter) when mIsAcceptingSink
+				.test(independenceState) -> bddFactory.getFalse();
+		case ReductionState.Check(final S1 independenceState) when mIsAcceptingSink.test(independenceState) ->
+				bddFactory.getFalse();
+
+		default -> bddFactory.variable(unify(state));
+		};
+	}
+
 	private BDD conjunction(final BddFactory<ReductionState<L, S1, S2>> bddFactory,
 			final Stream<? extends ReductionState<L, S1, S2>> conjuncts) {
-		return conjuncts.map(this::unify).map(bddFactory::variable).collect(bddFactory.toConjunction());
+		return conjuncts.map(state -> toBDD(bddFactory, state)).collect(bddFactory.toConjunction());
 	}
 
 	// method to ensure that the order automaton is total and deterministic

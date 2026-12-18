@@ -87,6 +87,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.PredicateFactory;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.taskidentifier.SubtaskIterationIdentifier;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.IRefinementStrategy;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.Counterexample;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ISymmetricDifferenceActionFactory;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.afa.AfaConditionalCommutativityChecker;
@@ -278,7 +279,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 			// construct reduction automaton
 			// TODO perhaps this should be moved: only re-construct it when mIndependenceAutomaton changes
 			final var reductionAfa = new LexicographicReductionAFA<>(mProgram.getAlphabet(), mIndependenceAutomaton,
-					mOrderAutomaton, mIndependenceRelation);
+					mIndependenceRelation, BiContextualCommutativityCegarLoop::isAcceptingInterpolantSink,
+					mOrderAutomaton);
 
 			mReduction = new CachedAfa<>(mReductionCache, reductionAfa);
 
@@ -305,6 +307,10 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		} finally {
 			mCegarLoopBenchmark.stop(CegarLoopStatisticsDefinitions.EmptinessCheckTime);
 		}
+	}
+
+	private static boolean isAcceptingInterpolantSink(final UnionState<IPredicate> independenceState) {
+		return SmtUtils.isFalseLiteral(independenceState.state().getFormula());
 	}
 
 	private <S> NestedRun<L, S> checkEmptiness(final INwaOutgoingLetterAndTransitionProvider<L, S> automaton)
