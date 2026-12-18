@@ -152,4 +152,27 @@ public class Word<LETTER> implements Iterable<LETTER> {
 		return Arrays.deepEquals(mWord, other.mWord);
 	}
 
+	/**
+	 * Creates a new word as a subword in the given range.
+	 *
+	 * @param from
+	 *            the index where the subword starts
+	 * @param to
+	 *            first index after the last letter of the subword
+	 * @return a new word which is a subword of {@code this}
+	 */
+	public Word<LETTER> getSubWord(final int from, final int to) {
+		if (from < 0) {
+			throw new IllegalArgumentException("The first index must be greater or equal to 0.");
+		}
+		if (to < from) {
+			throw new IllegalArgumentException("The last index must not be smaller than the first.");
+		}
+		if (to > length()) {
+			throw new IllegalArgumentException("The last index must be strictly smaller than the word length.");
+		}
+
+		final LETTER[] subwordAsArray = Arrays.copyOfRange(mWord, from, to);
+		return new Word<>(subwordAsArray);
+	}
 }

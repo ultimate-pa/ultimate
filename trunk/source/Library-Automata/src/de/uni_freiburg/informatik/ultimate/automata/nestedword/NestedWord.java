@@ -403,6 +403,7 @@ public class NestedWord<LETTER> extends Word<LETTER> {
 	 *            first index after the last letter of the subword
 	 * @return a new nested word which is a subword of {@code this}
 	 */
+	@Override
 	public NestedWord<LETTER> getSubWord(final int from, final int to) {
 		if (from < 0) {
 			throw new IllegalArgumentException("The first index must be greater or equal to 0.");
