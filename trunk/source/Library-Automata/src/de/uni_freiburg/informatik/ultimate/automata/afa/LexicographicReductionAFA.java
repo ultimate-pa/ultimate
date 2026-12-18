@@ -28,11 +28,8 @@
  */
 package de.uni_freiburg.informatik.ultimate.automata.afa;
 
-import java.util.Collections;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.Objects;
-import java.util.SequencedSet;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -69,7 +66,7 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 	private final IIndependenceRelation<S1, L> mIndependenceRelation;
 	private final Predicate<S1> mIsAcceptingSink;
 
-	private final SequencedSet<ReductionState<L, S1, S2>> mInitialStates;
+	private final ReductionState<L, S1, S2> mInitialState;
 	private final UnifyHash<ReductionState<L, S1, S2>> mStateUnifier = new UnifyHash<>();
 
 	private final S2 mOrderInitialState;
@@ -86,21 +83,16 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 			final IIndependenceRelation<S1, L> independenceRelation, final Predicate<S1> isAcceptingSink,
 			final IPreferenceOrderAutomaton<L, S2> orderAutomaton) {
 		mAlphabet = alphabet;
+
 		mIndependenceAutomaton = independenceAutomaton;
-		mOrderAutomaton = orderAutomaton;
-		mOrderInitialState = DataStructureUtils.getOneAndOnly(orderAutomaton.getInitialStates(), "initial state");
 		// TODO: also has to be a symmetric relation, right?
 		mIndependenceRelation = independenceRelation;
 		mIsAcceptingSink = isAcceptingSink;
-		mInitialStates = constructInitialState();
-		// TODO also allow prefix-state conditional independence! --> avoid "wait" disjunct
-	}
 
-	private SequencedSet<ReductionState<L, S1, S2>> constructInitialState() {
-		// we construct a single initial state
-		final LinkedHashSet<ReductionState<L, S1, S2>> initialStates = new LinkedHashSet<>();
-		initialStates.add(unify(new ReductionState.Initial<>()));
-		return Collections.unmodifiableSequencedSet(initialStates);
+		mOrderAutomaton = orderAutomaton;
+		mOrderInitialState = DataStructureUtils.getOneAndOnly(orderAutomaton.getInitialStates(), "initial state");
+
+		mInitialState = unify(new ReductionState.Initial<>());
 	}
 
 	@Override
@@ -116,12 +108,12 @@ public class LexicographicReductionAFA<L, S1, S2> implements IAlternatingFiniteA
 
 	@Override
 	public Iterable<ReductionState<L, S1, S2>> getInitialStates() {
-		return mInitialStates;
+		return Set.of(mInitialState);
 	}
 
 	@Override
 	public boolean isInitial(final ReductionState<L, S1, S2> state) {
-		return mInitialStates.contains(state);
+		return mInitialState.equals(state);
 	}
 
 	@Override
