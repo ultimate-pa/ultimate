@@ -38,7 +38,6 @@ import de.uni_freiburg.informatik.ultimate.boogie.DeclarationInformation;
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Attribute;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VarList;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableDeclaration;
@@ -48,14 +47,12 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.c
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.chandler.TypeSizes;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.SetPriorityAnnotation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.irq.InterruptRequestHandler;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.AuxVarInfoBuilder;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.container.c.CPrimitive.CPrimitives;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.exception.UnsupportedSyntaxException;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResult;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultBuilder;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultTransformer;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.util.SFO.AUXVAR;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.interfaces.handler.ITypeHandler;
 import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
 
@@ -66,7 +63,6 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 
 	private final FunctionModelHelper mHelper;
 	private final ExpressionResultTransformer mExprResultTransformer;
-	private final AuxVarInfoBuilder mAuxVarInfoBuilder;
 	private final StaticObjectsHandler mStaticObjectsHandler;
 	private final BoogieType mPrioritiesType;
 	private final TypeSizes mTypeSizes;
@@ -74,11 +70,10 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 	private boolean mDeclaredPriorities;
 
 	public UltimateBuiltInFunctions(final FunctionModelHelper helper, final ExpressionResultTransformer transformer,
-			final AuxVarInfoBuilder auxVarInfoBuilder, final StaticObjectsHandler staticObjectsHandler,
-			final ITypeHandler typeHandler, final TypeSizes typeSizes, final InterruptRequestHandler irqHandler) {
+			final StaticObjectsHandler staticObjectsHandler, final ITypeHandler typeHandler, final TypeSizes typeSizes,
+			final InterruptRequestHandler irqHandler) {
 		mHelper = helper;
 		mExprResultTransformer = transformer;
-		mAuxVarInfoBuilder = auxVarInfoBuilder;
 		mStaticObjectsHandler = staticObjectsHandler;
 		mTypeSizes = typeSizes;
 		mIrqHandler = irqHandler;
@@ -103,18 +98,21 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 			throw new UnsupportedSyntaxException(loc, "Interrupt priority must fold to a constant integer");
 		}
 
-		final var builder = new ExpressionResultBuilder().addAllExceptLrValue(irq);
-		Expression irqValue = mapIrqToIndex(loc, irq.getLrValue().getValue());
-		final BigInteger constantIrqIndex = mTypeSizes.extractIntegerValue(irqValue, INT);
-		if (!priority.getStatements().isEmpty()) {
-			// Capture the IRQ before evaluating any side effects of the second argument.
-			final var savedIrq = mAuxVarInfoBuilder.constructAuxVarInfo(loc, INT, AUXVAR.FUNCTION_ARGUMENT);
-			builder.addAuxVarWithDeclaration(savedIrq);
-			builder.addStatementAndAnnotateOverapprox(
-					StatementFactory.constructSingleAssignmentStatement(loc, savedIrq.getLhs(), irqValue));
-			irqValue = savedIrq.getExp();
+		final var builder = new ExpressionResultBuilder().addAllExceptLrValue(irq, priority);
+		if (mIrqHandler == null) {
+			// The pre-run visits the arguments, but IRQ registration only happens after it completes.
+			return builder.build();
 		}
-		builder.addAllExceptLrValue(priority);
+		final BigInteger cIrqValue = mTypeSizes.extractIntegerValue(irq.getLrValue().getValue(), INT);
+		if (cIrqValue == null) {
+			throw new UnsupportedSyntaxException(loc, "Interrupt target must fold to a constant integer");
+		}
+		final var target = mIrqHandler.getIrqByCValue(cIrqValue);
+		if (target == null) {
+			throw new UnsupportedSyntaxException(loc, "No registered interrupt has C IRQ value " + cIrqValue);
+		}
+		final BigInteger irqIndex = BigInteger.valueOf(target.getNum());
+		final Expression irqValue = mTypeSizes.constructLiteralForIntegerType(loc, INT, irqIndex);
 
 		if (!mDeclaredPriorities) {
 			final var array = new VarList(loc, new String[] { PRIORITIES }, mPrioritiesType.toASTType(loc));
@@ -126,7 +124,7 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 				DeclarationInformation.DECLARATIONINFO_GLOBAL);
 		final var element = ExpressionFactory.constructNestedArrayLHS(loc, priorities, new Expression[] { irqValue });
 		final var assignment = StatementFactory.constructSingleAssignmentStatement(loc, element, priorityValue);
-		new SetPriorityAnnotation(irqValue, constantPriority, constantIrqIndex).annotate(assignment);
+		new SetPriorityAnnotation(irqValue, constantPriority, irqIndex).annotate(assignment);
 		return builder.addStatementAndAnnotateOverapprox(assignment).build();
 	}
 
@@ -135,31 +133,5 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 		final ExpressionResult value =
 				mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, argument);
 		return mExprResultTransformer.performImplicitConversion(value, INT, loc);
-	}
-
-	private Expression mapIrqToIndex(final ILocation loc, final Expression irqValue) {
-		// During the pre-run the registry is not built yet. Programs with only symbolic ACSL IRQs
-		// can continue to use numeric indices directly.
-		if (mIrqHandler == null || mIrqHandler.getIrqsByCValue().isEmpty()) {
-			return irqValue;
-		}
-		final var mapping = mIrqHandler.getIrqsByCValue();
-		final BigInteger constantValue = mTypeSizes.extractIntegerValue(irqValue, INT);
-		if (constantValue != null) {
-			final var irq = mapping.get(constantValue);
-			return constructIndexLiteral(loc, irq == null ? InterruptRequestHandler.UNKNOWN_IRQ_INDEX : irq.getNum());
-		}
-		Expression index = constructIndexLiteral(loc, InterruptRequestHandler.UNKNOWN_IRQ_INDEX);
-		for (final var entry : mapping.entrySet()) {
-			final var cValue = mTypeSizes.constructLiteralForIntegerType(loc, INT, entry.getKey());
-			final var matches = ExpressionFactory.newBinaryExpression(loc, Operator.COMPEQ, irqValue, cValue);
-			index = ExpressionFactory.constructIfThenElseExpression(loc, matches,
-					constructIndexLiteral(loc, entry.getValue().getNum()), index);
-		}
-		return index;
-	}
-
-	private Expression constructIndexLiteral(final ILocation loc, final int index) {
-		return mTypeSizes.constructLiteralForIntegerType(loc, INT, BigInteger.valueOf(index));
 	}
 }

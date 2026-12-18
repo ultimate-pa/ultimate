@@ -79,7 +79,7 @@ public final class SetPriorityAnnotation extends ModernAnnotations {
 	}
 
 	/**
-	 * One assignment. The constant index is null if the target depends on a runtime value.
+	 * One assignment with the registered index of the target interrupt.
 	 * The priority is the folded C integer value.
 	 */
 	public record Update(Expression irq, BigInteger priority, BigInteger constantIrqIndex) implements Serializable {

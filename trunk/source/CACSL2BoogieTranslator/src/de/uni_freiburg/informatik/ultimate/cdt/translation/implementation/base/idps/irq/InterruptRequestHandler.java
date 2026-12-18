@@ -24,7 +24,6 @@
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.irq;
 
 import java.math.BigInteger;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +34,6 @@ import java.util.Map;
  * @author Manuel Bentele
  */
 public class InterruptRequestHandler {
-
-	/** Reserved array index for C values that do not identify a registered IRQ. */
-	public static final int UNKNOWN_IRQ_INDEX = 0;
 
 	private final Map<String, InterruptRequest> mIrqsByName = new LinkedHashMap<>();
 	private final Map<Integer, InterruptRequest> mIrqsByIndex = new LinkedHashMap<>();
@@ -68,8 +64,9 @@ public class InterruptRequestHandler {
 		return true;
 	}
 
-	public Map<BigInteger, InterruptRequest> getIrqsByCValue() {
-		return Collections.unmodifiableMap(mIrqsByCValue);
+	/** Returns the registered interrupt for a C enum value, or null if none exists. */
+	public InterruptRequest getIrqByCValue(final BigInteger cValue) {
+		return mIrqsByCValue.get(cValue);
 	}
 
 	public List<InterruptRequest> getIrqs() {
