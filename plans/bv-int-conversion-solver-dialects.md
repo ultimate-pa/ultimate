@@ -57,7 +57,7 @@ All text to external solvers goes through **SMTSolverBridge**: `Scriptor`, `NonI
 - **Streaming instead of strings:**
   - New `Executor.input(CommandWriter)`, where `CommandWriter` writes one command into an `Appendable`. It writes directly into the solver's `BufferedWriter`; the Tee to the dump file sits below it. Then come the trailing newlines and the flush. IOExceptions are turned into the existing "connection broken" `SMTLIBException`.
   - The debug log of a command is built only when debug logging is on.
-  - Each `SmtCommandUtils` command that holds a term (`Assert`, `DefineFun`, `CheckSatAssuming`, `GetValue`, `SetOption` with an s-expr) gets `write(Appendable, PrintTerm)`. `executeWithExecutor` streams it to the executor and to the `PrintWriter` dump.
+  - Each `SmtCommandUtils` command that holds a term (`Assert`, `DefineFun`, `CheckSatAssuming`, `GetValue`) gets a static `write(Appendable, PrintTerm, …)`. `SetOption` keeps its string, since its values are no terms. `executeWithExecutor` streams it to the executor and to the `PrintWriter` dump.
   - The existing `buildString`/`toString` methods stay, with Ultimate names. The `LoggingScriptFor*Benchmarks` writers use them.
   - `Scriptor`'s `assertTerm`, `defineFun`, `checkSatAssuming`, `getValue` and `simplify`, plus the 3 sites in `ScriptorWithGetInterpolants`, stream instead of concatenating.
   - `assert` keeps its `FormulaLet` exactly as now (`Term.toString()` lets, then prints). The other commands keep printing un-letted, as now, so their output stays byte-identical.
@@ -87,7 +87,7 @@ All text to external solvers goes through **SMTSolverBridge**: `Scriptor`, `NonI
 - Responses are already token lists, not strings, so nothing changes there.
 
 ### Restart path
-`ExternalSolverRestarter.CommandRecorder` records `SmtCommandUtils` command objects instead of strings, with a new small `PushCommand`. A new overload `Scriptor.restartAndReplayCommands(List<ISmtCommand<?>>)` replays them through the streaming path, so a large `define-fun` is never turned into a string. The `List<String>` overload stays.
+`ExternalSolverRestarter.CommandRecorder` records `SmtCommandWriter`s instead of strings: declarations stay small strings, while a `define-fun` is streamed from its term when it is replayed. A new overload `Scriptor.restartAndReplayCommands(List<SmtCommandWriter>)` replays them; the `List<String>` overload stays and delegates. (This replaces the planned `ISmtCommand` list with a `PushCommand`: a lambda per command is simpler.)
 
 ### Conventions
 - New features go into the new classes. Existing classes get hooks only.
