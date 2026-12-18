@@ -81,6 +81,7 @@ import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.HeapLValue;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.LRValue;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.LRValueFactory;
+import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.LocalLValue;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.RValue;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.Result;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.util.SFO;
@@ -317,10 +318,12 @@ public class PthreadLibraryModel implements ILibraryModel {
 	private Result handlePthread_success(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
 		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
-		builder.setLrValue(new RValue(
-				mTypeSizes.constructLiteralForIntegerType(loc, new CPrimitive(CPrimitives.INT), BigInteger.ZERO),
-				new CPrimitive(CPrimitives.INT)));
-		return builder.build();
+		return builder.setLrValue(constructSuccessRValue(loc)).build();
+	}
+
+	private RValue constructSuccessRValue(final ILocation loc) {
+		final CPrimitive intType = new CPrimitive(CPrimitives.INT);
+		return new RValue(mTypeSizes.constructLiteralForIntegerType(loc, intType, BigInteger.ZERO), intType);
 	}
 
 	private Result handlePthread_join(final IDispatcher main, final IASTFunctionCallExpression node,
@@ -367,10 +370,7 @@ public class PthreadLibraryModel implements ILibraryModel {
 			builder.addStatements(wc);
 		}
 		// we assume that this function is always successful and returns 0
-		builder.setLrValue(new RValue(
-				mTypeSizes.constructLiteralForIntegerType(loc, new CPrimitive(CPrimitives.INT), BigInteger.ZERO),
-				new CPrimitive(CPrimitives.INT)));
-		return builder.build();
+		return builder.setLrValue(constructSuccessRValue(loc)).build();
 	}
 
 	private Result handlePthread_exit(final IDispatcher main, final IASTFunctionCallExpression node,
@@ -449,7 +449,9 @@ public class PthreadLibraryModel implements ILibraryModel {
 	 */
 	private Result handlePthread_mutex_lock(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
-		return handleLockCall(main, node, loc, name, mMemoryHandler::constructPthreadMutexLockCall);
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 1, name, arguments);
+		return createPthread_mutex_lock(main, loc, arguments[0]);
 	}
 
 	/**
@@ -460,69 +462,206 @@ public class PthreadLibraryModel implements ILibraryModel {
 	 */
 	private Result handlePthread_mutex_unlock(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
-		return handleLockCall(main, node, loc, name, mMemoryHandler::constructPthreadMutexUnlockCall);
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 1, name, arguments);
+		return createPthread_mutex_unlock(main, loc, arguments[0]);
 	}
 
 	private Result handlePthread_mutex_trylock(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
-		return handleLockCall(main, node, loc, name, mMemoryHandler::constructPthreadMutexTryLockCall);
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 1, name, arguments);
+		final ExpressionResult pointer = dispatchMutexPointer(main, loc, arguments[0]);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
+		builder.addAllExceptLrValue(pointer);
+
+		final CPrimitive intType = new CPrimitive(CPrimitives.INT);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, intType, BigInteger.ZERO);
+		final Expression one = mTypeSizes.constructLiteralForIntegerType(loc, intType, BigInteger.ONE);
+		final Expression isUnlocked = constructMutexUnlockedCheck(loc, pointer, intType, zero);
+		final Statement acquire = constructMutexAssignment(loc, pointer, one, true);
+		final AuxVarInfo returnValue = mAuxVarInfoBuilder.constructAuxVarInfo(loc, intType, SFO.AUXVAR.RETURNED);
+		builder.addAuxVarWithDeclaration(returnValue);
+		final Expression failed = mExpressionTranslation.constructBinaryComparisonExpression(loc,
+				IASTBinaryExpression.op_notequals, returnValue.getExp(), intType, zero, intType);
+		final Statement tryLock = StatementFactory.constructIfStatement(loc, isUnlocked,
+				List.of(acquire, StatementFactory.constructSingleAssignmentStatement(loc, returnValue.getLhs(), zero)),
+				List.of(new AssumeStatement(loc, failed)));
+		builder.addStatement(StatementFactory.constructAtomicStatement(loc, List.of(tryLock)));
+		return builder.setLrValue(new RValue(returnValue.getExp(), intType)).build();
 	}
 
 	private Result handlePthread_rwlock_rdlock(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
-		return handleLockCall(main, node, loc, name, mMemoryHandler::constructPthreadRwLockReadLockCall);
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 1, name, arguments);
+		final ExpressionResult lock = dispatchRwLockPointer(main, loc, arguments[0]);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
+		builder.addAllExceptLrValue(lock);
+
+		final CPrimitive counterType = getRwLockCounterType(lock);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, counterType, BigInteger.ZERO);
+		final Expression one = mTypeSizes.constructLiteralForIntegerType(loc, counterType, BigInteger.ONE);
+		final ExpressionResult lockStateResult = getRwLockState(loc, lock, counterType);
+		builder.addAllExceptLrValueAndStatements(lockStateResult);
+		final Expression lockState = lockStateResult.getLrValue().getValue();
+		final Expression readersAllowed = mExpressionTranslation.constructBinaryComparisonExpression(loc,
+				IASTBinaryExpression.op_greaterEqual, lockState, counterType, zero, counterType);
+		final Expression readerCount = mExpressionTranslation.constructArithmeticExpression(loc,
+				IASTBinaryExpression.op_plus, lockState, counterType, one, counterType);
+		final List<Statement> atomicBody = new ArrayList<>(lockStateResult.getStatements());
+		atomicBody.add(new AssumeStatement(loc, readersAllowed));
+		atomicBody.add(constructRwLockAssignment(loc, lock, readerCount));
+		builder.addStatement(StatementFactory.constructAtomicStatement(loc, atomicBody));
+		return builder.setLrValue(constructSuccessRValue(loc)).build();
 	}
 
 	private Result handlePthread_rwlock_wrlock(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
-		return handleLockCall(main, node, loc, name, mMemoryHandler::constructPthreadRwLockWriteLockCall);
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 1, name, arguments);
+		final ExpressionResult lock = dispatchRwLockPointer(main, loc, arguments[0]);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
+		builder.addAllExceptLrValue(lock);
+
+		final CPrimitive counterType = getRwLockCounterType(lock);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, counterType, BigInteger.ZERO);
+		final ExpressionResult lockStateResult = getRwLockState(loc, lock, counterType);
+		builder.addAllExceptLrValueAndStatements(lockStateResult);
+		final Expression lockState = lockStateResult.getLrValue().getValue();
+		final Expression noReadersOrWriter = mExpressionTranslation.constructBinaryComparisonExpression(loc,
+				IASTBinaryExpression.op_equals, lockState, counterType, zero, counterType);
+		final Expression writerLocked =
+				mTypeSizes.constructLiteralForIntegerType(loc, counterType, BigInteger.valueOf(-1));
+		final List<Statement> atomicBody = new ArrayList<>(lockStateResult.getStatements());
+		atomicBody.add(new AssumeStatement(loc, noReadersOrWriter));
+		atomicBody.add(constructRwLockAssignment(loc, lock, writerLocked));
+		builder.addStatement(StatementFactory.constructAtomicStatement(loc, atomicBody));
+		return builder.setLrValue(constructSuccessRValue(loc)).build();
 	}
 
 	private Result handlePthread_rwlock_unlock(final IDispatcher main, final IASTFunctionCallExpression node,
 			final ILocation loc, final String name) {
-		return handleLockCall(main, node, loc, name, mMemoryHandler::constructPthreadRwLockUnlockCall);
+		final IASTInitializerClause[] arguments = node.getArguments();
+		mHelper.checkArguments(loc, 1, name, arguments);
+		final ExpressionResult lock = dispatchRwLockPointer(main, loc, arguments[0]);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
+		builder.addAllExceptLrValue(lock);
+
+		final CPrimitive counterType = getRwLockCounterType(lock);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, counterType, BigInteger.ZERO);
+		final Expression one = mTypeSizes.constructLiteralForIntegerType(loc, counterType, BigInteger.ONE);
+		final ExpressionResult lockStateResult = getRwLockState(loc, lock, counterType);
+		builder.addAllExceptLrValueAndStatements(lockStateResult);
+		final Expression lockState = lockStateResult.getLrValue().getValue();
+		final Expression readersRemain = mExpressionTranslation.constructBinaryComparisonExpression(loc,
+				IASTBinaryExpression.op_greaterThan, lockState, counterType, zero, counterType);
+		final Expression decrementedReaderCount = mExpressionTranslation.constructArithmeticExpression(loc,
+				IASTBinaryExpression.op_minus, lockState, counterType, one, counterType);
+		final Expression unlockedState =
+				ExpressionFactory.constructIfThenElseExpression(loc, readersRemain, decrementedReaderCount, zero);
+		final List<Statement> atomicBody = new ArrayList<>(lockStateResult.getStatements());
+		atomicBody.add(constructRwLockAssignment(loc, lock, unlockedState));
+		builder.addStatement(StatementFactory.constructAtomicStatement(loc, atomicBody));
+		return builder.setLrValue(constructSuccessRValue(loc)).build();
 	}
 
 	private ExpressionResult createPthread_mutex_lock(final IDispatcher main, final ILocation loc,
 			final IASTInitializerClause mutex) {
-		return handleLockCall(main, loc, "pthread_mutex_lock", mutex, mMemoryHandler::constructPthreadMutexLockCall);
+		final ExpressionResult pointer = dispatchMutexPointer(main, loc, mutex);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
+		builder.addAllExceptLrValue(pointer);
+
+		final CPrimitive intType = new CPrimitive(CPrimitives.INT);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, intType, BigInteger.ZERO);
+		final Expression one = mTypeSizes.constructLiteralForIntegerType(loc, intType, BigInteger.ONE);
+		final Expression isUnlocked = constructMutexUnlockedCheck(loc, pointer, intType, zero);
+		final Statement acquire = constructMutexAssignment(loc, pointer, one, true);
+		builder.addStatement(
+				StatementFactory.constructAtomicStatement(loc, List.of(new AssumeStatement(loc, isUnlocked), acquire)));
+		return builder.setLrValue(new RValue(zero, intType)).build();
 	}
 
 	private ExpressionResult createPthread_mutex_unlock(final IDispatcher main, final ILocation loc,
 			final IASTInitializerClause mutex) {
-		return handleLockCall(main, loc, "pthread_mutex_unlock", mutex,
-				mMemoryHandler::constructPthreadMutexUnlockCall);
+		final ExpressionResult pointer = dispatchMutexPointer(main, loc, mutex);
+		final ExpressionResultBuilder builder = new ExpressionResultBuilder();
+		builder.addAllExceptLrValue(pointer);
+
+		final CPrimitive intType = new CPrimitive(CPrimitives.INT);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, intType, BigInteger.ZERO);
+		final Statement release = constructMutexAssignment(loc, pointer, zero, false);
+		builder.addStatement(StatementFactory.constructAtomicStatement(loc, List.of(release)));
+		return builder.setLrValue(new RValue(zero, intType)).build();
 	}
 
-	private ExpressionResult handleLockCall(final IDispatcher main, final IASTFunctionCallExpression node,
-			final ILocation loc, final String name, final ILockCallFactory callFactory) {
-		final IASTInitializerClause[] arguments = node.getArguments();
-		mHelper.checkArguments(loc, 1, name, arguments);
-		final IASTInitializerClause lock = arguments[0];
-
-		return handleLockCall(main, loc, name, lock, callFactory);
+	private Expression constructMutexUnlockedCheck(final ILocation loc, final ExpressionResult pointer,
+			final CPrimitive intType, final Expression zero) {
+		if (pointer.getLrValue() instanceof final LocalLValue localMutex) {
+			return mExpressionTranslation.constructBinaryComparisonExpression(loc, IASTBinaryExpression.op_equals,
+					localMutex.getValue(), intType, zero, intType);
+		}
+		return mMemoryHandler.constructMutexArrayUnlockedCheck(loc, getLockPointerValue(pointer));
 	}
 
-	private ExpressionResult handleLockCall(final IDispatcher main, final ILocation loc, final String name,
-			final IASTInitializerClause lock, final ILockCallFactory callFactory) {
-		final ExpressionResultBuilder erb = new ExpressionResultBuilder();
-
-		final ExpressionResult arg = mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, lock);
-		final Expression index = arg.getLrValue().getValue();
-		erb.addAllExceptLrValue(arg);
-
-		// auxvar for procedure's return value
-		final ICType cType = new CPrimitive(CPrimitives.INT);
-		final AuxVarInfo auxvarinfo = mAuxVarInfoBuilder.constructAuxVarInfo(loc, cType, SFO.AUXVAR.RETURNED);
-		erb.addAuxVarWithDeclaration(auxvarinfo);
-
-		erb.addStatement(callFactory.apply(loc, index, auxvarinfo.getLhs()));
-		erb.setLrValue(new RValue(auxvarinfo.getExp(), new CPrimitive(CPrimitives.INT)));
-		return erb.build();
+	private AssignmentStatement constructMutexAssignment(final ILocation loc, final ExpressionResult pointer,
+			final Expression scalarValue, final boolean mutexLocked) {
+		if (pointer.getLrValue() instanceof final LocalLValue localMutex) {
+			return StatementFactory.constructSingleAssignmentStatement(loc, localMutex.getLhs(), scalarValue);
+		}
+		return mMemoryHandler.constructMutexArrayAssignment(loc, getLockPointerValue(pointer), mutexLocked);
 	}
 
-	private interface ILockCallFactory {
-		Statement apply(ILocation loc, Expression index, VariableLHS lhs);
+	private ExpressionResult dispatchMutexPointer(final IDispatcher main, final ILocation loc,
+			final IASTInitializerClause mutex) {
+		final ExpressionResult pointer = mExprResultTransformer.dispatchPointerLValue(main, loc, mutex);
+		if (pointer.getLrValue() instanceof final LocalLValue localMutex
+				&& !((CPointer) localMutex.getCType()).getPointsToType().getUnderlyingType().isIntegerType()) {
+			// Direct assignments are only valid for integer mutex representations
+			return mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, mutex);
+		}
+		return pointer;
+	}
+
+	private static Expression getLockPointerValue(final ExpressionResult pointer) {
+		return pointer.getLrValue() instanceof final HeapLValue heapPointer ? heapPointer.getAddress()
+				: pointer.getLrValue().getValue();
+	}
+
+	private ExpressionResult dispatchRwLockPointer(final IDispatcher main, final ILocation loc,
+			final IASTInitializerClause rwLock) {
+		final ExpressionResult pointer = mExprResultTransformer.dispatchPointerLValue(main, loc, rwLock);
+		if (pointer.getLrValue() instanceof final LocalLValue localLock
+				&& ((CPointer) localLock.getCType()).getPointsToType().getUnderlyingType().isIntegerType()) {
+			return pointer;
+		}
+		return mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, rwLock);
+	}
+
+	private static CPrimitive getRwLockCounterType(final ExpressionResult pointer) {
+		if (pointer.getLrValue() instanceof final LocalLValue localLock) {
+			return (CPrimitive) ((CPointer) localLock.getCType()).getPointsToType().getUnderlyingType();
+		}
+		return MemoryHandler.getRwLockCounterType();
+	}
+
+	private ExpressionResult getRwLockState(final ILocation loc, final ExpressionResult pointer,
+			final CPrimitive counterType) {
+		if (pointer.getLrValue() instanceof LocalLValue) {
+			return mExprResultTransformer.readPointerValue(loc, pointer.getLrValue());
+		}
+		final Expression state = ExpressionFactory.constructNestedArrayAccessExpression(loc,
+				mMemoryHandler.constructRwLockArrayIdentifierExpression(loc),
+				new Expression[] { getLockPointerValue(pointer) });
+		return new ExpressionResult(new RValue(state, counterType));
+	}
+
+	private AssignmentStatement constructRwLockAssignment(final ILocation loc, final ExpressionResult pointer,
+			final Expression value) {
+		if (pointer.getLrValue() instanceof final LocalLValue localLock) {
+			return StatementFactory.constructSingleAssignmentStatement(loc, localLock.getLhs(), value);
+		}
+		return mMemoryHandler.constructRwLockArrayAssignment(loc, getLockPointerValue(pointer), value);
 	}
 
 	private Result handlePthread_mutex_init(final IDispatcher main, final IASTFunctionCallExpression node,
@@ -530,8 +669,7 @@ public class PthreadLibraryModel implements ILibraryModel {
 		final IASTInitializerClause[] arguments = node.getArguments();
 		mHelper.checkArguments(loc, 2, name, arguments);
 
-		final ExpressionResult arg1 =
-				mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, arguments[0]);
+		final ExpressionResult arg1 = dispatchMutexPointer(main, loc, arguments[0]);
 		final ExpressionResult arg2 =
 				mExprResultTransformer.transformDispatchDecaySwitchRexBoolToInt(main, loc, arguments[1]);
 		final boolean isNullPointerLiteral = mMemoryHandler.isNullPointerLiteral(arg2.getLrValue().getValue());
@@ -542,16 +680,12 @@ public class PthreadLibraryModel implements ILibraryModel {
 		}
 
 		final CPrimitive returnType = new CPrimitive(CPrimitives.INT);
-		// we assume that function is always successful and returns 0
-		final BigInteger value = BigInteger.ZERO;
-		final Expression index = arg1.getLrValue().getValue();
-		final AssignmentStatement unlockMutex = mMemoryHandler.constructMutexArrayAssignment(loc, index, false);
+		final Expression zero = mTypeSizes.constructLiteralForIntegerType(loc, returnType, BigInteger.ZERO);
+		final AssignmentStatement unlockMutex = constructMutexAssignment(loc, arg1, zero, false);
 		final ExpressionResultBuilder erb = new ExpressionResultBuilder();
 		erb.addAllExceptLrValue(arg1);
 		erb.addStatement(unlockMutex);
-		erb.setLrValue(new RValue(mTypeSizes.constructLiteralForIntegerType(loc, returnType, value),
-				new CPrimitive(CPrimitives.INT)));
-		return erb.build();
+		return erb.setLrValue(constructSuccessRValue(loc)).build();
 	}
 
 	private Result handlePthread_barrier_init(final IDispatcher main, final IASTFunctionCallExpression node,
