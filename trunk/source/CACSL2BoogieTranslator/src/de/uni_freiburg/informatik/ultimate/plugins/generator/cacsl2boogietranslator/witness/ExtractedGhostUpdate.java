@@ -52,7 +52,6 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.JoinStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.WhileStatement;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.IDispatcher;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.chandler.MemoryModelDeclarations;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.exception.UnsupportedSyntaxException;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResult;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.result.ExpressionResultBuilder;
@@ -158,14 +157,9 @@ public class ExtractedGhostUpdate implements IExtractedWitnessEntry {
 		return result;
 	}
 
-	private static boolean isAtomicCall(final Statement st, final String functionName) {
-		return st instanceof final AtomicStatement atomic && Arrays.stream(atomic.getBody())
-				.anyMatch(x -> x instanceof CallStatement && ((CallStatement) x).getMethodName().equals(functionName));
-	}
-
-	private static List<Statement> annotateAtomicCall(final ILocation loc, final List<Statement> programStatements,
-			final List<Statement> ghostUpdate, final String functionName) {
-		return annotateLastOccurence(loc, programStatements, ghostUpdate, x -> isAtomicCall(x, functionName), true);
+	private static List<Statement> annotateLastAtomicStatement(final ILocation loc,
+			final List<Statement> programStatements, final List<Statement> ghostUpdate) {
+		return annotateLastOccurence(loc, programStatements, ghostUpdate, AtomicStatement.class::isInstance, true);
 	}
 
 	private boolean isAssignmentOrMemoryWrite(final Statement st) {
@@ -223,30 +217,15 @@ public class ExtractedGhostUpdate implements IExtractedWitnessEntry {
 			// Insert the ghost update before the end of the atomic block to ensure that it is executed atomically.
 			return new ExpressionResultBuilder(witness).addAllExceptLrValue(expressionResult).build();
 		case "pthread_mutex_lock":
-			return new ExpressionResultBuilder(expressionResult).addAllExceptLrValueAndStatements(witness)
-					.resetStatements(annotateAtomicCall(loc, expressionResult.getStatements(), witness.getStatements(),
-							MemoryModelDeclarations.ULTIMATE_PTHREADS_MUTEX_LOCK.getName()))
-					.build();
 		case "pthread_mutex_unlock":
 		case "pthread_cond_wait":
-			return new ExpressionResultBuilder(expressionResult).addAllExceptLrValueAndStatements(witness)
-					.resetStatements(annotateAtomicCall(loc, expressionResult.getStatements(), witness.getStatements(),
-							MemoryModelDeclarations.ULTIMATE_PTHREADS_MUTEX_UNLOCK.getName()))
-					.build();
 		case "pthread_rwlock_rdlock":
-			return new ExpressionResultBuilder(expressionResult).addAllExceptLrValueAndStatements(witness)
-					.resetStatements(annotateAtomicCall(loc, expressionResult.getStatements(), witness.getStatements(),
-							MemoryModelDeclarations.ULTIMATE_PTHREADS_RWLOCK_READLOCK.getName()))
-					.build();
 		case "pthread_rwlock_wrlock":
-			return new ExpressionResultBuilder(expressionResult).addAllExceptLrValueAndStatements(witness)
-					.resetStatements(annotateAtomicCall(loc, expressionResult.getStatements(), witness.getStatements(),
-							MemoryModelDeclarations.ULTIMATE_PTHREADS_RWLOCK_WRITELOCK.getName()))
-					.build();
 		case "pthread_rwlock_unlock":
+			// Annotate the last atomic statement with the ghost update.
 			return new ExpressionResultBuilder(expressionResult).addAllExceptLrValueAndStatements(witness)
-					.resetStatements(annotateAtomicCall(loc, expressionResult.getStatements(), witness.getStatements(),
-							MemoryModelDeclarations.ULTIMATE_PTHREADS_RWLOCK_UNLOCK.getName()))
+					.resetStatements(annotateLastOccurence(loc, expressionResult.getStatements(),
+							witness.getStatements(), AtomicStatement.class::isInstance, true))
 					.build();
 		case "pthread_create":
 			// Make the ghost update itself atomic and insert it just before the fork.
