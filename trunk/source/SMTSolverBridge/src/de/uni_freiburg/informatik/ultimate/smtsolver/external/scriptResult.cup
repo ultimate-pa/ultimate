@@ -177,6 +177,12 @@ action code {:
 				return null;
 		}
 		try {
+			// solvers spell the conversions between bit-vectors and integers in different ways
+			final Term conversion = BvIntConversionDialect.toUltimateTerm(parser.getScript(), name, indices,
+					resultSort, param);
+			if (conversion != null) {
+				return conversion;
+			}
 			return parser.getScript().term(name, indices, resultSort, param);
 		} catch (SMTLIBException se) {
 			parser.report_error("Undeclared function symbol "+name, fsym);
