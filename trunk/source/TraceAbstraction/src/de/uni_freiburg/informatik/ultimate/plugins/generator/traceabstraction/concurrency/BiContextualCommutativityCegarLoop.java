@@ -202,7 +202,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 				createAutomatonBuilder, mIndependenceRelation, mProgram.getAlphabet());
 	}
 
-	private <L> IAutomaton<L, ?> createDummyAbstraction(final Set<L> alphabet) {
+	private IAutomaton<L, ?> createDummyAbstraction(final Set<L> alphabet) {
 		// TODO This is a horrible hack to smuggle the proper alphabet into the strategy factory.
 		// See if this can't be done in a nicer way - e.g. giving the alphabet directly (and optionally the abstraction)
 		return new NestedWordAutomatonCache<>(new AutomataLibraryServices(mServices), new VpAlphabet<>(alphabet),
@@ -312,11 +312,11 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		return SmtUtils.isFalseLiteral(independenceState.state().getFormula());
 	}
 
-	private <S> NestedRun<L, S> checkEmptiness(final INwaOutgoingLetterAndTransitionProvider<L, S> automaton)
+	private <Q> NestedRun<L, Q> checkEmptiness(final INwaOutgoingLetterAndTransitionProvider<L, Q> automaton)
 			throws AutomataOperationCanceledException {
-		final var visitor = new AcceptingRunSearchVisitor<L, S>(automaton::isFinal);
+		final var visitor = new AcceptingRunSearchVisitor<L, Q>(automaton::isFinal);
 		DepthFirstTraversal.traverse(new AutomataLibraryServices(mServices), automaton,
-				new ConstantDfsOrder<L, S>(Comparator.comparing(L::hashCode)), visitor);
+				new ConstantDfsOrder<L, Q>(Comparator.comparing(L::hashCode)), visitor);
 		return visitor.getAcceptingRun();
 	}
 
