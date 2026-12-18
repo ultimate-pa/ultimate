@@ -35,7 +35,6 @@ import java.util.function.BiFunction;
 
 import de.uni_freiburg.informatik.ultimate.automata.Word;
 import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation.Dependence;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
@@ -53,7 +52,6 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.in
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 
 public class AfaConditionalCommutativityChecker<L extends IAction> {
-
 	private final IUltimateServiceProvider mServices;
 	private final ManagedScript mManagedScript;
 	private final ILogger mLogger;
@@ -81,8 +79,7 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		mIndependenceRelation = independenceRelation;
 	}
 
-	public Result<L> checkCommutativity(final NestedWord<L> trace, final int index,
-			final List<?> controlConfigurations) {
+	public Result<L> checkCommutativity(final Word<L> trace, final int index, final List<?> controlConfigurations) {
 
 		if (index < 0 || index + 1 >= trace.length()) {
 			throw new IllegalArgumentException("Index does not identify two consecutive trace letters");
@@ -112,18 +109,18 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		return checkDifferenceTrace(trace, index, letter1, letter2, controlConfigurations, difference);
 	}
 
-	private Result<L> checkDifferenceTrace(final NestedWord<L> trace, final int index, final L letter1, final L letter2,
+	private Result<L> checkDifferenceTrace(final Word<L> trace, final int index, final L letter1, final L letter2,
 			final List<?> controlConfigurations, final UnmodifiableTransFormula difference) {
 
 		// Create a letter representing the symmetric difference
 		final L differenceLetter = mFactory.create(letter1, letter2, difference);
 
 		// Replace the two consecutive letters by the difference letter
-		final NestedWord<L> prefix = trace.getSubWord(0, index);
-		final NestedWord<L> replacement = NestedWord.nestedWord(new Word<>(differenceLetter));
-		final NestedWord<L> suffix = trace.getSubWord(index + 2, trace.length());
+		final Word<L> prefix = trace.getSubWord(0, index);
+		final Word<L> replacement = new Word<>(differenceLetter);
+		final Word<L> suffix = trace.getSubWord(index + 2, trace.length());
 
-		final NestedWord<L> modifiedTrace = prefix.concatenate(replacement).concatenate(suffix);
+		final Word<L> modifiedTrace = prefix.concatenate(replacement).concatenate(suffix);
 
 		// Remove the control configuration between the two replaced letters
 		final List<Object> modifiedControlConfigurations = new ArrayList<>(controlConfigurations);
@@ -152,7 +149,7 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 	public static final class Result<L extends IAction> {
 		private final ResultType mType;
 		private final IRefinementEngineResult<L, Collection<QualifiedTracePredicates>> mRefinementResult;
-		private NestedWord<L> mTrace;
+		private Word<L> mTrace;
 		private final L mDifferenceLetter;
 
 		private Result(final ResultType type) {
@@ -163,7 +160,7 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 		}
 
 		private Result(final IRefinementEngineResult<L, Collection<QualifiedTracePredicates>> refinementResult,
-				final NestedWord<L> trace, final L differenceLetter) {
+				final Word<L> trace, final L differenceLetter) {
 			mType = ResultType.SUCCESS;
 			mRefinementResult = Objects.requireNonNull(refinementResult);
 			mTrace = Objects.requireNonNull(trace);
@@ -183,7 +180,7 @@ public class AfaConditionalCommutativityChecker<L extends IAction> {
 			return mRefinementResult;
 		}
 
-		public NestedWord<L> getTrace() {
+		public Word<L> getTrace() {
 			return mTrace;
 		}
 

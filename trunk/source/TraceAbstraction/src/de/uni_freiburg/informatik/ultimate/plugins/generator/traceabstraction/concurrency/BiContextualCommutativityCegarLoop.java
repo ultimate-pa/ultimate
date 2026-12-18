@@ -62,7 +62,6 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.NaiveUnionNwa.UnionState
 import de.uni_freiburg.informatik.ultimate.automata.afa.Nfa2Afa;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedRun;
-import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWord;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomatonCache;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
@@ -380,9 +379,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 			throws AutomataOperationCanceledException {
 		final var controlConfigurations = getControlConfigurationsFromCounterexample(mCounterexample);
 
-		// TODO: maybe use a word instead of nested word
-		final var proof = mConCounterexampleChecker.getCommutativityProof(
-				NestedWord.nestedWord(mCounterexample.getWord()), mIndependenceAutomaton, controlConfigurations);
+		final var proof = mConCounterexampleChecker.getCommutativityProof(mCounterexample.getWord(),
+				mIndependenceAutomaton, controlConfigurations);
 		mCounterexampleWasRedundant = proof != null;
 		if (mCounterexampleWasRedundant) {
 			mIndependenceProof = proof;

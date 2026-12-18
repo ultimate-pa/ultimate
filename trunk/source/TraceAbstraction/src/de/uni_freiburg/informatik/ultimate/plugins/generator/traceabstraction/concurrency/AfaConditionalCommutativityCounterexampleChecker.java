@@ -98,7 +98,7 @@ public class AfaConditionalCommutativityCounterexampleChecker<L extends IAction,
 	// TODO: what exactly do we have as an input here? A run? What kind of run? Do we need to implement a BddRun?
 	// For now: just take the independence automaton and a word (or nestedrun if needed) and do a naive popr check, i.e.
 	// consider all decompositions and check for each whether it actually is a popr using the independence automaton
-	public CommutativityProof<L> getCommutativityProof(final NestedWord<L> trace,
+	public CommutativityProof<L> getCommutativityProof(final Word<L> trace,
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, S1> independenceAutomaton,
 			final List<?> controlConfigurations) {
 
