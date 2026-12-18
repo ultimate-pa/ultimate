@@ -33,16 +33,19 @@ import com.github.javabdd.BDD;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap2;
 
 public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
-
-	private final NestedMap2<S, L, BDD> mCache;
+	private final Cache<L, S> mCache;
 	private final IAlternatingFiniteAutomaton<L, S> mAfa;
 
-	public CachedAfa(final NestedMap2<S, L, BDD> cache, final IAlternatingFiniteAutomaton<L, S> afa) {
-		mCache = cache;
-		mAfa = afa;
+	public CachedAfa(final IAlternatingFiniteAutomaton<L, S> afa) {
+		this(afa, new Cache<>());
 	}
 
-	public NestedMap2<S, L, BDD> getCache() {
+	public CachedAfa(final IAlternatingFiniteAutomaton<L, S> afa, final Cache<L, S> cache) {
+		mAfa = afa;
+		mCache = cache;
+	}
+
+	public Cache<L, S> getCache() {
 		return mCache;
 	}
 
@@ -75,16 +78,46 @@ public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	public BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
 		final BDD cached = mCache.get(state, letter);
 		if (cached != null) {
-			return cached.id();
+			return cached;
 		}
 
 		final BDD successors = mAfa.getSuccessors(state, letter, bddFactory);
-		mCache.put(state, letter, successors.id());
+		mCache.put(state, letter, successors);
 		return successors;
 	}
 
 	@Override
 	public Set<L> letters(final S state) {
 		return mAfa.letters(state);
+	}
+
+	public static class Cache<L, S> {
+		private final NestedMap2<S, L, BDD> mCache = new NestedMap2<>();
+
+		public BDD get(final S state, final L letter) {
+			final var bdd = mCache.get(state, letter);
+			if (bdd != null) {
+				return bdd.id();
+			}
+			return null;
+		}
+
+		public void put(final S state, final L letter, final BDD transition) {
+			final var oldBdd = mCache.put(state, letter, transition.id());
+			if (oldBdd != null) {
+				oldBdd.free();
+			}
+		}
+
+		public void remove(final S state) {
+			assert mCache.containsKey(state) : "state not in cache";
+			final var cachedBDDs = mCache.remove(state);
+			cachedBDDs.values().stream().forEach(BDD::free);
+		}
+
+		public void clear() {
+			mCache.values().forEach(BDD::free);
+			mCache.clear();
+		}
 	}
 }

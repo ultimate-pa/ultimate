@@ -37,8 +37,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
 
-import com.github.javabdd.BDD;
-
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryException;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataLibraryServices;
 import de.uni_freiburg.informatik.ultimate.automata.AutomataOperationCanceledException;
@@ -104,7 +102,6 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IpAbStrategyModuleStraightlineAll;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.StrategyFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.TaCheckAndRefinementPreferences;
-import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap2;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S> extends
@@ -130,7 +127,8 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 	private INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, UnionState<IPredicate>> mIndependenceAutomaton;
 
 	private CommutativityProof<L> mIndependenceProof;
-	private final NestedMap2<ReductionState<L, UnionState<IPredicate>, S>, L, BDD> mReductionCache = new NestedMap2<>();
+	private final CachedAfa.Cache<L, ReductionState<L, UnionState<IPredicate>, S>> mReductionCache =
+			new CachedAfa.Cache<>();
 
 	private IAlternatingFiniteAutomaton<L, ReductionState<L, UnionState<IPredicate>, S>> mReduction;
 
@@ -283,7 +281,7 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 					mIndependenceRelation, BiContextualCommutativityCegarLoop::isAcceptingInterpolantSink,
 					mOrderAutomaton);
 
-			mReduction = new CachedAfa<>(mReductionCache, reductionAfa);
+			mReduction = new CachedAfa<>(reductionAfa, mReductionCache);
 
 			// intersect the current abstraction (initial abstraction minus interpolant automata) and the reduction AFA
 			final var intersection =
@@ -401,18 +399,13 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 
 	private void addIndependenceAutomaton(
 			final INwaOutgoingLetterAndTransitionProvider<IndependenceLetter<L>, IPredicate> automaton) {
-
 		mIndependenceAutomata.add(automaton);
 		mIndependenceAutomaton = new NaiveUnionNwa<>(mIndependenceAutomata, mIndependenceAlphabet);
 
 		if (REUSE_REDUCTION_BDD_CACHE) {
 			// Evict the initial state of the reduction AFA from the cache: its successors change when a new
 			// independence automaton is added.
-			assert mReductionCache.containsKey(new ReductionState.Initial<>()) : "initial state not in cache";
-			final var cachedBDDs = mReductionCache.remove(new ReductionState.Initial<>());
-			for (final BDD cachedBDD : cachedBDDs.values()) {
-				cachedBDD.free();
-			}
+			mReductionCache.remove(new ReductionState.Initial<>());
 		}
 	}
 
