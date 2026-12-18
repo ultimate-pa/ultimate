@@ -311,6 +311,17 @@ trunk/examples/witness-generation-validation/regression/**/*.yml
 /trunk/source/Crocotta/src/de/uni_freiburg/informatik/ultimate/crocotta/ast/Query.java
 /trunk/source/Crocotta/src/de/uni_freiburg/informatik/ultimate/crocotta/ast/Union.java
 
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibVisitor.java
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibBaseVisitor.java
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLib.interp
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLib.tokens
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibBaseListener.java
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibLexer.interp
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibLexer.java
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibLexer.tokens
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibListener.java
+trunk/source/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLibParser.java
+
 /trunk/source/JavaCup/bootstrap/java_cup/*
 /trunk/source/JavaCup/classes/java_cup
 /trunk/source/JavaCup/dist
