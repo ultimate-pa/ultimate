@@ -27,34 +27,43 @@
 
 package de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps;
 
-import java.io.Serializable;
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Objects;
 
-import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.core.lib.models.annotation.ModernAnnotations;
 import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
 import de.uni_freiburg.informatik.ultimate.core.model.models.ModelUtils;
 import de.uni_freiburg.informatik.ultimate.core.model.models.annotation.IAnnotations;
 
-/** Records the target and integer priority of interrupt priority assignments. */
+/** Records the target IRQ index and integer priority of a standalone interrupt priority assignment. */
 public final class SetPriorityAnnotation extends ModernAnnotations {
 	private static final long serialVersionUID = 1L;
 
-	private final List<Update> mUpdates;
+	/** Boogie global array storing the current interrupt priorities. */
+	public static final String PRIORITIES_VARIABLE = "#priorities";
 
-	public SetPriorityAnnotation(final Expression irq, final BigInteger priority, final BigInteger constantIrqIndex) {
-		this(List.of(new Update(irq, priority, constantIrqIndex)));
+	private final int mIrqIndex;
+	private final BigInteger mPriority;
+
+	public SetPriorityAnnotation(final int irqIndex, final BigInteger priority) {
+		mIrqIndex = irqIndex;
+		mPriority = Objects.requireNonNull(priority, "priority must not be null");
 	}
 
-	private SetPriorityAnnotation(final List<Update> updates) {
-		mUpdates = List.copyOf(updates);
+	/** Returns the registered internal index of the target interrupt. */
+	public int getIrqIndex() {
+		return mIrqIndex;
 	}
 
-	/** Returns the updates represented by this element, including those combined by block encoding. */
-	public List<Update> getUpdates() {
-		return mUpdates;
+	/** Returns the folded C integer priority assigned by this statement. */
+	public BigInteger getPriority() {
+		return mPriority;
+	}
+
+	/** Compares this assignment's target IRQ with the IRQ that owns the annotated ISR region. */
+	public TargetMatch compareTarget(final InterruptAnnotation interrupt) {
+		Objects.requireNonNull(interrupt, "interrupt must not be null");
+		return mIrqIndex == interrupt.getIrq().getNum() ? TargetMatch.SAME_IRQ : TargetMatch.DIFFERENT_IRQ;
 	}
 
 	public void annotate(final IElement element) {
@@ -67,35 +76,13 @@ public final class SetPriorityAnnotation extends ModernAnnotations {
 
 	@Override
 	public IAnnotations merge(final IAnnotations other) {
-		if (other == this || other == null) {
+		if (other == null) {
 			return this;
 		}
-		if (!(other instanceof final SetPriorityAnnotation annotation)) {
-			return super.merge(other);
-		}
-		final List<Update> updates = new ArrayList<>(mUpdates);
-		updates.addAll(annotation.mUpdates);
-		return new SetPriorityAnnotation(updates);
-	}
-
-	/**
-	 * One assignment with the registered index of the target interrupt.
-	 * The priority is the folded C integer value.
-	 */
-	public record Update(Expression irq, BigInteger priority, BigInteger constantIrqIndex) implements Serializable {
-		private static final long serialVersionUID = 1L;
-
-		/** Compares the update's target IRQ with the IRQ that owns the annotated ISR region. */
-		public TargetMatch compareTarget(final InterruptAnnotation interrupt) {
-			if (constantIrqIndex == null) {
-				return TargetMatch.UNKNOWN;
-			}
-			return constantIrqIndex.equals(BigInteger.valueOf(interrupt.getIrq().getNum())) ? TargetMatch.SAME_IRQ
-					: TargetMatch.DIFFERENT_IRQ;
-		}
+		throw new UnmergeableAnnotationsException(this, other);
 	}
 
 	public enum TargetMatch {
-		SAME_IRQ, DIFFERENT_IRQ, UNKNOWN
+		SAME_IRQ, DIFFERENT_IRQ
 	}
 }

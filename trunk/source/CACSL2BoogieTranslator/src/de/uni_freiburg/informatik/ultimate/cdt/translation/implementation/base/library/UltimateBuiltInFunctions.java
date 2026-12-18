@@ -58,7 +58,6 @@ import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
 
 /** Models built-in C functions provided by Ultimate. */
 public final class UltimateBuiltInFunctions implements ILibraryModel {
-	private static final String PRIORITIES = "#priorities";
 	private static final CPrimitive INT = new CPrimitive(CPrimitives.INT);
 
 	private final FunctionModelHelper mHelper;
@@ -111,20 +110,21 @@ public final class UltimateBuiltInFunctions implements ILibraryModel {
 		if (target == null) {
 			throw new UnsupportedSyntaxException(loc, "No registered interrupt has C IRQ value " + cIrqValue);
 		}
-		final BigInteger irqIndex = BigInteger.valueOf(target.getNum());
-		final Expression irqValue = mTypeSizes.constructLiteralForIntegerType(loc, INT, irqIndex);
+		final int irqIndex = target.getNum();
+		final Expression irqValue = mTypeSizes.constructLiteralForIntegerType(loc, INT, BigInteger.valueOf(irqIndex));
 
 		if (!mDeclaredPriorities) {
-			final var array = new VarList(loc, new String[] { PRIORITIES }, mPrioritiesType.toASTType(loc));
+			final var array = new VarList(loc, new String[] { SetPriorityAnnotation.PRIORITIES_VARIABLE },
+					mPrioritiesType.toASTType(loc));
 			mStaticObjectsHandler.addGlobalVarDeclarationWithoutCDeclaration(
 					new VariableDeclaration(loc, new Attribute[0], new VarList[] { array }));
 			mDeclaredPriorities = true;
 		}
-		final var priorities = ExpressionFactory.constructVariableLHS(loc, mPrioritiesType, PRIORITIES,
-				DeclarationInformation.DECLARATIONINFO_GLOBAL);
+		final var priorities = ExpressionFactory.constructVariableLHS(loc, mPrioritiesType,
+				SetPriorityAnnotation.PRIORITIES_VARIABLE, DeclarationInformation.DECLARATIONINFO_GLOBAL);
 		final var element = ExpressionFactory.constructNestedArrayLHS(loc, priorities, new Expression[] { irqValue });
 		final var assignment = StatementFactory.constructSingleAssignmentStatement(loc, element, priorityValue);
-		new SetPriorityAnnotation(irqValue, constantPriority, irqIndex).annotate(assignment);
+		new SetPriorityAnnotation(irqIndex, constantPriority).annotate(assignment);
 		return builder.addStatementAndAnnotateOverapprox(assignment).build();
 	}
 

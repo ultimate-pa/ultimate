@@ -50,6 +50,7 @@ public final class InterruptRegionAnnotator {
 
 	/** Annotates marked regions and indexes their guards and body edges by membership. */
 	public static Map<IIcfgTransition<?>, RegionInfo> annotate(final IIcfg<?> icfg) {
+		InterruptAnnotationValidator.validateSetPriorityEdges(icfg);
 		final Map<IIcfgTransition<?>, RegionInfo> membership = new HashMap<>();
 		for (final var region : collectRegions(icfg)) {
 			final var entry = region.boundary().asAnnotation(ISRLocation.ENTRY);
