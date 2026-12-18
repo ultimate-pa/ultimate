@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 Manuel Bentele
+ * Copyright (C) 2026 Matthias Zumkeller
  * Copyright (C) 2026 University of Freiburg
  *
  * This file is part of the ULTIMATE CACSL2BoogieTranslator plug-in.
