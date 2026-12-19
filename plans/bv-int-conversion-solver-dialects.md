@@ -159,3 +159,24 @@ Each step: build, test, commit as Max Barth with the Co-Authored-By line, push t
 - Let-printing of non-assert commands: today they print without let and are exponential on shared DAGs. Unchanged, to keep their bytes identical; it can be a follow-up.
 - Teaching SMTInterpol the SMT-LIB 2.7 names.
 - The Strata branch itself.
+
+## Step 4 results (2026-12-19)
+
+**Boogie** (`trunk/examples/programs/regression/bpl/BvIntConversion-{8,32,64}bit-{Safe,Unsafe}.bpl`, `AutomizerBpl.xml`, `settings/automizer/Default.epf`, `-ea`, 300 s):
+
+| Strategy | Step 2 build | Step 3 build |
+|---|---|---|
+| default (FIXED_PREFERENCES) | all 6 crash: `unknown constant nat2bv (Int)` | all 6 correct (94–212 s) |
+| CAMEL | all 6 crash | 8-bit Safe proved, 3 Unsafe found; 32/64-bit Safe time out |
+| WOLF | all 6 crash | all time out (MathSAT hangs) |
+| FOX | all 6 crash | Bitwuzla: `invalid sort 'Int'` on the program's Int variable, before any conversion |
+
+No wrong verdict. MathSAT 5.6.17 hangs on `i <= ubv_to_int(x), i >= ubv_to_int(x), to_bv(i) != x` already at 8 bits (with `=` instead it is instant); Ultimate writes equalities as such pairs. Z3 solves that query at 8 and 32 bits, cvc5 at 8 bits; at 64 bits both time out. Z3's Hoare triple checks on mixed BV/Int formulas often hit their 12 s timeout, which makes the runs slow.
+
+**Strata graphs** (`scratchpad/conv/*.cfg.json`, temporary worktree at strata-cfg-reader `4cf5b1320f` = this branch + reader without bit-blasting, `strata-Reach-Automizer_Default.epf`, 90 s toolchain timeout, `-ea`): no crash and no verdict that contradicts the old logs.
+- Conv8 (13 assertions): CAMEL and FIXED_PREFERENCES reproduce all 13 old verdicts (now ~94 s instead of 11 s); WOLF finds 3, the rest time out.
+- Conv (17): old: all time out; now CAMEL and FIXED_PREFERENCES find 5 violations, 12 time out; WOLF all time out.
+- Conv_w32: old timeout; now proved by all three strategies in ~8 s. Conv_w32s, Conv_w64 (proved), Conv_w32bad (violation): old timeout; now decided by CAMEL and FIXED_PREFERENCES in 6–56 s; WOLF times out.
+- Probe, ProbeNat (old: crash `unknown symbol: bv2nat`), ProbeInt2bv (old: syntax error): violation found by WOLF and CAMEL; FIXED_PREFERENCES: unknown from the internal SMTInterpol (untouched by this change).
+
+Caution: the first Strata product contained 17 stale jars from `~/.m2` (another session's `mvn install`), including the old solver bridge; those runs were discarded and the product's jars replaced by the ones built from source. The step 3 product was checked: all 65 jars equal its build.
