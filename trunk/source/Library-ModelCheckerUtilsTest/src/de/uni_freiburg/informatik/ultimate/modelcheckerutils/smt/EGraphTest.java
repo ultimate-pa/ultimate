@@ -90,7 +90,8 @@ public class EGraphTest {
 	}
 
 	@Test
-	// basic select congruence test with the same arrays and indices that are found to be equivalent
+	// basic select congruence test with the same arrays and indices that are found
+	// to be equivalent
 	public void egraphTestExampleSelectCongruence01() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
@@ -102,7 +103,8 @@ public class EGraphTest {
 	}
 
 	@Test
-	// basic select congruence test with the same indices and arrays that are found to be equivalent
+	// basic select congruence test with the same indices and arrays that are found
+	// to be equivalent
 	public void egraphTestExampleSelectCongruence02() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a", "b"), };
@@ -114,7 +116,8 @@ public class EGraphTest {
 	}
 
 	@Test
-	// basic select congruence test where both the indices and arrays are found to be equivalent
+	// basic select congruence test where both the indices and arrays are found to
+	// be equivalent
 	public void egraphTestExampleSelectCongruence03() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a", "b"), };
@@ -127,11 +130,10 @@ public class EGraphTest {
 
 	@Test
 	// nested select congruence test
-	// note that replacing the variable j by y causes this test to fail
 	public void egraphTestExampleSelectCongruence04p5() {
-		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "j"),
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
-		final String formulaAsString = "(and (= x (select a x)) (= j (select a (select a x))))";
+		final String formulaAsString = "(and (= x (select a x)) (= y (select a (select a x))))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("(select a (select a x))", "x", EqualityStatus.EQUAL));
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
@@ -170,7 +172,8 @@ public class EGraphTest {
 	}
 
 	@Test
-	// select disequality test, where distinct indices do not necessarily imply distinct values
+	// select disequality test, where distinct indices do not necessarily imply
+	// distinct values
 	public void egraphTestExampleDistinctSelect02() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),
 				new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "a"), };
@@ -181,7 +184,8 @@ public class EGraphTest {
 	}
 
 	@Test
-	// select test, where knowledge that two select expressions are equivalent does not necessarily imply that their
+	// select test, where knowledge that two select expressions are equivalent does
+	// not necessarily imply that their
 	// indices are equivalent
 	public void egraphTestExampleSelect01() {
 		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "i", "j", "x", "y"),

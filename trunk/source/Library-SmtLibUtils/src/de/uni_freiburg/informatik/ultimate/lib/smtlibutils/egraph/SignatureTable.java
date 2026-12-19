@@ -1,6 +1,7 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
@@ -69,6 +70,10 @@ public class SignatureTable {
 	public Term query(final ApplicationTerm term) {
 		final Signature sig = createSignature(term);
 		return mSignatures.get(sig);
+	}
+
+	public Collection<ApplicationTerm> values() {
+		return mSignatures.values();
 	}
 
 	private Signature createSignature(final ApplicationTerm term) {
