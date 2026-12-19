@@ -10,13 +10,13 @@
     <booleanAttribute key="org.eclipse.jdt.launching.ATTR_USE_CLASSPATH_ONLY_JAR" value="false"/>
     <stringAttribute key="org.eclipse.jdt.launching.CLASSPATH_PROVIDER" value="org.eclipse.ant.ui.AntClasspathProvider"/>
     <booleanAttribute key="org.eclipse.jdt.launching.DEFAULT_CLASSPATH" value="true"/>
-    <stringAttribute key="org.eclipse.jdt.launching.PROJECT_ATTR" value="Library-SVLIB"/>
+    <stringAttribute key="org.eclipse.jdt.launching.PROJECT_ATTR" value="Library-SV-LIB"/>
     <stringAttribute key="org.eclipse.ui.externaltools.ATTR_BUILD_SCOPE" value="${working_set:&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
 &lt;resources&gt;
-&lt;item path=&quot;/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLib.g4&quot; type=&quot;1&quot;/&gt;
-&lt;item path=&quot;/Library-SVLIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SMTLIBv2.g4&quot; type=&quot;1&quot;/&gt;
+&lt;item path=&quot;/Library-SV-LIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SvLib.g4&quot; type=&quot;1&quot;/&gt;
+&lt;item path=&quot;/Library-SV-LIB/src/de/uni_freiburg/informatik/ultimate/lib/svlib/SMTLIBv2.g4&quot; type=&quot;1&quot;/&gt;
 &lt;/resources&gt;}"/>
-    <stringAttribute key="org.eclipse.ui.externaltools.ATTR_LOCATION" value="${workspace_loc:/Library-SVLIB/build.xml}"/>
+    <stringAttribute key="org.eclipse.ui.externaltools.ATTR_LOCATION" value="${workspace_loc:/Library-SV-LIB/build.xml}"/>
     <stringAttribute key="org.eclipse.ui.externaltools.ATTR_RUN_BUILD_KINDS" value="incremental,auto,clean"/>
     <stringAttribute key="org.eclipse.ui.externaltools.ATTR_TOOL_ARGUMENTS" value="-l &quot;${workspace_loc}/ant-SvLibParser.log&quot;"/>
     <booleanAttribute key="org.eclipse.ui.externaltools.ATTR_TRIGGERS_CONFIGURED" value="true"/>
