@@ -41,13 +41,13 @@ import java.util.stream.Collector.Characteristics;
 import java.util.stream.Collectors;
 
 /**
- * Represents an immutable set, i.e., a set that cannot be modified. Immutable sets are suitable as elements of sets of
- * sets, or keys in hash maps. Immutability allows to perform calls to {@link #hashCode()} in O(1) time.
+ * Represents an immutable set, i.e., a set that cannot be modified. Immutable
+ * sets are suitable as elements of sets of sets, or keys in hash maps.
+ * Immutability allows to perform calls to {@link #hashCode()} in O(1) time.
  *
  * @author Dominik Klumpp (klumpp@informatik.uni-freiburg.de)
  *
- * @param <E>
- *            The type of elements in the set
+ * @param <E> The type of elements in the set
  */
 public final class ImmutableSet<E> implements Set<E> {
 	private static final String ERROR_MSG = "Set is immutable";
@@ -60,11 +60,10 @@ public final class ImmutableSet<E> implements Set<E> {
 	private boolean mHashCached;
 
 	/**
-	 * Creates a new immutable set, with the given underlying set of elements. The caller must guarantee to prevent any
-	 * modification of the underlying set.
+	 * Creates a new immutable set, with the given underlying set of elements. The
+	 * caller must guarantee to prevent any modification of the underlying set.
 	 *
-	 * @param underlying
-	 *            The underlying set of elements
+	 * @param underlying The underlying set of elements
 	 */
 	private ImmutableSet(final Set<E> underlying) {
 		mUnderlying = Objects.requireNonNull(underlying);
@@ -73,8 +72,7 @@ public final class ImmutableSet<E> implements Set<E> {
 	/**
 	 * Returns an empty, immutable set.
 	 *
-	 * @param <E>
-	 *            The element type
+	 * @param <E> The element type
 	 * @return empty, immutable set
 	 */
 	@SuppressWarnings("unchecked")
@@ -85,10 +83,8 @@ public final class ImmutableSet<E> implements Set<E> {
 	/**
 	 * Creates a new immutable singleton set.
 	 *
-	 * @param <E>
-	 *            The element type
-	 * @param elem
-	 *            The single element in the set
+	 * @param <E>  The element type
+	 * @param elem The single element in the set
 	 * @return the newly created set
 	 */
 	public static <E> ImmutableSet<E> singleton(final E elem) {
@@ -96,13 +92,13 @@ public final class ImmutableSet<E> implements Set<E> {
 	}
 
 	/**
-	 * Creates a new immutable set, with the given underlying set of elements. The caller must guarantee to prevent any
-	 * modification of the underlying set.
+	 * Creates a new immutable set, with the given underlying set of elements. The
+	 * caller must guarantee to prevent any modification of the underlying set.
 	 *
-	 * This method automatically prevents instances of {@link ImmutableSet} from being nested.
+	 * This method automatically prevents instances of {@link ImmutableSet} from
+	 * being nested.
 	 *
-	 * @param set
-	 *            The underlying set of elements
+	 * @param set The underlying set of elements
 	 * @return an immutable view of the given set
 	 */
 	public static <E> ImmutableSet<E> of(final Set<E> set) {
@@ -116,19 +112,20 @@ public final class ImmutableSet<E> implements Set<E> {
 	}
 
 	/**
-	 * Creates a new immutable set, with the given underlying set of elements. In contrast to
-	 * {@link ImmutableSet#ImmutableSet(Set)}, a copy is made, and hence the caller can make modifications to the given
-	 * set (that will not be reflected by the immutable copy).
+	 * Creates a new immutable set, with the given underlying set of elements. In
+	 * contrast to {@link ImmutableSet#ImmutableSet(Set)}, a copy is made, and hence
+	 * the caller can make modifications to the given set (that will not be
+	 * reflected by the immutable copy).
 	 *
-	 * Beware that creating a copy of a set is performance-intensive. Thus, if a caller can guarantee that the given set
-	 * will never be modified, it is recommended to use {@link #of(Set)} instead.
+	 * Beware that creating a copy of a set is performance-intensive. Thus, if a
+	 * caller can guarantee that the given set will never be modified, it is
+	 * recommended to use {@link #of(Set)} instead.
 	 *
-	 * If the given set is already immutable, it is returned immediately and no copy is made.
+	 * If the given set is already immutable, it is returned immediately and no copy
+	 * is made.
 	 *
-	 * @param <E>
-	 *            The type of elements in the set
-	 * @param set
-	 *            The set of which an immutable copy is made.
+	 * @param <E> The type of elements in the set
+	 * @param set The set of which an immutable copy is made.
 	 * @return an immutable copy of the given set's current contents
 	 */
 	public static <E> ImmutableSet<E> copyOf(final Collection<E> set) {
@@ -142,19 +139,21 @@ public final class ImmutableSet<E> implements Set<E> {
 	}
 
 	/**
-	 * Creates a new immutable set, with the given underlying set of elements, and preserving the iteration order. In
-	 * contrast to {@link ImmutableSet#ImmutableSet(Set)}, a copy is made, and hence the caller can make modifications
-	 * to the given set (that will not be reflected by the immutable copy).
+	 * Creates a new immutable set, with the given underlying set of elements, and
+	 * preserving the iteration order. In contrast to
+	 * {@link ImmutableSet#ImmutableSet(Set)}, a copy is made, and hence the caller
+	 * can make modifications to the given set (that will not be reflected by the
+	 * immutable copy).
 	 *
-	 * Beware that creating a copy of a set is performance-intensive. Thus, if a caller can guarantee that the given set
-	 * will never be modified, it is recommended to use {@link #of(Set)} instead.
+	 * Beware that creating a copy of a set is performance-intensive. Thus, if a
+	 * caller can guarantee that the given set will never be modified, it is
+	 * recommended to use {@link #of(Set)} instead.
 	 *
-	 * If the given set is already immutable, it is returned immediately and no copy is made.
+	 * If the given set is already immutable, it is returned immediately and no copy
+	 * is made.
 	 *
-	 * @param <E>
-	 *            The type of elements in the set
-	 * @param set
-	 *            The set of which an immutable copy is made.
+	 * @param <E> The type of elements in the set
+	 * @param set The set of which an immutable copy is made.
 	 * @return an immutable copy of the given set's current contents
 	 */
 	public static <E> ImmutableSet<E> orderedCopyOf(final Collection<E> set) {
@@ -170,8 +169,7 @@ public final class ImmutableSet<E> implements Set<E> {
 	/**
 	 * Creates a new collector to collect elements of a stream to an immutable set.
 	 *
-	 * @param <T>
-	 *            The type of elements in the stream
+	 * @param <T> The type of elements in the stream
 	 * @return the collector
 	 */
 	public static <T> Collector<T, ?, ImmutableSet<T>> collector() {
@@ -179,16 +177,14 @@ public final class ImmutableSet<E> implements Set<E> {
 	}
 
 	/**
-	 * Wraps an existing set collector in order to create an immutable set. The given collector can be used to customize
-	 * the type of the underlying set.
+	 * Wraps an existing set collector in order to create an immutable set. The
+	 * given collector can be used to customize the type of the underlying set.
 	 *
-	 * @param <T>
-	 *            the type of stream elements
-	 * @param <A>
-	 *            An intermediate type used by the given collector
-	 * @param coll
-	 *            the underlying set collector
-	 * @return A collector that wraps the set returned by the given collector in an immutable set
+	 * @param <T>  the type of stream elements
+	 * @param <A>  An intermediate type used by the given collector
+	 * @param coll the underlying set collector
+	 * @return A collector that wraps the set returned by the given collector in an
+	 *         immutable set
 	 */
 	public static <T, A extends Set<T>> Collector<T, A, ImmutableSet<T>> collector(final Collector<T, A, Set<T>> coll) {
 		final Set<Characteristics> characteristics = EnumSet.noneOf(Characteristics.class);
@@ -336,5 +332,13 @@ public final class ImmutableSet<E> implements Set<E> {
 	@Override
 	public boolean retainAll(final Collection<?> c) {
 		throw new UnsupportedOperationException(ERROR_MSG);
+	}
+
+	public static <E> ImmutableSet<E> union(final Set<E> rightSet, final Set<E> leftSet) {
+		final boolean rightSetIsLarger = rightSet.size() > leftSet.size();
+		final Set<E> largerSet = rightSetIsLarger ? rightSet : leftSet;
+		final Set<E> smallerSet = rightSetIsLarger ? leftSet : rightSet;
+
+		return ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet));
 	}
 }

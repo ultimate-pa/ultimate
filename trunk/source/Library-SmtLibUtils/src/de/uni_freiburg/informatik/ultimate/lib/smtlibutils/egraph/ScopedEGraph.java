@@ -176,20 +176,17 @@ public class ScopedEGraph implements EGraphInterface {
 				final ImmutableSet<Term> leftEset = mUnionFind.getContainingSet(lhs);
 				final ImmutableSet<Term> rightEset = mUnionFind.getContainingSet(rhs);
 
-				final boolean rightSetIsLarger = rightEset.size() > leftEset.size();
-				final ImmutableSet<Term> largerSet = rightSetIsLarger ? rightEset : leftEset;
-				final ImmutableSet<Term> smallerSet = rightSetIsLarger ? leftEset : rightEset;
 				if (!(mDistinctSets.containsKey(leftEset))) {
 					mDistinctSets.put(leftEset, rightEset);
 
 				} else {
-					mDistinctSets.put(leftEset, ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet)));
+					mDistinctSets.put(leftEset, ImmutableSet.union(leftEset, rightEset));
 				}
 				if (!(mDistinctSets.containsKey(rightEset))) {
 					mDistinctSets.put(rightEset, leftEset);
 
 				} else {
-					mDistinctSets.put(rightEset, ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet)));
+					mDistinctSets.put(rightEset, ImmutableSet.union(leftEset, rightEset));
 				}
 
 			} else if (binaryEqRelation.getRelationSymbol() == RelationSymbol.EQ) {
@@ -220,20 +217,17 @@ public class ScopedEGraph implements EGraphInterface {
 				final ImmutableSet<Term> leftEset = mUnionFind.getContainingSet(lhs);
 				final ImmutableSet<Term> rightEset = mUnionFind.getContainingSet(rhs);
 
-				final boolean rightSetIsLarger = rightEset.size() > leftEset.size();
-				final ImmutableSet<Term> largerSet = rightSetIsLarger ? rightEset : leftEset;
-				final ImmutableSet<Term> smallerSet = rightSetIsLarger ? leftEset : rightEset;
 				if (!(mDistinctSets.containsKey(leftEset))) {
 					mDistinctSets.put(leftEset, rightEset);
 
 				} else {
-					mDistinctSets.put(leftEset, ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet)));
+					mDistinctSets.put(leftEset, ImmutableSet.union(leftEset, rightEset));
 				}
 				if (!(mDistinctSets.containsKey(rightEset))) {
 					mDistinctSets.put(rightEset, leftEset);
 
 				} else {
-					mDistinctSets.put(rightEset, ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet)));
+					mDistinctSets.put(rightEset, ImmutableSet.union(leftEset, rightEset));
 				}
 				break;
 			default:
@@ -356,10 +350,7 @@ public class ScopedEGraph implements EGraphInterface {
 		final ImmutableSet<Term> ADistinct = mDistinctSets.getOrDefault(A, ImmutableSet.empty());
 		final ImmutableSet<Term> BDistinct = mDistinctSets.getOrDefault(B, ImmutableSet.empty());
 
-		final boolean rightSetIsLarger = ADistinct.size() > BDistinct.size();
-		final ImmutableSet<Term> largerSet = rightSetIsLarger ? ADistinct : BDistinct;
-		final ImmutableSet<Term> smallerSet = rightSetIsLarger ? BDistinct : ADistinct;
-		ImmutableSet<Term> newDistinct = ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet));
+		ImmutableSet<Term> newDistinct = ImmutableSet.union(ADistinct, BDistinct);
 
 		if (PROPOGATE_DISTINCTS_BY_UNION) {
 			Set<Term> newDistinctUnioned = new HashSet<>();
@@ -370,7 +361,6 @@ public class ScopedEGraph implements EGraphInterface {
 		}
 		mDistinctSets.remove(A);
 		mDistinctSets.remove(B);
-		mDistinctSets.put(E, ImmutableSet.of(DataStructureUtils.union(smallerSet, largerSet)));
 		mDistinctSets.put(E, newDistinct);
 	}
 
