@@ -83,7 +83,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	 * (E.g., a {@link TermVariable}, a constant symbol (0-ary function symbol), a
 	 * select term `(select a k)`.)
 	 */
-	private static final boolean APPLY_CONSTANT_PROPAGATION = true;
+	private static final boolean APPLY_CONSTANT_PROPAGATION = false;
 
 	/**
 	 * TODO: egraph, equalities, representative, substitution Probably just refer to
@@ -103,7 +103,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 
 	private static final boolean DEBUG_CHECK_RESULT = false;
 
-	private static boolean USE_EGRAPH_STACK = false;
+	private static final boolean USE_EGRAPH_STACK = false;
 
 	private final NaiveEGraphStack mEGraph;
 
@@ -212,7 +212,9 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForApplicationTerm(final Term context, final ApplicationTerm originalApplicationTerm,
 			final Term[] resultParams) {
-		mEGraph.popStackFrame();
+		if (USE_EGRAPH_STACK) {
+			mEGraph.popStackFrame();
+		}
 		if (!mServices.getProgressMonitorService().continueProcessing()) {
 			final CondisDepthCode contextCdc = CondisDepthCode.of(context);
 			throw new ToolchainCanceledException(this.getClass(),
@@ -267,7 +269,9 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForQuantifiedFormula(final Term context,
 			final QuantifiedFormula originalQuantifiedFormula, final Term resultSubformula) {
-		mEGraph.popStackFrame();
+		if (USE_EGRAPH_STACK) {
+			mEGraph.popStackFrame();
+		}
 		return SmtUtils.quantifier(mMgdScript.getScript(), originalQuantifiedFormula.getQuantifier(),
 				Arrays.asList(originalQuantifiedFormula.getVariables()), resultSubformula);
 	}
