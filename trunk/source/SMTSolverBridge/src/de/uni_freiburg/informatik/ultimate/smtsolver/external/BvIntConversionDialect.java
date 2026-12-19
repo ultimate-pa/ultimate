@@ -27,8 +27,10 @@
 package de.uni_freiburg.informatik.ultimate.smtsolver.external;
 
 import java.math.BigInteger;
+import java.util.Locale;
 import java.util.Set;
 
+import de.uni_freiburg.informatik.ultimate.logic.SMTLIBException;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Sort;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -101,6 +103,37 @@ public enum BvIntConversionDialect {
 	 */
 	public String getNat2BvName() {
 		return mNat2Bv;
+	}
+
+	/**
+	 * @param name
+	 *            the solver's answer to {@code (get-info :name)}
+	 * @param solver
+	 *            the solver, for the error message
+	 * @return the names of the conversions that the solver understands
+	 * @throws SMTLIBException
+	 *             if the solver is not known to understand the conversions between bit-vectors and integers
+	 */
+	public static BvIntConversionDialect fromSolverName(final String name, final String solver) {
+		final String lower = name.toLowerCase(Locale.ROOT);
+		if (lower.equals("smtinterpol")) {
+			return SMTINTERPOL;
+		}
+		if (lower.equals("z3") || lower.startsWith("cvc4") || lower.startsWith("cvc5")) {
+			return Z3_CVC;
+		}
+		if (lower.startsWith("mathsat")) {
+			return MATHSAT;
+		}
+		throw new SMTLIBException(unsupportedMessage(solver, "is called '" + name + "' and"));
+	}
+
+	/**
+	 * @return the message that {@code solver} cannot do the conversions between bit-vectors and integers
+	 */
+	static String unsupportedMessage(final String solver, final String why) {
+		return solver + " " + why + " is not known to support the conversions between bit-vectors and integers ("
+				+ BV2NAT + ", " + NAT2BV + "); they are supported for Z3, cvc5, CVC4, MathSAT and SMTInterpol";
 	}
 
 	/**

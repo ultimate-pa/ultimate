@@ -129,6 +129,7 @@ public class Scriptor extends NoopScript {
 	public void defineFun(final String fun, final TermVariable[] params, final Sort resultSort, final Term definition)
 			throws SMTLIBException {
 		super.defineFun(fun, params, resultSort, definition);
+		mExecutor.prepare(definition);
 		mExecutor.input((out, pt) -> SmtCommandUtils.DefineFunCommand.write(out, pt, fun, params, resultSort,
 				definition));
 		mExecutor.parseSuccess();
@@ -151,7 +152,8 @@ public class Scriptor extends NoopScript {
 
 	@Override
 	public LBool assertTerm(final Term term) throws SMTLIBException {
-		mExecutor.input((out, pt) -> SmtCommandUtils.AssertCommand.write(out, pt, term));
+		final Term letted = mExecutor.prepareLetted(term);
+		mExecutor.input((out, pt) -> SmtCommandUtils.AssertCommand.writeLetted(out, pt, letted));
 		mExecutor.parseSuccess();
 		mStatus = LBool.UNKNOWN;
 		return LBool.UNKNOWN;
@@ -245,6 +247,7 @@ public class Scriptor extends NoopScript {
 
 	@Override
 	public LBool checkSatAssuming(final Term... assumptions) throws SMTLIBException {
+		mExecutor.prepare(assumptions);
 		mExecutor.input((out, pt) -> SmtCommandUtils.CheckSatAssumingCommand.write(out, pt, assumptions));
 		mStatus = mExecutor.parseCheckSatResult();
 		return mStatus;
@@ -278,6 +281,7 @@ public class Scriptor extends NoopScript {
 						+ " of sort " + t.getSort().getRealSort());
 			}
 		}
+		mExecutor.prepare(terms);
 		mExecutor.input((out, pt) -> SmtCommandUtils.GetValueCommand.write(out, pt, terms));
 		return mExecutor.parseGetValueResult();
 	}
@@ -312,9 +316,10 @@ public class Scriptor extends NoopScript {
 
 	@Override
 	public Term simplify(final Term term) throws SMTLIBException {
+		final Term letted = mExecutor.prepareLetted(term);
 		mExecutor.input((out, pt) -> {
 			out.append("(simplify ");
-			SmtCommandWriter.appendLetted(out, pt, term);
+			SmtCommandWriter.append(out, pt, letted);
 			out.append(")");
 		});
 		return mExecutor.parseTerm();

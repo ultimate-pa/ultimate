@@ -164,10 +164,12 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		}
 
 		private void sendInterpolationCommand(final Term[] partition) {
+			getExecutor().prepare(partition);
 			getExecutor().input(interpolationCommand(CMD, partition));
 		}
 
 		private void sendInterpolationCommand(final Term[] partition, final int[] startOfSubtree) {
+			getExecutor().prepare(partition);
 			getExecutor().input(interpolationCommand(CMD, partition, startOfSubtree));
 		}
 
@@ -198,10 +200,12 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		}
 
 		private void sendInterpolationCommand(final Term[] partition) {
+			getExecutor().prepare(partition);
 			getExecutor().input(interpolationCommand(CMD, partition));
 		}
 
 		private void sendInterpolationCommand(final Term[] partition, final int[] startOfSubtree) {
+			getExecutor().prepare(partition);
 			getExecutor().input(interpolationCommand(CMD, partition, startOfSubtree));
 		}
 
@@ -262,6 +266,7 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 
 		private void sendInterpolationCommand(final Term[] partition) {
 			final SmtCommandWriter command = interpolationCommand(CMD, partition);
+			getExecutor().prepare(partition);
 			getExecutor().input((out, pt) -> {
 				command.write(out, pt);
 				out.append(")");
@@ -269,6 +274,7 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		}
 
 		private void sendInterpolationCommand(final Term[] partition, final int[] startOfSubtree) {
+			getExecutor().prepare(partition);
 			getExecutor().input(interpolationCommand(CMD, partition, startOfSubtree));
 		}
 

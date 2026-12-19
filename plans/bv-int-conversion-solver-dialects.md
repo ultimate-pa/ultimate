@@ -63,7 +63,8 @@ All text to external solvers goes through **SMTSolverBridge**: `Scriptor`, `NonI
   - `assert` keeps its `FormulaLet` exactly as now (`Term.toString()` lets, then prints). The other commands keep printing un-letted, as now, so their output stays byte-identical.
 - **Detection without an extra pass:**
   - Before streaming, a command must know whether the term contains a conversion, but only while the dialect is still unknown and the logic has BV. Once the dialect is known, there is no detection at all, and in non-BV logics never.
-  - `assert`: detection is merged into the `FormulaLet` pass that already runs. A small `FormulaLet` subclass overrides the public `visitChild` and checks the root: one `instanceof` per edge, no extra traversal.
+  - `assert` and `simplify`: detection is merged into the `FormulaLet` pass that already runs. `BvIntConversionDetector.Let` overrides the public `visitChild` and `enqueueLetter` (the root and `:named` terms): one `instanceof` per edge, no extra traversal. `FormulaLet` does not visit quantifier patterns, so those few small terms are walked on their own. `Executor.prepareLetted` returns the letted term, which is then streamed as is.
+  - Other commands call `Executor.prepare(terms)` before `input`. If a conversion is ever printed while the dialect is unknown, `BvIntConversionPrintTerm` throws instead of sending Ultimate's names.
   - Commands printed without let: one non-recursive walk with an identity set, linear in the DAG. These terms are small in practice (get-value of variables, assumption literals, interpolant partitions); `define-fun` bodies are the exception, and still linear.
 - **Identification** is `Executor.identifyDialect()`:
   - It is cached and survives `reset()`/restart, since the command is the same. It sends `(get-info :name)` and parses it with the existing `parseGetInfoResult`. It runs between two commands, never inside one.
@@ -147,6 +148,7 @@ Each step: build, test, commit as Max Barth with the Co-Authored-By line, push t
   - Diff them; they must be identical apart from timestamps.
   - Compare the run times; streaming should be the same or faster.
 - **With conversions** (Boogie `:builtin`, SmtParser input, Strata), runs that crashed with "unknown constant nat2bv" or "unknown symbol bv2nat" now get a verdict or a timeout. Those are the only verdict changes expected.
+- **Correction (found in step 2):** Ultimate itself creates `nat2bv`/`bv2nat` in plain bit-vector C runs, so the crashes are not limited to the inputs above. With the step 2 build, CAMEL crashed with `unknown constant nat2bv (Int)` on the regression programs `Bitvector-Safe.c` and `BitComplement-Safe.c` (bit-vector settings). With the step 3 build, both are proved. Such crash-to-verdict changes are expected on existing C benchmarks too; runs without conversions send the same bytes.
 - **MathSAT may still be slow at 32/64 bits**, because it bit-blasts `to_bv`/`ubv_to_int` itself; the probe interpolant enumerated all 256 values at 8 bits. Step 4 measures this before the Strata workaround is dropped. WOLF's lack of a MathSAT timeout is a separate issue.
 - **Read side:** it only maps symbols that would otherwise make parsing throw.
 - **Streaming changes error timing:** a solver error now surfaces after the whole command is written, as before, because errors are only read in `parse*`.

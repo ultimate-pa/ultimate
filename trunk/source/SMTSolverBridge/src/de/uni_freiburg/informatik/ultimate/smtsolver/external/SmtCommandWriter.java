@@ -28,7 +28,6 @@ package de.uni_freiburg.informatik.ultimate.smtsolver.external;
 
 import java.io.IOException;
 
-import de.uni_freiburg.informatik.ultimate.logic.FormulaLet;
 import de.uni_freiburg.informatik.ultimate.logic.PrintTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
@@ -53,13 +52,6 @@ public interface SmtCommandWriter {
 	 *             if {@code out} throws one
 	 */
 	void write(Appendable out, PrintTerm printer) throws IOException;
-
-	/**
-	 * Writes {@code term} with lets for the subterms that occur more than once, as {@link Term#toString()} does.
-	 */
-	static void appendLetted(final Appendable out, final PrintTerm printer, final Term term) throws IOException {
-		append(out, printer, new FormulaLet().let(term));
-	}
 
 	/**
 	 * Writes {@code term} as it is, as {@link Term#toStringDirect()} does.
