@@ -155,13 +155,14 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 	private final long mStartTime = System.nanoTime();
 	private final ArrayDeque<Map<TermVariable, Term>> mRenamingMaps;
 
-	static Stack<ArrayList<Term>> mCriticalConstraintStack;
+	private final Stack<ArrayList<Term>> mCriticalConstraintStack;
 
 	private SimplifyDDA3(final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mServices = services;
 		mMgdScript = mgdScript;
 		mRenamingMaps = new ArrayDeque<>();
 		mCriticalConstraintStack = new Stack<>();
+		mCriticalConstraintStack.push(new ArrayList<>());
 	}
 
 	@Override
@@ -207,7 +208,7 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 					tmp = otherParam;
 				}
 				mMgdScript.getScript().assertTerm(SmtUtils.not(mMgdScript.getScript(), tmp));
-				mCriticalConstraintStack.peek().add(tmp);
+				mCriticalConstraintStack.peek().add(SmtUtils.not(mMgdScript.getScript(), tmp));
 				newParams.add(SmtUtils.not(mMgdScript.getScript(), tmp));
 			}
 		}
@@ -271,11 +272,6 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 		// non-constraining) because we think that `false` is typically better for
 		// verification especially for the invariant-based simplification of our CFG.
 
-		// final EGraph egraph = new EGraph(mMgdScript, mServices);
-		// egraph.addFormula(context);
-		// result = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph,
-		// result);
-
 		{
 			// Check if formula is non-relaxing.
 			// mNumberOfCheckSatCommands++;
@@ -292,9 +288,9 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 					egraph.addFormula(termm);
 				}
 			}
-			rhs = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, rhs);
+			// rhs = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, rhs);
 			final Implication isNonRelaxing = egraph.isImplied(rhs);
-			// final LBool isNonRelaxing = Util.checkSat(mMgdScript.getScript(), rhs);
+			// final LBool isNonRelaxing2 = Util.checkSat(mMgdScript.getScript(), rhs);
 			// mCheckSatTime += (System.nanoTime() - timeBeforeRelaxingcheck);
 			if (isNonRelaxing == Implication.IMPLIED) {
 				mNonRelaxingNodes++;
@@ -318,11 +314,10 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 					egraph.addFormula(termm);
 				}
 			}
-			rhs = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, rhs);
+			// rhs = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, rhs);
 			final Implication isNonConstraining = egraph.isImplied(SmtUtils.not(mMgdScript.getScript(), rhs));
-			// final Implication isNonConstraining =
-			// Util.checkSat(mMgdScript.getScript(), SmtUtils.not(mMgdScript.getScript(),
-			// rhs));
+			// final LBool isNonConstraining2 = Util.checkSat(mMgdScript.getScript(),
+			// SmtUtils.not(mMgdScript.getScript(), rhs));
 			// mCheckSatTime += (System.nanoTime() - timeBeforeConstrainigcheck);
 			if (isNonConstraining == Implication.IMPLIED) {
 				mNonConstrainingNodes++;
@@ -527,12 +522,6 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 		final SimplifyDDA3 simplifyDDA3 = new SimplifyDDA3(services, mgdScript);
 		// do initial push
 		mgdScript.getScript().push(1);
-		try {
-			mCriticalConstraintStack.push(new ArrayList<>());
-		} catch (final Exception e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
 		final Set<TermVariable> freeVariables = new HashSet<>(Arrays.asList(context.getFreeVars()));
 		freeVariables.addAll(Arrays.asList(term.getFreeVars()));
 		final Map<TermVariable, Term> substitutionMapping = constructFreshConstantSymbols(mgdScript, freeVariables,
