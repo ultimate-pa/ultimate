@@ -38,7 +38,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransforma
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.Repetition;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.TermWalker;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraph;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.NaiveEGraphStack;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.ScopedEGraph;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
@@ -103,15 +103,15 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 
 	private static final boolean DEBUG_CHECK_RESULT = false;
 
-	private static final boolean USE_EGRAPH_STACK = false;
+	private static final boolean USE_SCOPEDEGRAPH = false;
 
-	private final NaiveEGraphStack mEGraph;
+	private final ScopedEGraph mEGraph;
 
 	private PolyPacSimplificationTermWalker(final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mServices = services;
 		mMgdScript = mgdScript;
-		mEGraph = new NaiveEGraphStack(mMgdScript, mServices);
-		mEGraph.pushStackFrame();
+		mEGraph = new ScopedEGraph(mMgdScript, mServices);
+		mEGraph.beginScope();
 	}
 
 	@Override
@@ -119,8 +119,8 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			final List<Term> allParams, final int selectedParam) {
 		final Term newContext = Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb,
 				allParams, selectedParam, CcTransformation.NONE);
-		if (USE_EGRAPH_STACK) {
-			mEGraph.pushStackFrame();
+		if (USE_SCOPEDEGRAPH) {
+			mEGraph.beginScope();
 			mEGraph.addFormula(newContext);
 		}
 
@@ -132,8 +132,8 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			final List<TermVariable> vars) {
 		final Term newContext = Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context,
 				vars, CcTransformation.NONE);
-		if (USE_EGRAPH_STACK) {
-			mEGraph.pushStackFrame();
+		if (USE_SCOPEDEGRAPH) {
+			mEGraph.beginScope();
 			mEGraph.addFormula(newContext);
 		}
 		return newContext;
@@ -156,8 +156,8 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 					} else {
 						throw new AssertionError();
 					}
-					if (USE_EGRAPH_STACK) {
-						mEGraph.popStackFrame();
+					if (USE_SCOPEDEGRAPH) {
+						mEGraph.endScope();
 					}
 
 					return new TermContextTransformationEngine.FinalResultForAscend(result);
@@ -170,7 +170,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 		}
 		Term result = term;
 		if (APPLY_EQUALITY_PROPAGATION) {
-			if (USE_EGRAPH_STACK) {
+			if (USE_SCOPEDEGRAPH) {
 				result = SimplificationUtils.applyEqualityPropagation(mMgdScript, mEGraph, result);
 			} else {
 				final EGraph egraph = new EGraph(mMgdScript, mServices);
@@ -189,8 +189,8 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			result = SimplificationUtils.tryArraySimplification(mMgdScript,
 					x -> isValidInContext(mMgdScript.getScript(), context, x), result);
 		}
-		if (USE_EGRAPH_STACK) {
-			mEGraph.popStackFrame();
+		if (USE_SCOPEDEGRAPH) {
+			mEGraph.endScope();
 		}
 		return new TermContextTransformationEngine.FinalResultForAscend(result);
 	}
@@ -212,8 +212,8 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForApplicationTerm(final Term context, final ApplicationTerm originalApplicationTerm,
 			final Term[] resultParams) {
-		if (USE_EGRAPH_STACK) {
-			mEGraph.popStackFrame();
+		if (USE_SCOPEDEGRAPH) {
+			mEGraph.endScope();
 		}
 		if (!mServices.getProgressMonitorService().continueProcessing()) {
 			final CondisDepthCode contextCdc = CondisDepthCode.of(context);
@@ -269,8 +269,8 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	@Override
 	protected Term constructResultForQuantifiedFormula(final Term context,
 			final QuantifiedFormula originalQuantifiedFormula, final Term resultSubformula) {
-		if (USE_EGRAPH_STACK) {
-			mEGraph.popStackFrame();
+		if (USE_SCOPEDEGRAPH) {
+			mEGraph.endScope();
 		}
 		return SmtUtils.quantifier(mMgdScript.getScript(), originalQuantifiedFormula.getQuantifier(),
 				Arrays.asList(originalQuantifiedFormula.getVariables()), resultSubformula);
