@@ -289,7 +289,7 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 				}
 			}
 			// rhs = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, rhs);
-			final Implication isNonRelaxing = egraph.isImplied(rhs);
+			final Implication isNonRelaxing = egraph.isImplied(SmtUtils.not(mMgdScript.getScript(), rhs));
 			// final LBool isNonRelaxing2 = Util.checkSat(mMgdScript.getScript(), rhs);
 			// mCheckSatTime += (System.nanoTime() - timeBeforeRelaxingcheck);
 			if (isNonRelaxing == Implication.IMPLIED) {
@@ -315,11 +315,17 @@ public class SimplifyDDA3 extends TermWalker<Term> {
 				}
 			}
 			// rhs = SimplificationUtils.applyEqualityPropagation(mMgdScript, egraph, rhs);
-			final Implication isNonConstraining = egraph.isImplied(SmtUtils.not(mMgdScript.getScript(), rhs));
-			// final LBool isNonConstraining2 = Util.checkSat(mMgdScript.getScript(),
-			// SmtUtils.not(mMgdScript.getScript(), rhs));
+			// final Implication isNonConstraining =
+			// egraph.isImplied(SmtUtils.not(mMgdScript.getScript(), rhs));
+			final Implication isNonConstraining = egraph.isImplied(rhs);
+//			final LBool scriptSat = mMgdScript.getScript().checkSat();
+//			final LBool isNonConstraining2 = Util.checkSat(mMgdScript.getScript(),
+//					SmtUtils.not(mMgdScript.getScript(), rhs));
 			// mCheckSatTime += (System.nanoTime() - timeBeforeConstrainigcheck);
 			if (isNonConstraining == Implication.IMPLIED) {
+//				if (isNonConstraining2 == LBool.SAT) {
+//					System.out.println("wao bao");
+//				}
 				mNonConstrainingNodes++;
 				result = mMgdScript.getScript().term("true");
 				return new TermContextTransformationEngine.FinalResultForAscend(result);
