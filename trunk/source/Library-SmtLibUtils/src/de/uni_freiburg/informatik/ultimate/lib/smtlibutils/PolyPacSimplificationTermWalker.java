@@ -38,7 +38,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransforma
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.Repetition;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.TermWalker;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraph;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.ScopedEGraph;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
@@ -90,7 +89,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	 * the documentation of the method which implements the propagation. </br />
 	 * If you enable equality propagation you should disable constant propagation.
 	 */
-	private static final boolean APPLY_EQUALITY_PROPAGATION = false;
+	private static final boolean APPLY_EQUALITY_PROPAGATION = true;
 
 	/**
 	 * Try to simplify modulo terms.
@@ -103,14 +102,14 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 
 	private static final boolean DEBUG_CHECK_RESULT = false;
 
-	private static final boolean USE_SCOPEDEGRAPH = false;
+	private static final boolean USE_SCOPEDEGRAPH = true;
 
-	private final ScopedEGraph mEGraph;
+	private final EGraph mEGraph;
 
 	private PolyPacSimplificationTermWalker(final IUltimateServiceProvider services, final ManagedScript mgdScript) {
 		mServices = services;
 		mMgdScript = mgdScript;
-		mEGraph = new ScopedEGraph(mMgdScript, mServices);
+		mEGraph = new EGraph(mMgdScript, mServices);
 		mEGraph.beginScope();
 	}
 

@@ -2,12 +2,12 @@ package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.FunctionSymbol;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
-import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ScopedHashMap;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ScopedUnionFind;
 
 /**
  * Signature table based on: Peter J. Downey, Ravi Sethi, and Robert Endre
@@ -17,8 +17,8 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
 
 public class SignatureTable {
 
-	UnionFind<Term> mUnionFind;
-	HashMap<Signature, ApplicationTerm> mSignatures;
+	ScopedUnionFind<Term> mUnionFind;
+	ScopedHashMap<Signature, ApplicationTerm> mSignatures;
 
 	private static class Signature {
 		private final FunctionSymbol mFunctionSymbol;
@@ -52,9 +52,9 @@ public class SignatureTable {
 		}
 	}
 
-	public SignatureTable(final UnionFind<Term> unionFind) {
+	public SignatureTable(final ScopedUnionFind<Term> unionFind) {
 		mUnionFind = unionFind;
-		mSignatures = new HashMap<>();
+		mSignatures = new ScopedHashMap<>();
 	}
 
 	public void enter(final ApplicationTerm term) {
@@ -86,5 +86,13 @@ public class SignatureTable {
 		}
 
 		return new Signature(term.getFunction(), reprs);
+	}
+
+	public void beginScope() {
+		mSignatures.beginScope();
+	}
+
+	public void endScope() {
+		mSignatures.endScope();
 	}
 }

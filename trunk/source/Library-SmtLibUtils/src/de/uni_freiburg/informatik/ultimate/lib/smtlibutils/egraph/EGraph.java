@@ -20,6 +20,9 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.EqualityStatus;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.ImmutableSet;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ScopedHashMap;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ScopedHashSet;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ScopedUnionFind;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.UnionFind;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
@@ -40,28 +43,28 @@ public class EGraph implements EGraphInterface {
 	 * Internal {@link UnionFind} data structure to partition {@link Term}s into
 	 * equivalence classes.
 	 **/
-	private final UnionFind<Term> mUnionFind;
+	private final ScopedUnionFind<Term> mUnionFind;
 
 	/**
 	 * Keeps track of {@link Term}s we know to be distinct.
 	 **/
-	private final HashMap<ImmutableSet<Term>, HashSet<Term>> mDistinctSets;
+	private final ScopedHashMap<ImmutableSet<Term>, ImmutableSet<Term>> mDistinctSets;
 
-	private SignatureTable mSignatureTable;
+	private final SignatureTable mSignatureTable;
 
-	private HashMap<Term, LinkedList<ApplicationTerm>> mReprtoFunction;
+	private final ScopedHashMap<Term, LinkedList<ApplicationTerm>> mReprtoFunction;
 
-	private HashSet<ApplicationTerm> mTrackedApplicationTerms;
+	private final ScopedHashSet<ApplicationTerm> mTrackedApplicationTerms;
 
 	/**
 	 * Constructs a new empty egraph
 	 **/
 	public EGraph(final ManagedScript mgdScript, final IUltimateServiceProvider services) {
-		mUnionFind = new UnionFind<>(new MinimalSizeElementComparator());
-		mDistinctSets = new HashMap<>();
+		mUnionFind = new ScopedUnionFind<>(new MinimalSizeElementComparator());
+		mDistinctSets = new ScopedHashMap<>();
 		mSignatureTable = new SignatureTable(mUnionFind);
-		mReprtoFunction = new HashMap<>();
-		mTrackedApplicationTerms = new HashSet<>();
+		mReprtoFunction = new ScopedHashMap<>();
+		mTrackedApplicationTerms = new ScopedHashSet<>();
 
 		mMgdScript = mgdScript;
 		mServices = services;
@@ -78,35 +81,8 @@ public class EGraph implements EGraphInterface {
 		final HashSet<Term> falseSet = new HashSet<>();
 		falseSet.add(falseTerm);
 
-		mDistinctSets.put(mUnionFind.getContainingSet(trueTerm), falseSet);
-		mDistinctSets.put(mUnionFind.getContainingSet(falseTerm), trueSet);
-	}
-
-	/**
-	 * Copy constructor.
-	 *
-	 * @param eGraph the EGraph instance to be copied
-	 */
-	protected EGraph(final EGraph eGraph) {
-		mMgdScript = eGraph.mMgdScript;
-		mServices = eGraph.mServices;
-
-		mUnionFind = eGraph.mUnionFind.clone();
-		mDistinctSets = new HashMap<>();
-		for (final ImmutableSet<Term> key : eGraph.mDistinctSets.keySet()) {
-			mDistinctSets.put(key, new HashSet<>(eGraph.mDistinctSets.get(key)));
-		}
-
-	}
-
-	/*
-	 * (non-Javadoc)
-	 *
-	 * @see java.lang.Object#clone()
-	 */
-	@Override
-	public EGraph clone() {
-		return new EGraph(this);
+		mDistinctSets.put(mUnionFind.getContainingSet(trueTerm), mUnionFind.getContainingSet(falseTerm));
+		mDistinctSets.put(mUnionFind.getContainingSet(falseTerm), mUnionFind.getContainingSet(trueTerm));
 	}
 
 	/**
@@ -134,11 +110,6 @@ public class EGraph implements EGraphInterface {
 					}
 					mSignatureTable.enter(appTerm);
 				}
-//				if (ADD_ALL_TERMS) {
-//					for (final Term arg : appTerm.getParameters()) {
-//						addTerm(arg);
-//					}
-//				}
 			}
 
 		} else {
@@ -161,17 +132,18 @@ public class EGraph implements EGraphInterface {
 			if (binaryEqRelation.getRelationSymbol() == RelationSymbol.DISTINCT) {
 				final ImmutableSet<Term> leftEset = mUnionFind.getContainingSet(lhs);
 				final ImmutableSet<Term> rightEset = mUnionFind.getContainingSet(rhs);
+
 				if (!(mDistinctSets.containsKey(leftEset))) {
-					mDistinctSets.put(leftEset, new HashSet<>(rightEset));
+					mDistinctSets.put(leftEset, rightEset);
 
 				} else {
-					mDistinctSets.get(leftEset).addAll(rightEset);
+					mDistinctSets.put(leftEset, ImmutableSet.union(leftEset, rightEset));
 				}
 				if (!(mDistinctSets.containsKey(rightEset))) {
-					mDistinctSets.put(rightEset, new HashSet<>(leftEset));
+					mDistinctSets.put(rightEset, leftEset);
 
 				} else {
-					mDistinctSets.get(rightEset).addAll(leftEset);
+					mDistinctSets.put(rightEset, ImmutableSet.union(leftEset, rightEset));
 				}
 
 			} else if (binaryEqRelation.getRelationSymbol() == RelationSymbol.EQ) {
@@ -201,17 +173,18 @@ public class EGraph implements EGraphInterface {
 
 				final ImmutableSet<Term> leftEset = mUnionFind.getContainingSet(lhs);
 				final ImmutableSet<Term> rightEset = mUnionFind.getContainingSet(rhs);
+
 				if (!(mDistinctSets.containsKey(leftEset))) {
-					mDistinctSets.put(leftEset, new HashSet<>(rightEset));
+					mDistinctSets.put(leftEset, rightEset);
 
 				} else {
-					mDistinctSets.get(leftEset).addAll(rightEset);
+					mDistinctSets.put(leftEset, ImmutableSet.union(leftEset, rightEset));
 				}
 				if (!(mDistinctSets.containsKey(rightEset))) {
-					mDistinctSets.put(rightEset, new HashSet<>(leftEset));
+					mDistinctSets.put(rightEset, leftEset);
 
 				} else {
-					mDistinctSets.get(rightEset).addAll(leftEset);
+					mDistinctSets.put(rightEset, ImmutableSet.union(leftEset, rightEset));
 				}
 				break;
 			default:
@@ -308,14 +281,17 @@ public class EGraph implements EGraphInterface {
 	 **/
 	private void unionDistinctTerms(final ImmutableSet<Term> A, final ImmutableSet<Term> B,
 			final ImmutableSet<Term> E) {
-		HashSet<Term> newDistinct = mDistinctSets.getOrDefault(A, new HashSet<>());
-		newDistinct.addAll(mDistinctSets.getOrDefault(B, new HashSet<>()));
+		final ImmutableSet<Term> ADistinct = mDistinctSets.getOrDefault(A, ImmutableSet.empty());
+		final ImmutableSet<Term> BDistinct = mDistinctSets.getOrDefault(B, ImmutableSet.empty());
+
+		ImmutableSet<Term> newDistinct = ImmutableSet.union(ADistinct, BDistinct);
+
 		if (PROPOGATE_DISTINCTS_BY_UNION) {
 			Set<Term> newDistinctUnioned = new HashSet<>();
 			for (final Term term : newDistinct) {
 				newDistinctUnioned = DataStructureUtils.union(newDistinctUnioned, mUnionFind.getContainingSet(term));
 			}
-			newDistinct = new HashSet<>(newDistinctUnioned);
+			newDistinct = ImmutableSet.of(newDistinctUnioned);
 		}
 		mDistinctSets.remove(A);
 		mDistinctSets.remove(B);
@@ -434,6 +410,24 @@ public class EGraph implements EGraphInterface {
 			representativeMap.put(term, mUnionFind.find(term));
 		}
 		return representativeMap;
+	}
+
+	public void beginScope() {
+
+		mUnionFind.beginScope();
+		mDistinctSets.beginScope();
+		mReprtoFunction.beginScope();
+		mTrackedApplicationTerms.beginScope();
+		mSignatureTable.beginScope();
+
+	}
+
+	public void endScope() {
+		mUnionFind.endScope();
+		mDistinctSets.endScope();
+		mReprtoFunction.endScope();
+		mTrackedApplicationTerms.endScope();
+		mSignatureTable.endScope();
 	}
 
 }
