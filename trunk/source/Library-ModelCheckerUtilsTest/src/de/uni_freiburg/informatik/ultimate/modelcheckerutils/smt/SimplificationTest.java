@@ -49,9 +49,9 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.ExtendedSimp
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.StatisticsScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.UnfTransformer;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PartialQuantifierElimination;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.logic.FormulaUnLet;
 import de.uni_freiburg.informatik.ultimate.logic.LoggingScript;
 import de.uni_freiburg.informatik.ultimate.logic.Logics;
@@ -79,10 +79,11 @@ public class SimplificationTest {
 	// private static final String SOLVER_COMMAND = "z3 SMTLIB2_COMPLIANT=true
 	// -t:12000 -memory:2024 -smt2 -in";
 	// private static final String SOLVER_COMMAND = "INTERNAL_SMTINTERPOL:10000";
-	
+
 	/**
-	 * Do not only run the formula simplification but the quantifier elimination with SIMPLIFY_DDA2.
-	 * 
+	 * Do not only run the formula simplification but the quantifier elimination
+	 * with SIMPLIFY_DDA2.
+	 *
 	 */
 	private static final boolean RUN_QUANTIFIER_ELIMINATION_INSTEAD = false;
 
@@ -1666,7 +1667,7 @@ public class SimplificationTest {
 		final Term unf = new UnfTransformer(mgdScript.getScript()).transform(letFree);
 
 		final String testId = ReflectionUtil.getCallerMethodName(3);
-		csvWriter.reportEliminationBegin(letFree, testId);
+		csvWriter.reportEliminationBegin(letFree, testId, false);
 		final Term result;
 		if (RUN_QUANTIFIER_ELIMINATION_INSTEAD) {
 			result = PartialQuantifierElimination.eliminate(services, mgdScript, unf,
@@ -1674,8 +1675,8 @@ public class SimplificationTest {
 			final boolean resultIsQuantifierFree = QuantifierUtils.isQuantifierFree(result);
 			Assert.assertTrue("Elimination output is not quantifier-free ", resultIsQuantifierFree);
 		} else {
-			final ExtendedSimplificationResult esr =
-				SmtUtils.simplifyWithStatistics(mgdScript, unf, services, simplificationTechnique);
+			final ExtendedSimplificationResult esr = SmtUtils.simplifyWithStatistics(mgdScript, unf, services,
+					simplificationTechnique);
 			result = esr.getSimplifiedTerm();
 			logger.info("Simplified result: " + esr.getSimplifiedTerm());
 			logger.info(esr.buildSizeReductionMessage());
