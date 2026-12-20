@@ -50,7 +50,8 @@ public final class InterruptRegionAnnotator {
 
 	/** Annotates marked regions and indexes their guards and body edges by membership. */
 	public static Map<IIcfgTransition<?>, RegionInfo> annotate(final IIcfg<?> icfg) {
-		InterruptAnnotationValidator.validateSetPriorityEdges(icfg);
+		assert InterruptAnnotationValidator.validateSetPriorityEdges(icfg)
+				: "Invalid set-priority edge: priority assignment is no longer a standalone update";
 		final Map<IIcfgTransition<?>, RegionInfo> membership = new HashMap<>();
 		for (final var region : collectRegions(icfg)) {
 			final var entry = region.boundary().asAnnotation(ISRLocation.ENTRY);
@@ -187,6 +188,10 @@ public final class InterruptRegionAnnotator {
 			require(reachedExits.contains(completion.getSource()) && !interior.contains(completion.getTarget())
 					&& !reachedExits.contains(completion.getTarget()), procedure,
 					"completion marker does not leave the handler");
+			// Keep the ISR active until the marker executes, but exclude the marker edge from the summary.
+			if (errors == null || !errors.contains(completion.getSource())) {
+				interior.add(completion.getSource());
+			}
 		}
 
 		return new Region(boundary, guard, interior, body, containsLoop, containsBranching);
