@@ -79,6 +79,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	private final IIndependenceRelation<S, IAction> mUnderlying;
 	private final Function<S, ImmutableList<IPredicate>> mGetContextConjuncts;
+	private Function<List<IPredicate>, S> mConstructConjunctedContext;
 	private final Map<IElement, Boolean> mHasInterruptAnnotation = new HashMap<>();
 	private final Map<IElement, InterruptAnnotation> mInterruptAnnotation = new HashMap<>();
 	private final Map<IIcfgTransition<?>, RegionInfo> mRegions;
@@ -96,15 +97,17 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	 */
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
 			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
-			final Function<S, ImmutableList<IPredicate>> contextToConjuncts) {
-		this(services, logger, script, underlying, icfg, Map.of(), contextToConjuncts);
+			final Function<S, ImmutableList<IPredicate>> contextToConjuncts,
+			final Function<List<IPredicate>, S> conjunctContext) {
+		this(services, logger, script, underlying, icfg, Map.of(), contextToConjuncts, conjunctContext);
 	}
 
 	/** Uses validated ISR regions when available and supports annotation traversal for legacy graphs. */
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
 			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
 			final Map<IIcfgTransition<?>, RegionInfo> regions,
-			final Function<S, ImmutableList<IPredicate>> contextToConjuncts) {
+			final Function<S, ImmutableList<IPredicate>> contextToConjuncts,
+			final Function<List<IPredicate>, S> conjunctContext) {
 		mServices = services;
 		mLogger = logger;
 		mManagedScript = script;
@@ -112,6 +115,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		mRegions = regions;
 		mUnderlying = underlying;
 		mGetContextConjuncts = contextToConjuncts;
+		mConstructConjunctedContext = conjunctContext;
 	}
 
 	@Override
@@ -198,7 +202,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private Dependence compareRegionMembers(final S state, final Set<L> regionA, final Set<L> regionB) {
 		S context = null;
 		if (USE_CONTEXT_IN_PAIRWISE_INDEPENDENCE) {
-			context = contextContainsRegionsVars(state, regionA, regionB) ? null : state;
+			context = constructIndependentContext(state, regionA, regionB);
 		}
 		for (final L left : regionA) {
 			for (final L right : regionB) {
@@ -210,27 +214,30 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		return Dependence.INDEPENDENT;
 	}
 
-	private boolean contextContainsRegionsVars(final S state, final Set<L> regionA, final Set<L> regionB) {
+	private S constructIndependentContext(final S state, final Set<L> regionA, final Set<L> regionB) {
+		if (state == null) {
+			return null;
+		}
 		final var regionVarsA =
 				regionA.stream().flatMap(t -> TransFormula.collectAllProgramVars(t.getTransformula()).stream())
 						.collect(Collectors.toSet());
 		final var regionVarsB =
 				regionB.stream().flatMap(t -> TransFormula.collectAllProgramVars(t.getTransformula()).stream())
 						.collect(Collectors.toSet());
-		return containsInterruptVariables(state, regionVarsA) || containsInterruptVariables(state, regionVarsB);
+		final var interruptVars = DataStructureUtils.union(regionVarsA, regionVarsB);
+		final var independentConjuncts = getIndependentConjuncts(state, interruptVars);
+		return mConstructConjunctedContext.apply(independentConjuncts);
 	}
 
-	private boolean containsInterruptVariables(final S state, final Set<IProgramVar> interruptVars) {
-		if (state == null) {
-			return false;
-		}
+	private ImmutableList<IPredicate> getIndependentConjuncts(final S state, final Set<IProgramVar> interruptVars) {
+		final List<IPredicate> independentConjuncts = new ArrayList<>();
 		final var conjuncts = mGetContextConjuncts.apply(state);
 		for (final IPredicate predicate : conjuncts) {
-			if (DataStructureUtils.haveNonEmptyIntersection(interruptVars, predicate.getVars())) {
-				return true;
+			if (!DataStructureUtils.haveNonEmptyIntersection(interruptVars, predicate.getVars())) {
+				independentConjuncts.add(predicate);
 			}
 		}
-		return false;
+		return new ImmutableList<>(independentConjuncts);
 	}
 
 	private static Set<List<IAction>> constructRegionsTraces(final RegionInfo regionInfo) {

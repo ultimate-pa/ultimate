@@ -26,6 +26,7 @@
  */
 package de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.concurrency;
 
+import java.util.List;
 import java.util.Map;
 
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.DefaultIndependenceCache;
@@ -40,6 +41,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.PredicateTransferrer;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.PredicateFactory;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.PredicateWithConjuncts;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.InterruptRegionAnnotator;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.InterruptRegionAnnotator.RegionInfo;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.StatementWordAction;
@@ -49,6 +51,7 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.in
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.IndependenceSettings.IndependenceType;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence.abstraction.ICopyActionFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.preferences.TAPreferences;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ImmutableList;
 
 public class InterruptIndependenceProviderFactory<L extends IIcfgTransition<?>> extends IndependenceProviderFactory<L> {
 
@@ -113,6 +116,12 @@ public class InterruptIndependenceProviderFactory<L extends IIcfgTransition<?>> 
 
 		final var script = mIcfg.getCfgSmtToolkit().getManagedScript();
 		return new AtomicInterruptIndependenceRelation<>(mServices, mLogger, script, underlying, mIcfg, mRegions,
-				PartialOrderCegarLoop::getConjuncts);
+				PartialOrderCegarLoop::getConjuncts, conjuncts -> constructContext(predicateFactory, conjuncts));
+	}
+
+	private static IPredicate constructContext(final PredicateFactory predicateFactory,
+			final List<IPredicate> conjuncts) {
+		return conjuncts.isEmpty() ? null
+				: predicateFactory.construct(id -> new PredicateWithConjuncts(id, new ImmutableList<>(conjuncts)));
 	}
 }
