@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Map;
 
+import de.uni_freiburg.informatik.ultimate.logic.FormulaLet;
 import de.uni_freiburg.informatik.ultimate.logic.PrintTerm;
 import de.uni_freiburg.informatik.ultimate.logic.QuotedObject;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
@@ -407,6 +408,7 @@ public class SmtCommandUtils {
 
 		@Override
 		public Void executeWithExecutor(final Executor executor, final PrintWriter pw) {
+			executor.prepare(mDefinition);
 			input(executor, pw, (out, pt) -> write(out, pt, mFun, mParams, mResultSort, mDefinition));
 			executor.parseSuccess();
 			return null;
@@ -433,8 +435,17 @@ public class SmtCommandUtils {
 		 * Writes the command that {@link #buildString(Term)} returns, with lets like {@link Term#toString()}.
 		 */
 		public static void write(final Appendable out, final PrintTerm pt, final Term term) throws IOException {
+			writeLetted(out, pt, new FormulaLet().let(term));
+		}
+
+		/**
+		 * Writes the assertion of {@code lettedTerm}, which already has its lets, as
+		 * {@link Executor#prepareLetted(Term)} returns it.
+		 */
+		public static void writeLetted(final Appendable out, final PrintTerm pt, final Term lettedTerm)
+				throws IOException {
 			out.append("(assert ");
-			SmtCommandWriter.appendLetted(out, pt, term);
+			SmtCommandWriter.append(out, pt, lettedTerm);
 			out.append(")");
 		}
 
@@ -451,7 +462,8 @@ public class SmtCommandUtils {
 
 		@Override
 		public Void executeWithExecutor(final Executor executor, final PrintWriter pw) {
-			input(executor, pw, (out, pt) -> write(out, pt, mTerm));
+			final Term letted = executor.prepareLetted(mTerm);
+			input(executor, pw, (out, pt) -> writeLetted(out, pt, letted));
 			executor.parseSuccess();
 			return null;
 		}
@@ -549,6 +561,7 @@ public class SmtCommandUtils {
 
 		@Override
 		public LBool executeWithExecutor(final Executor executor, final PrintWriter pw) {
+			executor.prepare(mAssumptions);
 			input(executor, pw, (out, pt) -> write(out, pt, mAssumptions));
 			return executor.parseCheckSatResult();
 		}
