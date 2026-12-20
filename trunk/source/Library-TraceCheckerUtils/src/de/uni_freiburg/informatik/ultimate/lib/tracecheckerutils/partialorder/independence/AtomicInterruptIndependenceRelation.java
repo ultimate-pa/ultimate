@@ -76,7 +76,6 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private final ILogger mLogger;
 	private final ManagedScript mManagedScript;
 	private final Map<RegionInfo, StatementWordAction> mWordActions = new IdentityHashMap<>();
-	// TODO: Adjust caching to contextual
 	private final Map<S, Map<Pair<IAction, IAction>, Dependence>> mPairwiseIndependence = new HashMap<>();
 
 	private final IIndependenceRelation<S, IAction> mUnderlying;
@@ -200,7 +199,9 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 			return cached;
 		}
 		final var res = compareRegionMembers(state, regionA, regionB);
-		return mPairwiseIndependence.computeIfAbsent(state, s -> new HashMap<>()).put(new Pair<>(guardA, guardB), res);
+		assert res != null;
+		mPairwiseIndependence.computeIfAbsent(state, s -> new HashMap<>()).put(new Pair<>(guardA, guardB), res);
+		return res;
 	}
 
 	private Dependence compareRegionMembers(final S state, final Set<L> regionA, final Set<L> regionB) {
