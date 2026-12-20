@@ -390,7 +390,6 @@ public class Elim1Store {
 		} else {
 			resultEt = new EliminationResult(input.update(result), newAuxVars);
 		}
-		resultEt.getEliminationTask();
 		assert !DEBUG_EXTENDED_RESULT_CHECK
 				|| EliminationTask.areDistinct(mMgdScript.getScript(), resultEt.getEliminationTask(),
 						new EliminationTask(quantifier, Collections.singleton(eliminatee), input.getTerm(),

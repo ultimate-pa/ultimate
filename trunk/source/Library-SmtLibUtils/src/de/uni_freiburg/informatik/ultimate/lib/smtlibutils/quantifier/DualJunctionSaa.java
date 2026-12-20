@@ -101,10 +101,7 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 		arrayEliminateesList.sort(Comparator.comparing(Pair<TermVariable, Integer>::getSecond));
 		final List<TermVariable> arrayEliminatees = arrayEliminateesList.stream().map(Pair::getFirst).toList();
 		for (final TermVariable eliminatee : arrayEliminatees) {
-			if (!SmtSortUtils.isArraySort(eliminatee.getSort())) {
-				continue;
-			}
-			// We new a new context in which all other eliminatees are considered bound by ancestors.
+			// We need a new context in which all other eliminatees are considered bound by ancestors.
 			Context newContext;
 			{
 				final HashSet<TermVariable> boundByAncestors =
