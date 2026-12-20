@@ -39,6 +39,10 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 
+/**
+ * Composes multiple ICFG transitions into one action with a composed transformula for independence analysis of multiple
+ * atomically executed transitions in an ICFG such as interrupt-service routines.
+ */
 public class StatementWordAction implements IInternalAction {
 
 	private static final SimplificationTechnique SIMPLIFICATION_TECHNIQUE = SimplificationTechnique.SIMPLIFY_DDA;
@@ -55,18 +59,24 @@ public class StatementWordAction implements IInternalAction {
 
 	private final UnmodifiableTransFormula mTransFormula;
 
-	public StatementWordAction(final IUltimateServiceProvider services, final ILogger logger,
-			final ManagedScript script, final UnmodifiableTransFormula transFormula, final String precedingProcedure,
-			final String succeedingProcedure) {
-		mLogger = logger;
-		mServices = services;
-		mManagedScript = script;
-
-		mPrecedingProcedure = precedingProcedure;
-		mSucceedingProcedure = succeedingProcedure;
-		mTransFormula = transFormula;
-	}
-
+	/**
+	 * Composes lists of IAction into a single StatementWordAction with a composed transformula (adhering to the order
+	 * of elements in the list). Multiple lists in transitionBranches are treated as different branches of an execution
+	 * e.g. in if-then-else components of an ICFG.
+	 *
+	 * @param services
+	 *            Ultimate Services
+	 * @param logger
+	 *            Ultimate Logger
+	 * @param script
+	 *            Ultimate Managed Script
+	 * @param transitionBranches
+	 *            A set of multiple branching traces given as lists
+	 * @param precedingProcedure
+	 *            The preceding procedure of the entry as String
+	 * @param succeedingProcedure
+	 *            The succeeding procedure of the exit as String
+	 */
 	public StatementWordAction(final IUltimateServiceProvider services, final ILogger logger,
 			final ManagedScript script, final Set<List<IAction>> transitionBranches, final String precedingProcedure,
 			final String succeedingProcedure) {

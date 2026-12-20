@@ -92,9 +92,13 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 	@Override
 	public Iterable<OutgoingInternalTransition<L, S>> internalSuccessors(final S state) {
 		final var petriSuccessors = mFiniteAutomaton.internalSuccessors(state);
+		final var activeIsrLocs = getActiveIsrLocations(state);
+		if (activeIsrLocs.isEmpty()) {
+			return mFiniteAutomaton.internalSuccessors(state);
+		}
 		// Filter out transitions that are not part of the ISR
 		return () -> StreamSupport.stream(petriSuccessors.spliterator(), false)
-				.filter(t -> isIdpTransition(t.getLetter(), state)).iterator();
+				.filter(t -> isIdpTransition(t.getLetter(), activeIsrLocs)).iterator();
 	}
 
 	/**
@@ -107,7 +111,19 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 	 *            The corresponding state
 	 * @return True if the transition is also part of the IDP, false otherwise
 	 */
-	private boolean isIdpTransition(final L letter, final S state) {
+	private boolean isIdpTransition(final L letter, final ArrayList<IcfgLocation> activeIsrLocations) {
+		// If no ISR is active, no transition gets filtered out
+		if (activeIsrLocations.isEmpty()) {
+			return true;
+		}
+		final var singleIsrLocation = DataStructureUtils.getOneAndOnly(activeIsrLocations, "active isr");
+
+		// If one (and only one) ISR is active, the transition has to be part of this ISR, i.e. has to be a successor of
+		// the active ISR-location in the CFG
+		return letter.getSource() == singleIsrLocation;
+	}
+
+	private ArrayList<IcfgLocation> getActiveIsrLocations(final S state) {
 		final var stateIcfgLocations = List.of(mState2LocationsFunction.apply(state));
 		final var isrLocations = new ArrayList<IcfgLocation>(stateIcfgLocations.size());
 		for (final IcfgLocation icfgLocation : stateIcfgLocations) {
@@ -121,15 +137,7 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 			}
 			isrLocations.add(icfgLocation);
 		}
-		// If no ISR is active, no transition gets filtered out
-		if (isrLocations.isEmpty()) {
-			return true;
-		}
-		final var singleIsrLocation = DataStructureUtils.getOneAndOnly(isrLocations, "active isr");
-
-		// If one (and only one) ISR is active, the transition has to be part of this ISR, i.e. has to be a successor of
-		// the active ISR-location in the CFG
-		return letter.getSource() == singleIsrLocation;
+		return isrLocations;
 	}
 
 	private InterruptAnnotation getInterruptAnnotation(final IElement element) {
@@ -138,8 +146,12 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 
 	@Override
 	public Set<L> lettersInternal(final S state) {
+		final var activeIsrLocs = getActiveIsrLocations(state);
+		if (activeIsrLocs.isEmpty()) {
+			return mFiniteAutomaton.lettersInternal(state);
+		}
 		return mLettersInternal.computeIfAbsent(state, s -> mFiniteAutomaton.lettersInternal(state).stream()
-				.filter(l -> isIdpTransition(l, state)).collect(Collectors.toSet()));
+				.filter(l -> isIdpTransition(l, activeIsrLocs)).collect(Collectors.toSet()));
 	}
 
 	@Override

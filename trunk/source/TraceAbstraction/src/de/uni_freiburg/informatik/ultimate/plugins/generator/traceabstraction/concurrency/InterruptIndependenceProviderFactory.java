@@ -112,6 +112,7 @@ public class InterruptIndependenceProviderFactory<L extends IIcfgTransition<?>> 
 						mActionCopyFactory, new DefaultIndependenceCache<>());
 
 		final var script = mIcfg.getCfgSmtToolkit().getManagedScript();
-		return new AtomicInterruptIndependenceRelation<>(mServices, mLogger, script, underlying, mIcfg, mRegions);
+		return new AtomicInterruptIndependenceRelation<>(mServices, mLogger, script, underlying, mIcfg, mRegions,
+				PartialOrderCegarLoop::getConjuncts);
 	}
 }

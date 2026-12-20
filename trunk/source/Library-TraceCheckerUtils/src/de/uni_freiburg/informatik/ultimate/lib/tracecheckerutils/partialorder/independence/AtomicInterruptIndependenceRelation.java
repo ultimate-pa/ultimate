@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.ISymbolicIndependenceRelation;
@@ -45,13 +47,18 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceP
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IAction;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions.TransFormula;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.variables.IProgramVar;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.InterruptRegionAnnotator.RegionInfo;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.StatementWordAction;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.ImmutableList;
 
 /**
  * Independence class for interrupt-driven programs where an interrupt consisting of possibly multiple statements gets
- * executed atomically. Checks independence for interrupt and non-interrupt transitions in a way, that they only
+ * executed atomically. Checks independence for interrupt and non-interrupt transitions in a way, such that they only
  * commute, if the whole interrupt commutes with the non-interrupt transition. If both transitions are not part of any
  * ISR, the underlying independence is applied.
  *
@@ -62,6 +69,7 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.Stat
  */
 public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>>
 		implements IIndependenceRelation<S, L> {
+	private static final boolean USE_CONTEXT_IN_PAIRWISE_INDEPENDENCE = true;
 
 	private final IUltimateServiceProvider mServices;
 	private final ILogger mLogger;
@@ -70,6 +78,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private final Map<Set<IAction>, Dependence> mPairwiseIndependence = new HashMap<>();
 
 	private final IIndependenceRelation<S, IAction> mUnderlying;
+	private final Function<S, ImmutableList<IPredicate>> mGetContextConjuncts;
 	private final Map<IElement, Boolean> mHasInterruptAnnotation = new HashMap<>();
 	private final Map<IElement, InterruptAnnotation> mInterruptAnnotation = new HashMap<>();
 	private final Map<IIcfgTransition<?>, RegionInfo> mRegions;
@@ -86,25 +95,29 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	 *            ICFG of the IDP annotated with InterruptAnnotations
 	 */
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
-			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg) {
-		this(services, logger, script, underlying, icfg, Map.of());
+			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
+			final Function<S, ImmutableList<IPredicate>> contextToConjuncts) {
+		this(services, logger, script, underlying, icfg, Map.of(), contextToConjuncts);
 	}
 
 	/** Uses validated ISR regions when available and supports annotation traversal for legacy graphs. */
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
 			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
-			final Map<IIcfgTransition<?>, RegionInfo> regions) {
+			final Map<IIcfgTransition<?>, RegionInfo> regions,
+			final Function<S, ImmutableList<IPredicate>> contextToConjuncts) {
 		mServices = services;
 		mLogger = logger;
 		mManagedScript = script;
 
 		mRegions = regions;
 		mUnderlying = underlying;
+		mGetContextConjuncts = contextToConjuncts;
 	}
 
 	@Override
 	public boolean isSymmetric() {
-		return mUnderlying.isSymmetric();
+		// TODO: Either ensure soundness of asymmetric independence or limit to symmetric relations
+		return true;
 	}
 
 	@Override
@@ -114,7 +127,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	@Override
 	public Dependence isIndependent(final S state, final L a, final L b) {
-		// Fork and join edges change thread control locations beyond their transformulas.
+		// Fork and join edges are always dependent
 		if (fromSameThread(a, b) || !succOfSameThread(a) || !succOfSameThread(b)) {
 			return Dependence.DEPENDENT;
 		}
@@ -155,14 +168,14 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 			final boolean needsComposition = !mWordActions.containsKey(infoA) || !mWordActions.containsKey(infoB);
 
 			if (needsComposition && mManagedScript.isLocked() && !mManagedScript.requestLockRelease()) {
-				return getPairwiseIndependence(regionA, regionB, guardA, guardB);
+				return getPairwiseIndependence(state, regionA, regionB, guardA, guardB);
 			}
 
 			final var wordA = mWordActions.computeIfAbsent(infoA, this::constructWordAction);
 			final var wordB = mWordActions.computeIfAbsent(infoB, this::constructWordAction);
 			return mUnderlying.isIndependent(state, wordA, wordB);
 		}
-		return getPairwiseIndependence(regionA, regionB, guardA, guardB);
+		return getPairwiseIndependence(state, regionA, regionB, guardA, guardB);
 	}
 
 	private StatementWordAction constructWordAction(final RegionInfo info) {
@@ -171,26 +184,53 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 				procedure);
 	}
 
-	private Dependence getPairwiseIndependence(final Set<L> regionA, final Set<L> regionB, final IAction guardA,
-			final IAction guardB) {
+	private Dependence getPairwiseIndependence(final S state, final Set<L> regionA, final Set<L> regionB,
+			final IAction guardA, final IAction guardB) {
 		final var cached = mPairwiseIndependence.get(Set.of(guardA, guardB));
 		if (cached != null) {
 			return cached;
 		}
-		final var res = compareRegionMembers(regionA, regionB);
+		final var res = compareRegionMembers(state, regionA, regionB);
 		mPairwiseIndependence.put(Set.of(guardA, guardB), res);
 		return res;
 	}
 
-	private Dependence compareRegionMembers(final Set<L> regionA, final Set<L> regionB) {
+	private Dependence compareRegionMembers(final S state, final Set<L> regionA, final Set<L> regionB) {
+		S context = null;
+		if (USE_CONTEXT_IN_PAIRWISE_INDEPENDENCE) {
+			context = contextContainsRegionsVars(state, regionA, regionB) ? null : state;
+		}
 		for (final L left : regionA) {
 			for (final L right : regionB) {
-				if (mUnderlying.isIndependent(null, left, right) != Dependence.INDEPENDENT) {
+				if (mUnderlying.isIndependent(context, left, right) != Dependence.INDEPENDENT) {
 					return Dependence.DEPENDENT;
 				}
 			}
 		}
 		return Dependence.INDEPENDENT;
+	}
+
+	private boolean contextContainsRegionsVars(final S state, final Set<L> regionA, final Set<L> regionB) {
+		final var regionVarsA =
+				regionA.stream().flatMap(t -> TransFormula.collectAllProgramVars(t.getTransformula()).stream())
+						.collect(Collectors.toSet());
+		final var regionVarsB =
+				regionB.stream().flatMap(t -> TransFormula.collectAllProgramVars(t.getTransformula()).stream())
+						.collect(Collectors.toSet());
+		return containsInterruptVariables(state, regionVarsA) || containsInterruptVariables(state, regionVarsB);
+	}
+
+	private boolean containsInterruptVariables(final S state, final Set<IProgramVar> interruptVars) {
+		if (state == null) {
+			return false;
+		}
+		final var conjuncts = mGetContextConjuncts.apply(state);
+		for (final IPredicate predicate : conjuncts) {
+			if (DataStructureUtils.haveNonEmptyIntersection(interruptVars, predicate.getVars())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static Set<List<IAction>> constructRegionsTraces(final RegionInfo regionInfo) {

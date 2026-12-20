@@ -104,19 +104,18 @@ public final class InterruptAnnotationValidator {
 	 * Checks that every edge annotated with {@link SetPriorityAnnotation} in the ICFG is a standalone priority
 	 * assignment matching its annotation.
 	 */
-	public static void validateSetPriorityEdges(final IIcfg<?> icfg) {
+	public static boolean validateSetPriorityEdges(final IIcfg<?> icfg) {
 		for (final var procedure : icfg.getProgramPoints().values()) {
 			for (final var location : procedure.values()) {
 				for (final var edge : location.getOutgoingEdges()) {
 					final var setPriority = SetPriorityAnnotation.getAnnotation(edge);
 					if (setPriority != null && !isStandaloneSetPriority(edge, setPriority)) {
-						throw new UnsupportedOperationException(
-								"Invalid set-priority edge in " + edge.getPrecedingProcedure()
-										+ ": priority assignment is no longer a standalone update");
+						return false;
 					}
 				}
 			}
 		}
+		return true;
 	}
 
 	/**
