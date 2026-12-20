@@ -256,7 +256,11 @@ public class ArrayIndexEqualityManager {
 		mIea.unlockSolver();
 	}
 
-	public boolean contextIsAbsorbingElement() {
+	/**
+	 * @return true iff the critical constraint that was passed to the constructor is equivalent to false (detected
+	 *         via {@link PolyPoNe} or via the solver)
+	 */
+	public boolean isCriticalConstraintFalse() {
 		return mCritConstrEquivalentToFalse;
 	}
 
