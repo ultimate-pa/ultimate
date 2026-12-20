@@ -198,7 +198,7 @@ public class Elim1Store {
 
 		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(equalityInformation,
 				input.getContext().getCriticalConstraint(), mLogger, mMgdScript);
-		if (aiem.contextIsAbsorbingElement()) {
+		if (aiem.isCriticalConstraintFalse()) {
 			aiem.unlockSolver();
 			final Term absobingElement = QuantifierUtils.getNeutralElement(mScript, quantifier);
 			mLogger.warn("Array PQE input equivalent to " + absobingElement);
@@ -650,7 +650,7 @@ public class Elim1Store {
 
 		mgdScript.getScript().echo(new QuotedObject("starting to analyze index equalities"));
 
-		if (aiem.contextIsAbsorbingElement()) {
+		if (aiem.isCriticalConstraintFalse()) {
 			aiem.unlockSolver();
 			return null;
 		}
