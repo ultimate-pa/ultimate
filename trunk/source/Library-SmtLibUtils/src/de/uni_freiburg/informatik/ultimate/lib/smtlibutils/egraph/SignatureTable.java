@@ -31,13 +31,11 @@ public class SignatureTable {
 
 		@Override
 		public int hashCode() {
-			// Super class properly implements List#hashCode().
 			return mArgRepresentatives.hashCode() * mFunctionSymbol.hashCode();
 		}
 
 		@Override
 		public boolean equals(final Object o) {
-			// Optimizations over super.equals():
 			if (o == this) {
 				return true;
 			}

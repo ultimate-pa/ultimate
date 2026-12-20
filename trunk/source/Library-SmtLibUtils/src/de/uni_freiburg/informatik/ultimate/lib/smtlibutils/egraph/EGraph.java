@@ -108,7 +108,7 @@ public class EGraph implements EGraphInterface {
 						addTerm(arg);
 						mReprtoFunction.get(mUnionFind.find(arg)).add(appTerm);
 					}
-					mSignatureTable.enter(appTerm);
+					// mSignatureTable.enter(appTerm);
 				}
 			}
 
@@ -147,7 +147,7 @@ public class EGraph implements EGraphInterface {
 				}
 
 			} else if (binaryEqRelation.getRelationSymbol() == RelationSymbol.EQ) {
-				unionWithImplied(binaryEqRelation.getLhs(), binaryEqRelation.getRhs());
+				union(binaryEqRelation.getLhs(), binaryEqRelation.getRhs());
 			} else {
 				throw new AssertionError("unexpected relation symbol " + binaryEqRelation.getRelationSymbol());
 			}
@@ -238,6 +238,7 @@ public class EGraph implements EGraphInterface {
 		final HashSet<ApplicationTerm> pending = new HashSet<>(mTrackedApplicationTerms);
 		final ArrayList<Pair<ApplicationTerm, ApplicationTerm>> combine = new ArrayList<>();
 		while (!pending.isEmpty()) {
+			combine.clear();
 			for (final ApplicationTerm appTerm : pending) {
 				if (mSignatureTable.query(appTerm) == null) {
 					mSignatureTable.enter(appTerm);
@@ -296,19 +297,6 @@ public class EGraph implements EGraphInterface {
 		mDistinctSets.remove(A);
 		mDistinctSets.remove(B);
 		mDistinctSets.put(E, newDistinct);
-	}
-
-	/**
-	 * Union two terms that are on either side of an equality
-	 **/
-	private void unionWithImplied(final Term a, final Term b) {
-		final ImmutableSet<Term> A = mUnionFind.getContainingSet(a);
-		final ImmutableSet<Term> B = mUnionFind.getContainingSet(b);
-		final boolean unioned = union(a, b);
-		if (unioned) {
-			final ImmutableSet<Term> E = mUnionFind.getContainingSet(a);
-
-		}
 	}
 
 	/**
@@ -374,11 +362,39 @@ public class EGraph implements EGraphInterface {
 		return mUnionFind.getContainingSet(a).equals(mUnionFind.getContainingSet(b));
 	}
 
+	private EqualityStatus distinctLiteral(final Term a, final Term b) {
+		Term reprA = mUnionFind.find(a);
+		Term reprB = mUnionFind.find(b);
+		if (reprA == null) {
+			reprA = a;
+		}
+		if (reprB == null) {
+			reprB = b;
+		}
+		if (reprA instanceof ConstantTerm && reprB instanceof ConstantTerm) {
+			final ConstantTerm constA = (ConstantTerm) reprA;
+			final ConstantTerm constB = (ConstantTerm) reprB;
+			// Note: hack
+			if (constA.toString().equals(constB.toString())) {
+				return EqualityStatus.EQUAL;
+			} else {
+				return EqualityStatus.NOT_EQUAL;
+			}
+		}
+		return EqualityStatus.UNKNOWN;
+	}
+
 	/**
 	 * Checks if two terms are known to be distinct.
 	 **/
 	@Override
 	public boolean areDistinct(final Term a, final Term b) {
+		final EqualityStatus literalStatus = distinctLiteral(a, b);
+		if (literalStatus == EqualityStatus.NOT_EQUAL) {
+			return true;
+		} else if (literalStatus == EqualityStatus.EQUAL) {
+			return false;
+		}
 		if (!(mDistinctSets.containsKey(mUnionFind.getContainingSet(a)))
 				|| !(mDistinctSets.containsKey(mUnionFind.getContainingSet(b)))) {
 			return false;

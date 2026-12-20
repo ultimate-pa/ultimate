@@ -241,6 +241,15 @@ public class EGraphTest {
 		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
 	}
 
+	@Test
+	public void literal01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y") };
+		final String formulaAsString = "(and (= x 1) (= y 2))";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+	}
+
 	static void runEGraphTest(final FunDecl[] funDecls, final String conjunctAsString,
 			final ArrayList<ExpectedRelation> expectedRelations, final IUltimateServiceProvider services,
 			final ILogger logger, final ManagedScript mgdScript) {
