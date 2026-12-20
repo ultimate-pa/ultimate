@@ -40,9 +40,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.IncrementalPlicationC
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.CheckMode;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ImplicationStatus;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -170,19 +168,16 @@ public class ArrayIndexEqualityManager {
 			assert !tver.isInconsistent() : "inconsistent equality information";
 			return;
 		}
-		final PolynomialRelation polyRel = PolynomialRelation.of(mMgdScript.getScript(), eq);
-		if (polyRel != null) {
-			final PolyPoNe.ParamVerdict check = mPolyPoNe.checkPolyRel(polyRel, CheckMode.READ_ONLY);
-			if (check.kind() == ParamVerdict.Kind.INCONSISTENT) {
-				tver.reportDisequality(index1, index2);
-				assert !tver.isInconsistent() : "inconsistent equality information";
-				return;
-			}
-			if (check.kind() == ParamVerdict.Kind.REDUNDANT) {
-				reportEquality(index1, index2);
-				assert !tver.isInconsistent() : "inconsistent equality information";
-				return;
-			}
+		final ImplicationStatus implication = mPolyPoNe.checkImplication(eq);
+		if (implication == ImplicationStatus.CONTRADICTED) {
+			tver.reportDisequality(index1, index2);
+			assert !tver.isInconsistent() : "inconsistent equality information";
+			return;
+		}
+		if (implication == ImplicationStatus.IMPLIED) {
+			reportEquality(index1, index2);
+			assert !tver.isInconsistent() : "inconsistent equality information";
+			return;
 		}
 		final Validity isEqual = iea.checkImplication(eq);
 		if (isEqual == Validity.UNKNOWN && mLogger.isWarnEnabled()) {
