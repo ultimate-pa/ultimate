@@ -91,9 +91,9 @@ public class PolyPoNe {
 	 *            the relation that can be stored instead of the new parameter. Non-null iff {@code kind} is
 	 *            {@link Kind#FUSIBLE} or {@link Kind#FISSIONABLE}.
 	 */
-	public record ParamVerdict(Kind kind, IPolynomialRelation replacement) {
+	protected record ParamVerdict(Kind kind, IPolynomialRelation replacement) {
 
-		public enum Kind {
+		protected enum Kind {
 			/**
 			 * The new parameter is implied by the stored parameters and can be omitted.
 			 */
@@ -122,7 +122,7 @@ public class PolyPoNe {
 			MAYBE_USEFUL
 		}
 
-		public ParamVerdict {
+		protected ParamVerdict {
 			Objects.requireNonNull(kind);
 			if ((kind == Kind.FUSIBLE || kind == Kind.FISSIONABLE) != (replacement != null)) {
 				throw new IllegalArgumentException("replacement must be non-null iff kind is FUSIBLE or FISSIONABLE");
@@ -137,7 +137,7 @@ public class PolyPoNe {
 	/**
 	 * Defines how {@link #checkPolyRel} treats the stored relations.
 	 */
-	public enum CheckMode {
+	protected enum CheckMode {
 		/**
 		 * Stored relations that are implied by the new relation and the partner of a fusion are removed. No fission,
 		 * because fission needs the stored relation.
@@ -151,6 +151,25 @@ public class PolyPoNe {
 		 * Like {@link #READ_ONLY}, but the result may also be {@link Kind#FISSIONABLE}.
 		 */
 		READ_ONLY_WITH_FISSION
+	}
+
+	/**
+	 * Result of {@link #checkImplication}. Like {@link ParamVerdict}, this refers to the conjunction of the stored
+	 * parameters.
+	 */
+	public enum ImplicationStatus {
+		/**
+		 * The stored parameters imply the term.
+		 */
+		IMPLIED,
+		/**
+		 * The stored parameters imply the negation of the term.
+		 */
+		CONTRADICTED,
+		/**
+		 * Neither was detected. This does not mean that there is no implication.
+		 */
+		UNKNOWN
 	}
 
 	protected final Script mScript;
@@ -214,9 +233,32 @@ public class PolyPoNe {
 	}
 
 	/**
+	 * Checks whether the stored parameters imply {@code term} or its negation. The stored parameters are not modified.
+	 * Like {@link #add}, this is cheap and incomplete: it only compares {@code term} with the stored parameters.
+	 */
+	public ImplicationStatus checkImplication(final Term term) {
+		if (mInconsistent) {
+			return ImplicationStatus.IMPLIED;
+		}
+		final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, term, TransformInequality.STRICT2NONSTRICT);
+		final ParamVerdict verdict;
+		if (polyRel != null) {
+			verdict = checkPolyRel(polyRel, CheckMode.READ_ONLY);
+		} else {
+			final Term neg = SmtUtils.unzipNot(term);
+			verdict = neg != null ? checkNegative(neg) : checkPositive(term);
+		}
+		return switch (verdict.kind()) {
+		case REDUNDANT -> ImplicationStatus.IMPLIED;
+		case INCONSISTENT -> ImplicationStatus.CONTRADICTED;
+		case FUSIBLE, FISSIONABLE, MAYBE_USEFUL -> ImplicationStatus.UNKNOWN;
+		};
+	}
+
+	/**
 	 * Compares a new relation with the stored relations. Depending on the {@link CheckMode}, the store is modified.
 	 */
-	public final ParamVerdict checkPolyRel(final IPolynomialRelation newPolyRel, final CheckMode mode) {
+	protected final ParamVerdict checkPolyRel(final IPolynomialRelation newPolyRel, final CheckMode mode) {
 		// Fusion is always preferred over fission, also if they are found for different representations, e.g. for
 		// z <= 3 and the stored relations z <= 4 (fission to z != 4) and 3 - z <= 0 (fusion to z = 3, found via the
 		// alternative representation). Hence a fission is only used if no representation gives another verdict.
