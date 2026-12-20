@@ -183,8 +183,8 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 				requireNoReuse("POR-based analysis");
 				requireNoWitnesses(witnessTransformer, "POR-based analysis");
 				if (mIndependenceProviderFactory == null) {
-					mIndependenceProviderFactory =
-							new InterruptIndependenceProviderFactory<>(mBaseServices, mPrefs, mCopyFactory, root);
+					mIndependenceProviderFactory = new InterruptIndependenceProviderFactory<>(mBaseServices, mPrefs,
+							mCopyFactory, mTransitionClazz, root);
 				} else if (mIndependenceProviderFactory instanceof final InterruptIndependenceProviderFactory<?> factory) {
 					factory.setIcfg(root);
 				}

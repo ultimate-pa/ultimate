@@ -57,8 +57,8 @@ public class RegressionTestSuite extends AbstractRegressionTestSuite {
 		// exclude paths that match the following regex
 		mExcludeFilterRegexToolchain = ".*(" + EXCLUDED_DIRS.stream().collect(Collectors.joining("|")) + ").*";
 		mIncludeFilterRegexToolchain = ".*[/\\\\]ReachSafety\\.xml";
-		mIncludeFilterRegexSettings =
-				".*[/\\\\]ReachSafety-32bit-GemCutter_Partial-Order-IDP-FA_One-Thread-Per-ISR-Fork-Join\\.epf";
+		// mIncludeFilterRegexSettings =
+		// ".*[/\\\\]ReachSafety-32bit-GemCutter_Partial-Order-IDP-FA_One-Thread-Per-ISR-Fork-Join\\.epf";
 	}
 
 	@Override

@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.NestedWordAutomaton;
+import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.CachedIndependenceRelation.IIndependenceCache;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.DefaultIndependenceCache;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.DisjunctiveConditionalIndependenceRelation.IConditionMerger;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
@@ -40,6 +41,7 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.CfgSmtToolkit;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.IcfgUtils;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IAction;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgEdgeIterator;
@@ -196,22 +198,30 @@ public class IndependenceProviderFactory<L extends IIcfgTransition<?>> {
 		if (settings.getIndependenceType() == IndependenceType.SYNTACTIC) {
 			return IndependenceBuilder.<L, IPredicate> syntactic().cached().threadSeparated().build();
 		}
+		return constructSemanticIndependence(settings, tfsAlreadyTransferred, predicateFactory, predicateTransferrer,
+				mCopyFactory, mIndependenceCache);
+	}
+
+	protected <A extends IAction> IIndependenceRelation<IPredicate, A> constructSemanticIndependence(
+			final IndependenceSettings settings, final boolean tfsAlreadyTransferred,
+			final PredicateFactory predicateFactory, final PredicateTransferrer predicateTransferrer,
+			final ICopyActionFactory<A> copyFactory, final IIndependenceCache<IPredicate, A> cache) {
 		assert settings.getIndependenceType() == IndependenceType.SEMANTIC : "unsupported independence type";
 
 		// Semantic independence forms the base.
 		return IndependenceBuilder
-				.<L> semantic(mServices, mIndependenceScript, settings.useConditional(),
+				.<A> semantic(mServices, mIndependenceScript, settings.useConditional(),
 						!settings.useSemiCommutativity(), mPref.getSymbolicRelationMode(), mIndepScriptPredicateFactory,
 						getGenerator(settings))
 				// Make sure transition formulas and conditions are transferred to independence script.
 				.ifThen(!tfsAlreadyTransferred || settings.useConditional(),
-						b -> b.transferTerms(mTransferrer, predicateTransferrer, mCopyFactory, tfsAlreadyTransferred))
+						b -> b.transferTerms(mTransferrer, predicateTransferrer, copyFactory, tfsAlreadyTransferred))
 				// Protect the SMT solver against checks with quantifiers that are unlikely to succeed anyway.
 				.protectAgainstQuantifiers()
 				// Add syntactic independence check (cheaper sufficient condition).
 				.withSyntacticCheck()
 				// Cache independence query results.
-				.cached(mIndependenceCache)
+				.cached(cache)
 				// Setup condition optimization (if conditional independence is enabled).
 				// =========================================================================
 				// NOTE: Soundness of the condition elimination here depends on the fact that all inconsistent
@@ -233,7 +243,7 @@ public class IndependenceProviderFactory<L extends IIcfgTransition<?>> {
 				.build();
 	}
 
-	private static <L extends IIcfgTransition<?>, C extends Collection<IPredicate>> IConditionMerger<L, IPredicate, C>
+	private static <A extends IAction, C extends Collection<IPredicate>> IConditionMerger<A, IPredicate, C>
 			getConditionMerger(final PredicateFactory predicateFactory) {
 		if (REDUCE_CONTEXT_PREDICATES) {
 			return (ctx, a, b) -> {

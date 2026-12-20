@@ -62,7 +62,7 @@ public final class InterruptRegionAnnotator {
 
 			final Set<IIcfgTransition<?>> members = new HashSet<>(region.body());
 			members.add(region.guard());
-			final var info = new RegionInfo(members, region.containsLoop(), region.containsBranching());
+			final var info = new RegionInfo(members, region.guard(), region.containsLoop(), region.containsBranching());
 			for (final var edge : members) {
 				membership.put(edge, info);
 			}
@@ -76,7 +76,8 @@ public final class InterruptRegionAnnotator {
 			return List.of();
 		}
 		final var procedures = new HashSet<>(templates);
-		for (final var instances : icfg.getCfgSmtToolkit().getConcurrencyInformation().getThreadInstanceMap().values()) {
+		for (final var instances : icfg.getCfgSmtToolkit().getConcurrencyInformation().getThreadInstanceMap()
+				.values()) {
 			for (final var instance : instances) {
 				if (templates.contains(instance.getThreadTemplateName())) {
 					procedures.add(instance.getThreadInstanceName());
@@ -118,8 +119,8 @@ public final class InterruptRegionAnnotator {
 		final var boundary = InterruptBoundary.getAnnotation(guard);
 		final var tf = guard.getTransformula();
 		require(guard instanceof IIcfgInternalTransition<?> && tf.getAssignedVars().isEmpty()
-				&& tf.getInVars().entrySet().stream().anyMatch(e ->
-						boundary.getEnabledVariable().equals(e.getKey().getGloballyUniqueId())
+				&& tf.getInVars().entrySet().stream()
+						.anyMatch(e -> boundary.getEnabledVariable().equals(e.getKey().getGloballyUniqueId())
 								&& tf.getFormula().equals(e.getValue())),
 				procedure, "dispatch guard is no longer a standalone assume of the enabled variable");
 
@@ -134,8 +135,8 @@ public final class InterruptRegionAnnotator {
 			require(completion instanceof IIcfgInternalTransition<?>
 					&& boundary.hasSameOwner(InterruptBoundary.getAnnotation(completion))
 					&& SmtUtils.isTrueLiteral(completionTf.getFormula()) && completionTf.getAssignedVars().isEmpty()
-					&& completion.getSource().getOutgoingEdges().size() == 1,
-					procedure, "completion marker is no longer a standalone no-op");
+					&& completion.getSource().getOutgoingEdges().size() == 1, procedure,
+					"completion marker is no longer a standalone no-op");
 			exits.add(completion.getSource());
 		}
 
@@ -155,8 +156,8 @@ public final class InterruptRegionAnnotator {
 				continue;
 			}
 			require(location != dispatcher && procedure.equals(location.getProcedure())
-					&& location != icfg.getProcedureExitNodes().get(procedure),
-					procedure, "handler left its region without a completion marker");
+					&& location != icfg.getProcedureExitNodes().get(procedure), procedure,
+					"handler left its region without a completion marker");
 			if (exits.contains(location)) {
 				reachedExits.add(location);
 				continue;
@@ -169,7 +170,8 @@ public final class InterruptRegionAnnotator {
 				require(!outgoing.isEmpty(), procedure, "unmarked terminal location in handler");
 				containsBranching |= outgoing.size() > 1;
 				for (final var edge : outgoing) {
-					require(edge instanceof IIcfgInternalTransition<?>, procedure, "handler contains a non-internal edge");
+					require(edge instanceof IIcfgInternalTransition<?>, procedure,
+							"handler contains a non-internal edge");
 					body.add(edge);
 					pending.push(new DfsVisit(edge.getTarget(), false));
 				}
@@ -183,8 +185,8 @@ public final class InterruptRegionAnnotator {
 		}
 		for (final var completion : completions) {
 			require(reachedExits.contains(completion.getSource()) && !interior.contains(completion.getTarget())
-					&& !reachedExits.contains(completion.getTarget()),
-					procedure, "completion marker does not leave the handler");
+					&& !reachedExits.contains(completion.getTarget()), procedure,
+					"completion marker does not leave the handler");
 		}
 
 		return new Region(boundary, guard, interior, body, containsLoop, containsBranching);
@@ -192,8 +194,8 @@ public final class InterruptRegionAnnotator {
 
 	private static void checkIncomingEdges(final IcfgLocation location, final IIcfgTransition<?> guard,
 			final Set<IIcfgTransition<?>> body, final String procedure) {
-		require(location.getIncomingEdges().stream().allMatch(e -> e == guard || body.contains(e)),
-				procedure, "handler has an incoming edge that bypasses the dispatch guard");
+		require(location.getIncomingEdges().stream().allMatch(e -> e == guard || body.contains(e)), procedure,
+				"handler has an incoming edge that bypasses the dispatch guard");
 	}
 
 	private static void require(final boolean condition, final String procedure, final String message) {
@@ -206,7 +208,8 @@ public final class InterruptRegionAnnotator {
 	 * Membership and control-flow properties of an ISR region. The members include the dispatch guard. The flags
 	 * describe the body, including branches to error locations and excluding the dispatcher and completion edges.
 	 */
-	public record RegionInfo(Set<IIcfgTransition<?>> members, boolean containsLoop, boolean containsBranching) {
+	public record RegionInfo(Set<IIcfgTransition<?>> members, IIcfgTransition<?> guard, boolean containsLoop,
+			boolean containsBranching) {
 		public RegionInfo {
 			members = Set.copyOf(members);
 		}

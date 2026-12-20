@@ -31,7 +31,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
@@ -63,6 +65,7 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 	private final INwaOutgoingLetterAndTransitionProvider<L, S> mFiniteAutomaton;
 	private final Function<S, IcfgLocation[]> mState2LocationsFunction;
 	private final Map<IElement, InterruptAnnotation> mInterruptAnnotations = new HashMap<>();
+	private final Map<S, Set<L>> mLettersInternal = new HashMap<>();
 
 	/**
 	 * Construct an IDP-DFA
@@ -80,18 +83,18 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 
 	@Override
 	public Iterable<OutgoingInternalTransition<L, S>> internalSuccessors(final S state, final L letter) {
-		final var petriSuccessors = mFiniteAutomaton.internalSuccessors(state, letter);
-		// Filter out transitions that are not part of the ISR
-		return () -> StreamSupport.stream(petriSuccessors.spliterator(), false).filter(t -> isIdpTransition(t, state))
-				.iterator();
+		if (!lettersInternal(state).contains(letter)) {
+			return Collections.emptySet();
+		}
+		return mFiniteAutomaton.internalSuccessors(state, letter);
 	}
 
 	@Override
 	public Iterable<OutgoingInternalTransition<L, S>> internalSuccessors(final S state) {
 		final var petriSuccessors = mFiniteAutomaton.internalSuccessors(state);
 		// Filter out transitions that are not part of the ISR
-		return () -> StreamSupport.stream(petriSuccessors.spliterator(), false).filter(t -> isIdpTransition(t, state))
-				.iterator();
+		return () -> StreamSupport.stream(petriSuccessors.spliterator(), false)
+				.filter(t -> isIdpTransition(t.getLetter(), state)).iterator();
 	}
 
 	/**
@@ -104,7 +107,7 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 	 *            The corresponding state
 	 * @return True if the transition is also part of the IDP, false otherwise
 	 */
-	private boolean isIdpTransition(final OutgoingInternalTransition<L, S> transition, final S state) {
+	private boolean isIdpTransition(final L letter, final S state) {
 		final var stateIcfgLocations = List.of(mState2LocationsFunction.apply(state));
 		final var isrLocations = new ArrayList<IcfgLocation>(stateIcfgLocations.size());
 		for (final IcfgLocation icfgLocation : stateIcfgLocations) {
@@ -126,11 +129,17 @@ public class FiniteAutomaton2IDPAutomaton<L extends IIcfgTransition<?>, S extend
 
 		// If one (and only one) ISR is active, the transition has to be part of this ISR, i.e. has to be a successor of
 		// the active ISR-location in the CFG
-		return transition.getLetter().getSource() == singleIsrLocation;
+		return letter.getSource() == singleIsrLocation;
 	}
 
 	private InterruptAnnotation getInterruptAnnotation(final IElement element) {
 		return mInterruptAnnotations.computeIfAbsent(element, e -> InterruptAnnotation.getAnnotation(e));
+	}
+
+	@Override
+	public Set<L> lettersInternal(final S state) {
+		return mLettersInternal.computeIfAbsent(state, s -> mFiniteAutomaton.lettersInternal(state).stream()
+				.filter(l -> isIdpTransition(l, state)).collect(Collectors.toSet()));
 	}
 
 	@Override

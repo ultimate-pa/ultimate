@@ -27,10 +27,11 @@
 package de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.independence;
 
 import java.util.ArrayDeque;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -38,13 +39,15 @@ import java.util.Set;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.IIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.independence.ISymbolicIndependenceRelation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptAnnotation;
-import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptAnnotation.ISRLocation;
 import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
+import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
+import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
+import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IAction;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
-import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IcfgLocation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.InterruptRegionAnnotator.RegionInfo;
-import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.StatementWordAction;
 
 /**
  * Independence class for interrupt-driven programs where an interrupt consisting of possibly multiple statements gets
@@ -59,14 +62,16 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
  */
 public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>>
 		implements IIndependenceRelation<S, L> {
-	private final IIndependenceRelation<S, L> mUnderlying;
-	// Store the dependences for pairs where at least one is part of an ISR
-	private final Map<Pair<Set<L>, Set<L>>, Dependence> mIsrDependenceCache;
+
+	private final IUltimateServiceProvider mServices;
+	private final ILogger mLogger;
+	private final ManagedScript mManagedScript;
+	private final Map<RegionInfo, StatementWordAction> mWordActions = new IdentityHashMap<>();
+	private final Map<Set<IAction>, Dependence> mPairwiseIndependence = new HashMap<>();
+
+	private final IIndependenceRelation<S, IAction> mUnderlying;
 	private final Map<IElement, Boolean> mHasInterruptAnnotation = new HashMap<>();
 	private final Map<IElement, InterruptAnnotation> mInterruptAnnotation = new HashMap<>();
-	private final Map<String, Set<L>> mProcNameToIsrEntries = new HashMap<>();
-
-	private final IIcfg<?> mIcfg;
 	private final Map<IIcfgTransition<?>, RegionInfo> mRegions;
 
 	/**
@@ -80,17 +85,21 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	 * @param icfg
 	 *            ICFG of the IDP annotated with InterruptAnnotations
 	 */
-	public AtomicInterruptIndependenceRelation(final IIndependenceRelation<S, L> underlying, final IIcfg<?> icfg) {
-		this(underlying, icfg, Map.of());
+	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
+			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg) {
+		this(services, logger, script, underlying, icfg, Map.of());
 	}
 
 	/** Uses validated ISR regions when available and supports annotation traversal for legacy graphs. */
-	public AtomicInterruptIndependenceRelation(final IIndependenceRelation<S, L> underlying, final IIcfg<?> icfg,
+	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
+			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
 			final Map<IIcfgTransition<?>, RegionInfo> regions) {
+		mServices = services;
+		mLogger = logger;
+		mManagedScript = script;
+
 		mRegions = regions;
 		mUnderlying = underlying;
-		mIsrDependenceCache = new HashMap<>();
-		mIcfg = icfg;
 	}
 
 	@Override
@@ -100,8 +109,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	@Override
 	public boolean isConditional() {
-		// TODO: Ensure that the Independence relation is always unconditional
-		return false;
+		return mUnderlying.isConditional();
 	}
 
 	@Override
@@ -113,7 +121,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		if (isNonISRTransition(a) && isNonISRTransition(b)) {
 			return mUnderlying.isIndependent(state, a, b);
 		}
-		return getInterruptDependence(a, b);
+		return getInterruptDependence(state, a, b);
 	}
 
 	private boolean fromSameThread(final L a, final L b) {
@@ -128,128 +136,97 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		return !hasInterruptAnnotation(a);
 	}
 
-	@SuppressWarnings("unchecked")
-	private Dependence getInterruptDependence(final L a, final L b) {
-		if (mRegions.containsKey(a) || mRegions.containsKey(b)) {
-			return compareRegions(a, b);
-		}
-		final var isrAEntryPoints = getIsrEntryTransitions(a);
-		final var isrBEntryPoints = getIsrEntryTransitions(b);
-		final var letterPair = new Pair<>(isrAEntryPoints, isrBEntryPoints);
-		final var cachedDependence = mIsrDependenceCache.get(letterPair);
-		if (cachedDependence != null) {
-			return cachedDependence;
-		}
-
-		// Store transition a in queue for BFS
-		final ArrayDeque<IIcfgTransition<?>> aTransitionQueue = new ArrayDeque<>(isrAEntryPoints);
-		final Set<IIcfgTransition<?>> visitedA = new HashSet<>(isrAEntryPoints);
-		while (!aTransitionQueue.isEmpty()) {
-			final var currentA = aTransitionQueue.poll();
-			addInterruptSuccessorsToQueue(currentA, currentA.getTarget(), aTransitionQueue, visitedA);
-
-			for (final IIcfgTransition<?> currentB : getAllIsrIcfgTransitions(isrBEntryPoints)) {
-				if (mUnderlying.isIndependent(null, (L) currentA, (L) currentB) != Dependence.INDEPENDENT) {
-					mIsrDependenceCache.put(letterPair, Dependence.DEPENDENT);
-					return Dependence.DEPENDENT;
-				}
-			}
-		}
-		mIsrDependenceCache.put(letterPair, Dependence.INDEPENDENT);
-		return Dependence.INDEPENDENT;
+	private Dependence getInterruptDependence(final S state, final L a, final L b) {
+		assert mRegions.containsKey(a) || mRegions.containsKey(b);
+		return compareRegions(state, a, b);
 	}
 
 	@SuppressWarnings("unchecked")
-	private Dependence compareRegions(final L a, final L b) {
+	private Dependence compareRegions(final S state, final L a, final L b) {
 		final var infoA = mRegions.get(a);
 		final var infoB = mRegions.get(b);
 		final var regionA = infoA == null ? Set.of(a) : (Set<L>) infoA.members();
 		final var regionB = infoB == null ? Set.of(b) : (Set<L>) infoB.members();
-		return mIsrDependenceCache.computeIfAbsent(new Pair<>(regionA, regionB), pair -> {
-			for (final L left : regionA) {
-				for (final L right : regionB) {
-					if (mUnderlying.isIndependent(null, left, right) != Dependence.INDEPENDENT) {
-						return Dependence.DEPENDENT;
-					}
+
+		final var guardA = infoA == null ? a : infoA.guard();
+		final var guardB = infoB == null ? b : infoB.guard();
+
+		if (infoA != null && infoB != null && !infoA.containsLoop() && !infoB.containsLoop()) {
+			final boolean needsComposition = !mWordActions.containsKey(infoA) || !mWordActions.containsKey(infoB);
+
+			if (needsComposition && mManagedScript.isLocked() && !mManagedScript.requestLockRelease()) {
+				return getPairwiseIndependence(regionA, regionB, guardA, guardB);
+			}
+
+			final var wordA = mWordActions.computeIfAbsent(infoA, this::constructWordAction);
+			final var wordB = mWordActions.computeIfAbsent(infoB, this::constructWordAction);
+			return mUnderlying.isIndependent(state, wordA, wordB);
+		}
+		return getPairwiseIndependence(regionA, regionB, guardA, guardB);
+	}
+
+	private StatementWordAction constructWordAction(final RegionInfo info) {
+		final var procedure = info.guard().getPrecedingProcedure();
+		return new StatementWordAction(mServices, mLogger, mManagedScript, constructRegionsTraces(info), procedure,
+				procedure);
+	}
+
+	private Dependence getPairwiseIndependence(final Set<L> regionA, final Set<L> regionB, final IAction guardA,
+			final IAction guardB) {
+		final var cached = mPairwiseIndependence.get(Set.of(guardA, guardB));
+		if (cached != null) {
+			return cached;
+		}
+		final var res = compareRegionMembers(regionA, regionB);
+		mPairwiseIndependence.put(Set.of(guardA, guardB), res);
+		return res;
+	}
+
+	private Dependence compareRegionMembers(final Set<L> regionA, final Set<L> regionB) {
+		for (final L left : regionA) {
+			for (final L right : regionB) {
+				if (mUnderlying.isIndependent(null, left, right) != Dependence.INDEPENDENT) {
+					return Dependence.DEPENDENT;
 				}
 			}
-			return Dependence.INDEPENDENT;
-		});
+		}
+		return Dependence.INDEPENDENT;
 	}
 
-	private Set<IIcfgTransition<?>> getAllIsrIcfgTransitions(final Set<L> entryTransitions) {
-		final ArrayDeque<IIcfgTransition<?>> transitionQueue = new ArrayDeque<>(entryTransitions);
-		final Set<IIcfgTransition<?>> visited = new HashSet<>(entryTransitions);
-		while (!transitionQueue.isEmpty()) {
-			final var current = transitionQueue.poll();
-			addInterruptSuccessorsToQueue(current, current.getTarget(), transitionQueue, visited);
-		}
-		return visited;
-	}
-
-	private void addInterruptSuccessorsToQueue(final IIcfgTransition<?> currentTransition,
-			final IcfgLocation targetNode, final ArrayDeque<IIcfgTransition<?>> transitionQueue,
-			final Set<IIcfgTransition<?>> visited) {
-		if (!hasInterruptAnnotation(currentTransition) || !hasInterruptAnnotation(targetNode)) {
-			return;
-		}
-		for (final IIcfgTransition<?> icfgEdge : targetNode.getOutgoingEdges()) {
-			if (!visited.add(icfgEdge)) {
-				continue;
-			}
-			transitionQueue.offer(icfgEdge);
-		}
-	}
-
-	@SuppressWarnings("unchecked")
-	private Set<L> getIsrEntryTransitions(final L isrTransition) {
-		if (!hasInterruptAnnotation(isrTransition)) {
-			return Set.of(isrTransition);
-		}
-		final var isrThreadProcName = isrTransition.getPrecedingProcedure();
-		final var cachedIsrEntries = mProcNameToIsrEntries.get(isrThreadProcName);
-		if (cachedIsrEntries != null) {
-			return cachedIsrEntries;
-		}
-
-		assert mIcfg.getProcedureEntryNodes().get(isrThreadProcName) != null;
-
-		final var isrProcEntryEdges = mIcfg.getProcedureEntryNodes().get(isrThreadProcName).getOutgoingEdges();
-		final Set<L> isrEntryTransitions = new HashSet<>();
-		final ArrayDeque<IIcfgTransition<?>> bfsQueue = new ArrayDeque<>(isrProcEntryEdges);
-		final Set<IIcfgTransition<?>> visited =
-				Collections.newSetFromMap(new IdentityHashMap<IIcfgTransition<?>, Boolean>());
-		visited.addAll(isrProcEntryEdges);
+	private static Set<List<IAction>> constructRegionsTraces(final RegionInfo regionInfo) {
+		final Set<List<IAction>> traces = new HashSet<>();
+		final var members = regionInfo.members();
+		final var guard = regionInfo.guard();
+		final ArrayDeque<List<IIcfgTransition<?>>> bfsQueue = new ArrayDeque<>();
+		bfsQueue.offer(List.of(guard));
 		while (!bfsQueue.isEmpty()) {
-			final var currentTransition = bfsQueue.poll();
-			final var interruptAnnotation = getInterruptAnnotation(currentTransition);
-			final var hasIA = interruptAnnotation != null;
-			if (hasIA && interruptAnnotation.getLocation() == ISRLocation.ISR) {
-				continue;
-			} else if (hasIA && interruptAnnotation.getLocation() == ISRLocation.ENTRY) {
-				isrEntryTransitions.add((L) currentTransition);
-				continue;
+			final var currentList = bfsQueue.poll();
+			final var lastStep = currentList.getLast();
+			final var succTransitions = lastStep.getTarget().getOutgoingEdges();
+			if (succTransitions.isEmpty()) {
+				traces.add(List.<IAction> copyOf(currentList));
 			}
-
-			final var succTransitions = currentTransition.getTarget().getOutgoingEdges();
-			for (final IIcfgTransition<?> succTrans : succTransitions) {
-				if (visited.add(succTrans)) {
-					bfsQueue.offer(succTrans);
+			for (final IIcfgTransition<?> iIcfgTransition : succTransitions) {
+				if (!members.contains(iIcfgTransition)) {
+					traces.add(List.<IAction> copyOf(currentList));
+					continue;
 				}
+				if (currentList.contains(iIcfgTransition)) {
+					assert iIcfgTransition == regionInfo.guard();
+					traces.add(List.<IAction> copyOf(currentList));
+					continue;
+				}
+				final var nextList = new ArrayList<>(currentList);
+				nextList.add(iIcfgTransition);
+				bfsQueue.offer(nextList);
 			}
 		}
-		assert !isrEntryTransitions.isEmpty();
-		mProcNameToIsrEntries.put(isrThreadProcName, isrEntryTransitions);
-		return isrEntryTransitions;
+		return traces;
 	}
 
 	private boolean hasInterruptAnnotation(final IElement element) {
 		return mHasInterruptAnnotation.computeIfAbsent(element,
 				e -> mInterruptAnnotation.computeIfAbsent(e, e1 -> InterruptAnnotation.getAnnotation(e1)) != null);
-	}
-
-	private InterruptAnnotation getInterruptAnnotation(final IElement element) {
-		return mInterruptAnnotation.computeIfAbsent(element, e -> InterruptAnnotation.getAnnotation(e));
 	}
 
 	@Override
