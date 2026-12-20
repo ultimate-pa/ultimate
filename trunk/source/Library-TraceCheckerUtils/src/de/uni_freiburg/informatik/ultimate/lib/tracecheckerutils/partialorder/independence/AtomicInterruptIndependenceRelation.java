@@ -102,7 +102,6 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		this(services, logger, script, underlying, icfg, Map.of(), contextToConjuncts, conjunctContext);
 	}
 
-	/** Uses validated ISR regions when available and supports annotation traversal for legacy graphs. */
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
 			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
 			final Map<IIcfgTransition<?>, RegionInfo> regions,
@@ -230,6 +229,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	}
 
 	private ImmutableList<IPredicate> getIndependentConjuncts(final S state, final Set<IProgramVar> interruptVars) {
+		Objects.requireNonNull(state);
 		final List<IPredicate> independentConjuncts = new ArrayList<>();
 		final var conjuncts = mGetContextConjuncts.apply(state);
 		for (final IPredicate predicate : conjuncts) {
@@ -259,6 +259,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 					continue;
 				}
 				if (currentList.contains(iIcfgTransition)) {
+					// TODO: Is this necessary and when does it happen?
 					assert iIcfgTransition == regionInfo.guard();
 					traces.add(List.<IAction> copyOf(currentList));
 					continue;
