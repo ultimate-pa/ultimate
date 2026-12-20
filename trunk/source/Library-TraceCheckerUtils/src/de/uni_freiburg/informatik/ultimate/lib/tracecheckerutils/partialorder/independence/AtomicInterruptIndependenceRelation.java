@@ -55,6 +55,7 @@ import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.Inte
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts.StatementWordAction;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.ImmutableList;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 /**
  * Independence class for interrupt-driven programs where an interrupt consisting of possibly multiple statements gets
@@ -75,7 +76,8 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private final ILogger mLogger;
 	private final ManagedScript mManagedScript;
 	private final Map<RegionInfo, StatementWordAction> mWordActions = new IdentityHashMap<>();
-	private final Map<Set<IAction>, Dependence> mPairwiseIndependence = new HashMap<>();
+	// TODO: Adjust caching to contextual
+	private final Map<S, Map<Pair<IAction, IAction>, Dependence>> mPairwiseIndependence = new HashMap<>();
 
 	private final IIndependenceRelation<S, IAction> mUnderlying;
 	private final Function<S, ImmutableList<IPredicate>> mGetContextConjuncts;
@@ -119,8 +121,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	@Override
 	public boolean isSymmetric() {
-		// TODO: Either ensure soundness of asymmetric independence or limit to symmetric relations
-		return true;
+		return mUnderlying.isSymmetric();
 	}
 
 	@Override
@@ -189,13 +190,17 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 
 	private Dependence getPairwiseIndependence(final S state, final Set<L> regionA, final Set<L> regionB,
 			final IAction guardA, final IAction guardB) {
-		final var cached = mPairwiseIndependence.get(Set.of(guardA, guardB));
+		final var guardPair = new Pair<>(guardA, guardB);
+		final var contextCache = mPairwiseIndependence.get(state);
+		var cached = contextCache != null ? contextCache.get(guardPair) : null;
+		if (cached == null && isSymmetric()) {
+			cached = contextCache != null ? contextCache.get(new Pair<>(guardB, guardA)) : null;
+		}
 		if (cached != null) {
 			return cached;
 		}
 		final var res = compareRegionMembers(state, regionA, regionB);
-		mPairwiseIndependence.put(Set.of(guardA, guardB), res);
-		return res;
+		return mPairwiseIndependence.computeIfAbsent(state, s -> new HashMap<>()).put(new Pair<>(guardA, guardB), res);
 	}
 
 	private Dependence compareRegionMembers(final S state, final Set<L> regionA, final Set<L> regionB) {
