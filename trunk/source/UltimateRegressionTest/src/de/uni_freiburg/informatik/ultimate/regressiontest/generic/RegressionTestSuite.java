@@ -49,6 +49,7 @@ public class RegressionTestSuite extends AbstractRegressionTestSuite {
 	private static final List<String> EXCLUDED_DIRS = List.of("CToBoogieTranslation", "Backtranslation", "lassos",
 			"termination", "SignedIntegerOverflow", "abstractInterpretation", "Automata", "LTL", "DataRace",
 			"witness-checking", "witness-generation-validation");
+	private static boolean USE_SPECIFIC_SETTINGS = false;
 
 	public RegressionTestSuite() {
 		mTimeout = DEFAULT_TIMEOUT;
@@ -57,8 +58,11 @@ public class RegressionTestSuite extends AbstractRegressionTestSuite {
 		// exclude paths that match the following regex
 		mExcludeFilterRegexToolchain = ".*(" + EXCLUDED_DIRS.stream().collect(Collectors.joining("|")) + ").*";
 		mIncludeFilterRegexToolchain = ".*[/\\\\]ReachSafety\\.xml";
-		// mIncludeFilterRegexSettings =
-		// ".*[/\\\\]ReachSafety-32bit-GemCutter_Partial-Order-IDP-FA_One-Thread-Per-ISR-Fork-Join\\.epf";
+
+		if (USE_SPECIFIC_SETTINGS) {
+			mIncludeFilterRegexSettings =
+					".*[/\\\\]ReachSafety-32bit-GemCutter_Partial-Order-IDP-FA_One-Thread-Per-ISR\\.epf";
+		}
 	}
 
 	@Override
