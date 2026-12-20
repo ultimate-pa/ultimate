@@ -39,8 +39,9 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.IncrementalPlicationC
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.IncrementalPlicationChecker.Validity;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Junction;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.CheckMode;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ParamVerdict;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
@@ -76,7 +77,7 @@ public class ArrayIndexEqualityManager {
 		mCheckEqualityStatusOnDemand = true;
 		mAlreadyCheckedBySolver = new HashRelation<>();
 
-		mPolyPoNe = new PolyPoNe(mgdScript.getScript(), Junction.AND);
+		mPolyPoNe = new PolyPoNe(mgdScript.getScript());
 		mPolyPoNe.add(Arrays.asList(SmtUtils.getConjuncts(critConstr)), false);
 		if (mPolyPoNe.isInconsistent()) {
 			mCritConstrEquivalentToFalse = true;
@@ -133,8 +134,8 @@ public class ArrayIndexEqualityManager {
 	}
 
 	/**
-	 * Check if the equality of both terms is equivalent to true or false without considering the context. This check
-	 * is cheap because it relies only on the simplifications that are applied while constructing the equality.
+	 * Check if the equality of both terms is equivalent to true or false without considering the context. This check is
+	 * cheap because it relies only on the simplifications that are applied while constructing the equality.
 	 */
 	private EqualityStatus checkEqualityStatusWithoutContext(final Term elem1, final Term elem2) {
 		final Term eq = SmtUtils.binaryEquality(mMgdScript.getScript(), elem1, elem2);
@@ -171,13 +172,13 @@ public class ArrayIndexEqualityManager {
 		}
 		final PolynomialRelation polyRel = PolynomialRelation.of(mMgdScript.getScript(), eq);
 		if (polyRel != null) {
-			final PolyPoNe.Check check = mPolyPoNe.checkPolyRel(mMgdScript.getScript(), polyRel, false);
-			if (check == PolyPoNe.Check.INCONSISTENT) {
+			final PolyPoNe.ParamVerdict check = mPolyPoNe.checkPolyRel(polyRel, CheckMode.READ_ONLY);
+			if (check.kind() == ParamVerdict.Kind.INCONSISTENT) {
 				tver.reportDisequality(index1, index2);
 				assert !tver.isInconsistent() : "inconsistent equality information";
 				return;
 			}
-			if (check == PolyPoNe.Check.REDUNDANT) {
+			if (check.kind() == ParamVerdict.Kind.REDUNDANT) {
 				reportEquality(index1, index2);
 				assert !tver.isInconsistent() : "inconsistent equality information";
 				return;

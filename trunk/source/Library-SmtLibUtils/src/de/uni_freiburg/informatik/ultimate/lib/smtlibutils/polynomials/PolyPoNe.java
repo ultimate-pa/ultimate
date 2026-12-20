@@ -91,9 +91,9 @@ public class PolyPoNe {
 	 *            the relation that can be stored instead of the new parameter. Non-null iff {@code kind} is
 	 *            {@link Kind#FUSIBLE} or {@link Kind#FISSIONABLE}.
 	 */
-	protected record ParamVerdict(Kind kind, IPolynomialRelation replacement) {
+	public record ParamVerdict(Kind kind, IPolynomialRelation replacement) {
 
-		protected enum Kind {
+		public enum Kind {
 			/**
 			 * The new parameter is implied by the stored parameters and can be omitted.
 			 */
@@ -122,7 +122,7 @@ public class PolyPoNe {
 			MAYBE_USEFUL
 		}
 
-		protected ParamVerdict {
+		public ParamVerdict {
 			Objects.requireNonNull(kind);
 			if ((kind == Kind.FUSIBLE || kind == Kind.FISSIONABLE) != (replacement != null)) {
 				throw new IllegalArgumentException("replacement must be non-null iff kind is FUSIBLE or FISSIONABLE");
@@ -137,7 +137,7 @@ public class PolyPoNe {
 	/**
 	 * Defines how {@link #checkPolyRel} treats the stored relations.
 	 */
-	protected enum CheckMode {
+	public enum CheckMode {
 		/**
 		 * Stored relations that are implied by the new relation and the partner of a fusion are removed. No fission,
 		 * because fission needs the stored relation.
@@ -216,7 +216,7 @@ public class PolyPoNe {
 	/**
 	 * Compares a new relation with the stored relations. Depending on the {@link CheckMode}, the store is modified.
 	 */
-	protected final ParamVerdict checkPolyRel(final IPolynomialRelation newPolyRel, final CheckMode mode) {
+	public final ParamVerdict checkPolyRel(final IPolynomialRelation newPolyRel, final CheckMode mode) {
 		// Fusion is always preferred over fission, also if they are found for different representations, e.g. for
 		// z <= 3 and the stored relations z <= 4 (fission to z != 4) and 3 - z <= 0 (fusion to z = 3, found via the
 		// alternative representation). Hence a fission is only used if no representation gives another verdict.
