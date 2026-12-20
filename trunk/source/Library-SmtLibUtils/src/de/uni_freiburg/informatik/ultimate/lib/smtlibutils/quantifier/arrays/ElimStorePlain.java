@@ -120,7 +120,13 @@ public class ElimStorePlain {
 			return null;
 		}
 		{
-			// 20261116 Matthias: I do not understand this check.
+			// We do not eliminate if a correspondingFiniteJunction (disjunction for ∃, conjunction for ∀) that is a
+			// dualJunct contains a DER relation or an anti-DER relation for the eliminatee. The DerPreprocessor can
+			// handle such relations only if they are dualJuncts (otherwise it throws a NON_TOP_LEVEL_DER exception) and
+			// we treat anti-DER relations (ArrayEqualityExplicator) the same way. Returning null allows the
+			// QuantifierPusher to apply distributivity, afterwards these relations are dualJuncts.
+			// Introduced in ab9c32ac244, see
+			// QuantifierEliminationRegressionTest#someNonSelfUpdateCasesButNoTopLevelDerRelation.
 			final Term[] dualJuncts = QuantifierUtils.getDualFiniteJuncts(eTask.getQuantifier(), eTask.getTerm());
 			final Map<Boolean, List<Term>> part = Arrays.stream(dualJuncts).collect(Collectors
 					.partitioningBy(x -> QuantifierUtils.isCorrespondingFiniteJunction(eTask.getQuantifier(), x)));

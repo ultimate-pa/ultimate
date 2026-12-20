@@ -139,6 +139,17 @@ public class ArrayOccurrenceAnalysis {
 		return mIsValueOfStore;
 	}
 
+	/**
+	 * Rough estimate of the cost of eliminating the wanted array. The
+	 * {@link de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionSaa} uses this estimate to
+	 * decide which array eliminatee is tried first.
+	 *
+	 * @return {@link Integer#MAX_VALUE} if our array elimination cannot handle the wanted array (because it occurs as
+	 *         the value of a store or as the argument of a function other than select, store, and equality),
+	 *         otherwise the number of select terms, array equalities, array disequalities, and indices of (nested)
+	 *         stores (also for stores that occur in select-over-store terms), multiplied by the dimension of the
+	 *         wanted array
+	 */
 	public int computeSimpleEliminationCostEstimation() {
 		if (!getOtherFunctionApplications().isEmpty()) {
 			return Integer.MAX_VALUE;
