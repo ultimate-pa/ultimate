@@ -31,6 +31,8 @@ import java.util.Set;
 import java.util.stream.StreamSupport;
 
 import com.github.javabdd.BDD;
+import com.github.javabdd.BDDFactory;
+import com.github.javabdd.BDDPairing;
 
 /**
  * Represents an AFA that recognizes the complement of a given AFA's language.
@@ -54,6 +56,9 @@ public class AfaComplementation<L, S, C> implements IAlternatingFiniteAutomaton<
 	private final C mInitialState;
 	private final boolean mAdditionalInitialState;
 	private final boolean mAdditionalInitialStateIsAccepting;
+
+	private BDDFactory mCachedFactory;
+	private BDDPairing mComplementLiterals;
 
 	public AfaComplementation(final IAlternatingFiniteAutomaton<L, S> operand,
 			final IAfaComplementationStateFactory<S, C> stateFactory) {
@@ -140,20 +145,30 @@ public class AfaComplementation<L, S, C> implements IAlternatingFiniteAutomaton<
 		return dual(mOperand.getSuccessors(mStateFactory.getOriginal(state), letter, renamedFactory));
 	}
 
-	private static BDD dual(final BDD operand) {
+	private BDD dual(final BDD operand) {
 		final var factory = operand.getFactory();
 
+		// Dominik 2026-12-21: We reuse a previously created BDDPairing if possible, because for some reason they are
+		// super expensive. Specifically, the BDD library keeps a reference to every BDDPairing ever created, which end
+		// up consuming enormous amounts of memory, and impacts the performance of future BDD operations (specifically,
+		// introducing new variables, which we do quite often).
+		if (mComplementLiterals == null || mCachedFactory != factory) {
+			if (mComplementLiterals != null) {
+				mComplementLiterals.reset();
+			}
+			mComplementLiterals = factory.makePair();
+			mCachedFactory = factory;
+		}
+
 		// build a substitution that replaces every variable in the operand's support by its negation
-		final var complementLiterals = factory.makePair();
 		for (final int variable : operand.support().toArray()) {
 			final var negatedVar = factory.nithVar(variable);
-			complementLiterals.set(variable, negatedVar);
+			mComplementLiterals.set(variable, negatedVar);
 			negatedVar.free();
 		}
 
-		final var substituted = operand.veccompose(complementLiterals);
+		final var substituted = operand.veccompose(mComplementLiterals);
 		operand.free();
-		complementLiterals.reset();
 
 		final var result = substituted.not();
 		substituted.free();
