@@ -33,7 +33,6 @@ import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.function.Function;
 import java.util.stream.Collector;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -105,8 +104,9 @@ public class BddFactory<V> {
 	}
 
 	private Set<V> convertAssignment(final byte[] assignment, final int[] relevantVariables) {
-		return Arrays.stream(relevantVariables).filter(variable -> evaluateAssignment(assignment, variable))
-				.mapToObj(mSignature::getVariableName).collect(Collectors.toSet());
+		return (Set<V>) Set
+				.of(Arrays.stream(relevantVariables).filter(variable -> evaluateAssignment(assignment, variable))
+						.mapToObj(mSignature::getVariableName).toArray());
 	}
 
 	private static boolean evaluateAssignment(final byte[] assignment, final int variable) {
