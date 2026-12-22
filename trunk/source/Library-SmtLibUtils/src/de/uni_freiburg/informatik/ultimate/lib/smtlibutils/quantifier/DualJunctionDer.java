@@ -317,7 +317,9 @@ public class DualJunctionDer extends DualJunctionQuantifierElimination {
 				final EliminationTask et) {
 			final Term[] dualJuncts = QuantifierUtils.getDualFiniteJuncts(et.getQuantifier(), et.getTerm());
 			final Set<TermVariable> bannedForDivCapture = new HashSet<>(et.getEliminatees());
-			bannedForDivCapture.addAll(et.getContext().getBoundByAncestors());
+			// Equivalent to the variables bound by ancestors in the subformula context, which consist of the
+			// eliminatees and the variables bound by ancestors in the context of the quantified formula.
+			bannedForDivCapture.addAll(et.getQuantifiedFormulaContext().getBoundByAncestors());
 			final Pair<Integer, SR> pair =
 					findBestReplacementSbr(mgdScript, et.getQuantifier(), eliminatee, dualJuncts, bannedForDivCapture);
 			if (pair == null) {

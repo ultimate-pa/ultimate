@@ -145,9 +145,7 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 				break;
 			}
 			case DUAL_QUANTIFIER: {
-				final Context childContext = context.constructChildContextForQuantifiedFormula(mMgdScript.getScript(),
-						Arrays.asList(((QuantifiedFormula) currentTerm).getVariables()));
-				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm, childContext);
+				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm, context);
 				final Term tmp = QuantifierPusher.processDualQuantifier(mServices, mMgdScript, mApplyDistributivity,
 						mPqeTechniques, mSimplificationTechnique, et, QuantifierPushTermWalker::eliminate);
 				final FormulaClassification tmpClassification = QuantifierPusher.classify(tmp);

@@ -184,7 +184,7 @@ public class Elim1Store {
 
 		final ThreeValuedEquivalenceRelation<Term> equalityInformation =
 				ArrayIndexEqualityUtils.collectComplimentaryEqualityInformation(mMgdScript.getScript(),
-						input.getContext().getCriticalConstraint(), selectTerms, stores);
+						input.constructSubformulaContext(mScript).getCriticalConstraint(), selectTerms, stores);
 		if (equalityInformation == null) {
 			final Term absobingElement = QuantifierUtils.getNeutralElement(mScript, quantifier);
 			mLogger.warn("Array PQE input equivalent to " + absobingElement);
@@ -197,7 +197,7 @@ public class Elim1Store {
 		}
 
 		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(equalityInformation,
-				input.getContext().getCriticalConstraint(), mLogger, mMgdScript);
+				input.constructSubformulaContext(mScript).getCriticalConstraint(), mLogger, mMgdScript);
 		if (aiem.isCriticalConstraintFalse()) {
 			aiem.unlockSolver();
 			final Term absobingElement = QuantifierUtils.getNeutralElement(mScript, quantifier);
@@ -282,7 +282,8 @@ public class Elim1Store {
 				: "strange equivalences";
 		final Term hiddenWeakArrayEqualities =
 				computeHiddenWeakArrayEqualities(mScript, quantifier, storeTermEquivalenceMapping,
-						auxVarConstructor.getConstructedAuxVars(), input.getContext().getBoundByAncestors());
+						auxVarConstructor.getConstructedAuxVars(),
+						input.constructSubformulaContext(mScript).getBoundByAncestors());
 		// hiddenWeakArrayEqualities neither introduce new store terms on eliminatee and
 		// all its select terms have already been seen before, so we can add it late to
 		// an intermediate term
@@ -329,7 +330,7 @@ public class Elim1Store {
 			if (APPLY_DOUBLE_CASE_SIMPLIFICATION) {
 				final Term criticalConstraint = SmtUtils.and(mScript,
 						QuantifierUtils.negateIfUniversal(mServices, mMgdScript, quantifier, result),
-						input.getContext().getCriticalConstraint());
+						input.constructSubformulaContext(mScript).getCriticalConstraint());
 				final ExtendedSimplificationResult esr = SmtUtils.simplifyWithStatistics(mMgdScript, doubleCaseTerm,
 						criticalConstraint, mServices, SimplificationTechnique.SIMPLIFY_DDA);
 				mLogger.info(esr.buildSizeReductionMessage());
@@ -393,7 +394,7 @@ public class Elim1Store {
 		assert !DEBUG_EXTENDED_RESULT_CHECK
 				|| EliminationTask.areDistinct(mMgdScript.getScript(), resultEt.getEliminationTask(),
 						new EliminationTask(quantifier, Collections.singleton(eliminatee), input.getTerm(),
-								input.getContext())) != LBool.SAT
+								input.getQuantifiedFormulaContext())) != LBool.SAT
 				: "Bug array QE Input: " + input.getTerm() + " Result:" + resultEt;
 		assert !mMgdScript.isLocked() : "Solver still locked";
 		return resultEt;

@@ -63,23 +63,36 @@ public class EliminationTask {
 	private final int mQuantifier;
 	private final LinkedHashSet<TermVariable> mEliminatees;
 	private final Term mTerm;
-	private final Context mContext;
+	/**
+	 * {@link Context} of the {@link QuantifiedFormula} that this {@link EliminationTask} represents.
+	 */
+	private final Context mQuantifiedFormulaContext;
+	/**
+	 * {@link Context} of the subformula {@link #mTerm}. Computed on demand from {@link #mQuantifiedFormulaContext}.
+	 */
+	private Context mSubformulaContext;
 
+	/**
+	 * @param context
+	 *            {@link Context} of the {@link QuantifiedFormula} that this {@link EliminationTask} represents (and not
+	 *            the {@link Context} of the term).
+	 */
 	public EliminationTask(final int quantifier, final Set<TermVariable> eliminatees, final Term term,
 			final Context context) {
 		assert (quantifier == QuantifiedFormula.EXISTS || quantifier == QuantifiedFormula.FORALL);
 		mQuantifier = quantifier;
 		mEliminatees = QuantifierUtils.projectToFreeVars(eliminatees, term);
 		mTerm = term;
-		mContext = context;
+		mQuantifiedFormulaContext = context;
 	}
 
+	/**
+	 * @param context
+	 *            {@link Context} of the {@link QuantifiedFormula} (and not the {@link Context} of its subformula).
+	 */
 	public EliminationTask(final QuantifiedFormula quantifiedFormula, final Context context) {
-		mQuantifier = quantifiedFormula.getQuantifier();
-		mEliminatees = QuantifierUtils.projectToFreeVars(Arrays.asList(quantifiedFormula.getVariables()),
-				quantifiedFormula.getSubformula());
-		mTerm = quantifiedFormula.getSubformula();
-		mContext = context;
+		this(quantifiedFormula.getQuantifier(), new LinkedHashSet<>(Arrays.asList(quantifiedFormula.getVariables())),
+				quantifiedFormula.getSubformula(), context);
 	}
 
 	public int getQuantifier() {
@@ -111,8 +124,28 @@ public class EliminationTask {
 		}
 	}
 
-	public Context getContext() {
-		return mContext;
+	/**
+	 * @return {@link Context} of the {@link QuantifiedFormula} that this {@link EliminationTask} represents (see
+	 *         {@link #toTerm}). Use this {@link Context} for the term that this {@link EliminationTask} represents and
+	 *         for the construction of {@link EliminationTask}s that represent a term at the same position.
+	 */
+	public Context getQuantifiedFormulaContext() {
+		return mQuantifiedFormulaContext;
+	}
+
+	/**
+	 * @return {@link Context} of the subformula (see {@link #getTerm}). Use this {@link Context} for reasoning about
+	 *         the subformula, e.g., in elimination techniques. In contrast to {@link #getQuantifiedFormulaContext()},
+	 *         the critical constraint does not contain information about variables that have the same name as an
+	 *         eliminatee (these are different variables) and the eliminatees are bound by ancestors. The result is
+	 *         computed only once.
+	 */
+	public Context constructSubformulaContext(final Script script) {
+		if (mSubformulaContext == null) {
+			mSubformulaContext =
+					mQuantifiedFormulaContext.constructChildContextForQuantifiedFormula(script, mEliminatees);
+		}
+		return mSubformulaContext;
 	}
 
 	/**
@@ -125,18 +158,33 @@ public class EliminationTask {
 		final Set<TermVariable> resultEliminatees = new HashSet<>(getEliminatees());
 		final boolean modified = resultEliminatees.addAll(additionalOccuringEliminatees);
 		if (modified) {
-			return new EliminationTask(getQuantifier(), resultEliminatees, getTerm(), mContext);
+			return new EliminationTask(getQuantifier(), resultEliminatees, getTerm(), mQuantifiedFormulaContext);
 		} else {
 			return this;
 		}
 	}
 
 	public EliminationTask update(final Set<TermVariable> newEliminatees, final Term term) {
-		return new EliminationTask(getQuantifier(), newEliminatees, term, mContext);
+		return withSubformulaContextIfApplicable(
+				new EliminationTask(getQuantifier(), newEliminatees, term, mQuantifiedFormulaContext));
 	}
 
 	public EliminationTask update(final Term term) {
-		return new EliminationTask(getQuantifier(), getEliminatees(), term, mContext);
+		return withSubformulaContextIfApplicable(
+				new EliminationTask(getQuantifier(), getEliminatees(), term, mQuantifiedFormulaContext));
+	}
+
+	/**
+	 * The subformula context depends only on the {@link Context} of the quantified formula and on the eliminatees.
+	 * Reuse the subformula context of this {@link EliminationTask} if the given {@link EliminationTask} coincides in
+	 * both.
+	 */
+	private EliminationTask withSubformulaContextIfApplicable(final EliminationTask et) {
+		if (mSubformulaContext != null && et.mQuantifiedFormulaContext == mQuantifiedFormulaContext
+				&& et.mEliminatees.equals(mEliminatees)) {
+			et.mSubformulaContext = mSubformulaContext;
+		}
+		return et;
 	}
 
 	public Pair<Term, EliminationTask> makeTight(final IUltimateServiceProvider services,
@@ -159,7 +207,7 @@ public class EliminationTask {
 				getQuantifier(), dualJunctsWithoutEliminatee);
 		final Term dualJunctionWithEliminatee = QuantifierUtils.applyDualFiniteConnective(mgdScript.getScript(),
 				getQuantifier(), dualJunctsWithEliminatee);
-		final Context newContext = getContext().constructChildContextForConDis(services, mgdScript,
+		final Context newContext = getQuantifiedFormulaContext().constructChildContextForConDis(services, mgdScript,
 				QuantifierUtils.getDualFiniteConnective(getQuantifier()), dualJunctsWithoutEliminatee);
 		return new Pair<>(dualJunctionWithoutEliminatee,
 				new EliminationTask(getQuantifier(), getEliminatees(), dualJunctionWithEliminatee, newContext));

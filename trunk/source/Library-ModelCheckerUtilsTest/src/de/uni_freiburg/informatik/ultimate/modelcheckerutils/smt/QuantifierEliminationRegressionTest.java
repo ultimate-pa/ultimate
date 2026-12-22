@@ -135,6 +135,33 @@ public class QuantifierEliminationRegressionTest {
 		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, formulaAsString, expextedResultAsString, true, mServices, mLogger, mMgdScript, mCsvWriter);
 	}
 
+	/**
+	 * The inner quantified `a` shadows the outer quantified `a`. While eliminating the inner `a`, the critical
+	 * constraint contains the outer `a`. Facts about the outer `a`, here `(= (select a k) 7)`, must not be used for the
+	 * inner `a`. The shape of the formula ensures that the inner quantified formula is processed while the outer `a`
+	 * is still in the critical constraint:
+	 * <ul>
+	 * <li>the inner quantifier is the dual quantifier (quantified formulas with the same quantifier are flattened and
+	 * the shadowed variable is renamed),
+	 * <li>the outer `a` and the inner quantified formula are connected via `j` (otherwise the outer quantifier is pushed
+	 * away from the inner quantified formula), `j` occurs inside an atom of the inner `a` (otherwise this atom is
+	 * pulled out of the inner quantified formula), and `j` occurs only in inequalities (otherwise DER substitutes `j`
+	 * and the shadowed variable is renamed),
+	 * <li>the outer `a` and `j` are connected via a different cell than `(select a k)` (otherwise `(select a k)` is
+	 * replaced by `7`).
+	 * </ul>
+	 */
+	@Test
+	public void arrayEliminateeWithSameNameInContext() {
+		final FunDecl[] funDecls = {
+			new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "b"),
+			new FunDecl(SmtSortUtils::getIntSort, "i", "k"),
+		};
+		final String formulaAsString = "(exists ((a (Array Int Int)) (j Int)) (and (= (select a k) 7) (<= (select a 0) j) (forall ((a (Array Int Int))) (or (not (= b (store a i 5))) (= (select a k) 7) (< j (select a k))))))";
+		final String expextedResultAsString = "(or (not (= (select b i) 5)) (and (not (= k i)) (or (not (= k 0)) (<= 7 (select b k)))))";
+		QuantifierEliminationTest.runQuantifierEliminationTest(funDecls, formulaAsString, expextedResultAsString, true, mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
 	@Test
 	public void plrTest07ExistsPositive() {
 		final FunDecl[] funDecls = {

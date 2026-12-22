@@ -531,4 +531,31 @@ public class QuantifierEliminationTest {
 				mServices, mLogger, mMgdScript, mCsvWriter);
 	}
 
+	/**
+	 * The array variable `a` occurs quantified and free. The free `a` is a different variable, but the critical
+	 * constraint that the array elimination gets for the quantified formula contains the free `a`. Facts about the
+	 * free `a`, here `(= (select a k) 7)`, must not be used for the eliminatee `a`.
+	 */
+	@Test
+	public void arrayEliminateeWithSameNameInContext() {
+		final FunDecl[] funDecls = { new FunDecl(QuantifierEliminationTest::getArrayIntIntSort, "b"),
+				new FunDecl(SmtSortUtils::getIntSort, "i", "k"), };
+		final String formulaAsString =
+				"(exists ((a (Array Int Int))) (and (= b (store a i 5)) (not (= (select a k) 7))))";
+		final Term formulaAsTerm = prepareTestInput(funDecls, formulaAsString, mServices, mMgdScript);
+		final Script script = mMgdScript.getScript();
+		// (= (select a k) 7) for a free variable `a`
+		final Term freeA = script.variable("a", getArrayIntIntSort(script));
+		final Term eq = SmtUtils.equality(script,
+				SmtUtils.select(script, freeA, script.term("k")),
+				SmtUtils.constructIntegerValue(script, SmtSortUtils.getIntSort(mMgdScript), BigInteger.valueOf(7)));
+		final Term eliminationInput = SmtUtils.and(script, formulaAsTerm, eq);
+		final Term expectedWithoutFreeA = TermParseUtils.parseTerm(script,
+				"(and (= (select b i) 5) (or (= k i) (not (= (select b k) 7))))");
+		final Term expectedResult = SmtUtils.and(script, expectedWithoutFreeA, eq);
+		final String testId = ReflectionUtil.getCallerMethodName(2);
+		QuantifierEliminationTest.runQuantifierEliminationTest(eliminationInput, expectedResult, true, testId,
+				mServices, mLogger, mMgdScript, mCsvWriter);
+	}
+
 }

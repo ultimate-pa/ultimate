@@ -319,7 +319,7 @@ public class QuantifierPusher extends TermTransformer {
 			return pair.getSecond();
 		}
 		final EliminationTask preprocessedEt =
-				new EliminationTask((QuantifiedFormula) pair.getSecond(), et.getContext());
+				new EliminationTask((QuantifiedFormula) pair.getSecond(), et.getQuantifiedFormulaContext());
 
 		final Term eliminationResult =
 				applyDualJunctionEliminationTechniques(preprocessedEt, mgdScript, services, pqeTechniques);
@@ -370,7 +370,8 @@ public class QuantifierPusher extends TermTransformer {
 					et.getQuantifier());
 			if (rec != -1) {
 				final Term correspondingFinite = applyDistributivityAndPushOneStep(services, mgdScript,
-						et.getQuantifier(), et.getEliminatees(), et.getContext(), dualFiniteParams, rec);
+						et.getQuantifier(), et.getEliminatees(), et.getQuantifiedFormulaContext(), dualFiniteParams,
+						rec);
 				return correspondingFinite;
 			}
 		}
@@ -388,7 +389,8 @@ public class QuantifierPusher extends TermTransformer {
 					throw new AssertionError("Useless application of distibutivity, no eliminatee involved.");
 				}
 				final Term correspondingFinite = applyDistributivityAndPushOneStep(services, mgdScript,
-						et.getQuantifier(), et.getEliminatees(), et.getContext(), dualFiniteParams, i);
+						et.getQuantifier(), et.getEliminatees(), et.getQuantifiedFormulaContext(), dualFiniteParams,
+						i);
 				if (!evaluateSuccessOfDistributivityApplication) {
 					return correspondingFinite;
 				}
@@ -397,7 +399,7 @@ public class QuantifierPusher extends TermTransformer {
 				// of distributivity is desired for subsequent calls.
 				final boolean applyDistributivity = true;
 				final Term pushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
-						simplificationTechnique, et.getContext(), correspondingFinite);
+						simplificationTechnique, et.getQuantifiedFormulaContext(), correspondingFinite);
 				if (allStillQuantified(et.getEliminatees(), pushed)) {
 					// we should not pay the high price for applying distributivity if we do not get
 					// a formula with less quantified variales in return
@@ -524,12 +526,14 @@ public class QuantifierPusher extends TermTransformer {
 			return null;
 		} else {
 			EliminationTask resultEt = er.integrateNewEliminatees();
-			assert (resultEt.getContext() == inputEt.getContext()) : "Illegal modification of context";
+			assert (resultEt.getQuantifiedFormulaContext() == inputEt.getQuantifiedFormulaContext())
+					: "Illegal modification of context";
 			// 20220807 Matthias: This simplification reduced the size of the formula in
 			// 32 of 191 regression tests.
 			final Term simplifiedTerm =
 					simplify(services, mgdScript, SimplificationOccasion.AFTER_ELIMINATION_TECHNIQUES,
-							SimplificationTechnique.POLY_PAC, resultEt.getContext(), resultEt.getTerm());
+							SimplificationTechnique.POLY_PAC,
+							resultEt.constructSubformulaContext(mgdScript.getScript()), resultEt.getTerm());
 			resultEt = resultEt.update(simplifiedTerm);
 			return resultEt.toTerm(mgdScript.getScript());
 		}
@@ -542,7 +546,8 @@ public class QuantifierPusher extends TermTransformer {
 			final EliminationResult er = djqe.tryToEliminate(currentEt);
 			if (logger.isDebugEnabled()) {
 				final CondisDepthCode termCdc = CondisDepthCode.of(currentEt.getTerm());
-				final CondisDepthCode contextCdc = CondisDepthCode.of(currentEt.getContext().getCriticalConstraint());
+				final CondisDepthCode contextCdc = CondisDepthCode
+						.of(currentEt.getQuantifiedFormulaContext().getCriticalConstraint());
 				if (er != null) {
 					final Set<TermVariable> eliminated = new HashSet<>(currentEt.getEliminatees());
 					eliminated.removeAll(er.getEliminationTask().getEliminatees());
@@ -711,10 +716,11 @@ public class QuantifierPusher extends TermTransformer {
 		assert et.getTerm() instanceof QuantifiedFormula;
 		final QuantifiedFormula quantifiedSubFormula = (QuantifiedFormula) et.getTerm();
 		assert quantifiedSubFormula.getQuantifier() == SmtUtils.getOtherQuantifier(et.getQuantifier());
-		final Context childContext = et.getContext().constructChildContextForQuantifiedFormula(mgdScript.getScript(),
-				Arrays.asList(quantifiedSubFormula.getVariables()));
+		// The subformula of `et` is the quantified formula quantifiedSubFormula, hence it gets the context of the
+		// subformula. The context inside quantifiedSubFormula is constructed when quantifiedSubFormula is processed.
+		final Context subformulaContext = et.constructSubformulaContext(mgdScript.getScript());
 		final Term quantifiedSubFormulaPushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
-				simplificationTechnique, childContext, et.getTerm());
+				simplificationTechnique, subformulaContext, quantifiedSubFormula);
 		final Term result = SmtUtils.quantifier(mgdScript.getScript(), et.getQuantifier(),
 				new HashSet<>(et.getEliminatees()), quantifiedSubFormulaPushed);
 		return result;

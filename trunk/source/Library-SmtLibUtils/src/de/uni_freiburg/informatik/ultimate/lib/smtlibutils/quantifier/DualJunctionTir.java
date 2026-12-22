@@ -156,7 +156,9 @@ public class DualJunctionTir extends DualJunctionQuantifierElimination {
 	 */
 	private EliminationResult tryToEliminateOne(final EliminationTask inputEt) {
 		final Set<TermVariable> bannedForDivCapture = new HashSet<>(inputEt.getEliminatees());
-		bannedForDivCapture.addAll(inputEt.getContext().getBoundByAncestors());
+		// Equivalent to the variables bound by ancestors in the subformula context, which consist of the eliminatees
+		// and the variables bound by ancestors in the context of the quantified formula.
+		bannedForDivCapture.addAll(inputEt.getQuantifiedFormulaContext().getBoundByAncestors());
 		final TreeMap<CostEstimation, List<TirPossibility>> tirPossibilities = new TreeMap<>();
 		for (final TermVariable eliminatee : inputEt.getEliminatees()) {
 			final TirPossibility tirPossibility = tryToEliminateConjuncts(mServices, mScript, inputEt.getQuantifier(),
@@ -180,12 +182,12 @@ public class DualJunctionTir extends DualJunctionQuantifierElimination {
 								resultDualFiniteJuncts);
 						if (SIMPLIFYDDA_AFTER_DIV_INTRODUCTION
 								&& tirPossibility.getCostEstimation().getDifficulty() == Difficulty.NO_SIDE_ONE) {
-							final Term tmp2 =
-									SmtUtils.simplify(mMgdScript, tmp1, inputEt.getContext().getCriticalConstraint(),
-											mServices, SimplificationTechnique.POLY_PAC);
+							final Term criticalConstraint =
+									inputEt.constructSubformulaContext(mScript).getCriticalConstraint();
+							final Term tmp2 = SmtUtils.simplify(mMgdScript, tmp1, criticalConstraint, mServices,
+									SimplificationTechnique.POLY_PAC);
 							final ExtendedSimplificationResult tmp3 = SmtUtils.simplifyWithStatistics(mMgdScript, tmp2,
-									inputEt.getContext().getCriticalConstraint(), mServices,
-									SimplificationTechnique.SIMPLIFY_DDA);
+									criticalConstraint, mServices, SimplificationTechnique.SIMPLIFY_DDA);
 							resultTerm = tmp3.getSimplifiedTerm();
 							if (mLogger.isDebugEnabled()) {
 								mLogger.debug(String.format("TIR eliminated %s via div, SimplifyDDA %s",

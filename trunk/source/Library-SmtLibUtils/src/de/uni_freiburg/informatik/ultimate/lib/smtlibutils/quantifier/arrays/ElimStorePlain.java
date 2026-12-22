@@ -153,7 +153,8 @@ public class ElimStorePlain {
 			{
 				final ThreeValuedEquivalenceRelation<Term> tver = new ThreeValuedEquivalenceRelation<>();
 				final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
-						eTask.getContext().getCriticalConstraint(), logger, mgdScript);
+						eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger,
+						mgdScript);
 				try {
 					de = new DerPreprocessor(services, mgdScript, eTask.getQuantifier(), eliminatee, eTask.getTerm(),
 							aoa.getDerRelations(eTask.getQuantifier()), aiem);
@@ -167,10 +168,8 @@ public class ElimStorePlain {
 			termAfterDerPreprocessing = de.getResult();
 			if (de.introducedDerPossibility()) {
 				// do DER
-				final EliminationTask afterDer = ElimStorePlain.applyNonSddEliminations(
-						services, mgdScript, new EliminationTask(eTask.getQuantifier(),
-								Collections.singleton(eliminatee), termAfterDerPreprocessing, eTask.getContext()),
-						PqeTechniques.ONLY_DER);
+				final EliminationTask afterDer = ElimStorePlain.applyNonSddEliminations(services, mgdScript,
+						eTask.update(termAfterDerPreprocessing), PqeTechniques.ONLY_DER);
 				if (!afterDer.getEliminatees().isEmpty()) {
 					throw new AssertionError(" unsuccessful DER");
 				}
@@ -203,8 +202,8 @@ public class ElimStorePlain {
 
 		// Step 3: select-over-store preprocessing
 		final ThreeValuedEquivalenceRelation<Term> tver = new ThreeValuedEquivalenceRelation<>();
-		final ArrayIndexEqualityManager aiem =
-				new ArrayIndexEqualityManager(tver, eTask.getContext().getCriticalConstraint(), logger, mgdScript);
+		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
+				eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger, mgdScript);
 		ArrayOccurrenceAnalysis sosAoa = aoaAfterAntiDerPreprocessing;
 		Term sosTerm = termAfterAntiDerPreprocessing;
 		while (!sosAoa.getArraySelectOverStores().isEmpty()) {
@@ -224,8 +223,7 @@ public class ElimStorePlain {
 		final Term termAfterSos = sosTerm;
 		final ArrayOccurrenceAnalysis aoaAfterSos = sosAoa;
 
-		final EliminationTask eTaskForStoreElimination = new EliminationTask(eTask.getQuantifier(),
-				Collections.singleton(eliminatee), termAfterSos, eTask.getContext());
+		final EliminationTask eTaskForStoreElimination = eTask.update(termAfterSos);
 		final EliminationResult resOfStoreElimination =
 				new Elim1Store(mgdScript, services).elim1(eTaskForStoreElimination);
 		// if (res.getEliminatees().contains(eliminatee)) {
@@ -265,7 +263,7 @@ public class ElimStorePlain {
 		} else {
 			throw new AssertionError();
 		}
-		return new EliminationTask(eTask.getQuantifier(), eliminatees1, matrix, eTask.getContext());
+		return new EliminationTask(eTask.getQuantifier(), eliminatees1, matrix, eTask.getQuantifiedFormulaContext());
 	}
 
 	public static class ElimStorePlainException extends Exception {

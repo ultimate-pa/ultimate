@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
@@ -101,25 +100,27 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 		arrayEliminateesList.sort(Comparator.comparing(Pair<TermVariable, Integer>::getSecond));
 		final List<TermVariable> arrayEliminatees = arrayEliminateesList.stream().map(Pair::getFirst).toList();
 		for (final TermVariable eliminatee : arrayEliminatees) {
-			// We need a new context in which all other eliminatees are considered bound by ancestors.
-			Context newContext;
+			// The singleton elimination task represents a quantified formula that is nested inside a quantified formula
+			// whose quantified variables are the other eliminatees.
+			final Context newContext;
 			{
-				final HashSet<TermVariable> boundByAncestors =
-						new HashSet<>(inputEt.getContext().getBoundByAncestors());
-				for (final TermVariable tv : inputEt.getEliminatees()) {
-					if (tv != eliminatee) {
-						boundByAncestors.add(tv);
-					}
+				final List<TermVariable> otherEliminatees =
+						inputEt.getEliminatees().stream().filter(x -> x != eliminatee).toList();
+				if (otherEliminatees.isEmpty()) {
+					newContext = inputEt.getQuantifiedFormulaContext();
+				} else {
+					newContext = inputEt.getQuantifiedFormulaContext()
+							.constructChildContextForQuantifiedFormula(mScript, otherEliminatees);
 				}
-				newContext = new Context(inputEt.getContext().getCriticalConstraint(), boundByAncestors);
 			}
 			final EliminationTask singletonEliminationTask = new EliminationTask(inputEt.getQuantifier(),
 					Collections.singleton(eliminatee), inputEt.getTerm(), newContext);
 			final EliminationResult er = tryToEliminateArrayEliminateeStep1(singletonEliminationTask);
 			if (er != null) {
-				assert newContext == er.getEliminationTask().getContext() : "illegal change of context";
+				assert newContext == er.getEliminationTask().getQuantifiedFormulaContext() : "illegal change of context";
 				return new EliminationResult(new EliminationTask(inputEt.getQuantifier(), inputEt.getEliminatees(),
-						er.getEliminationTask().getTerm(), inputEt.getContext()), er.getNewEliminatees());
+						er.getEliminationTask().getTerm(), inputEt.getQuantifiedFormulaContext()),
+						er.getNewEliminatees());
 			}
 		}
 		// No array eliminatee.
@@ -141,7 +142,7 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 		final Term resultTerm = QuantifierUtils.applyDualFiniteConnective(mScript, inputEt.getQuantifier(),
 				pair.getFirst(), er.getEliminationTask().getTerm());
 		final EliminationTask resultEliminationTask = new EliminationTask(inputEt.getQuantifier(),
-				inputEt.getEliminatees(), resultTerm, inputEt.getContext());
+				inputEt.getEliminatees(), resultTerm, inputEt.getQuantifiedFormulaContext());
 		return new EliminationResult(resultEliminationTask, er.getNewEliminatees());
 	}
 

@@ -76,7 +76,7 @@ public class QuantifierPushUtilsForLocalEliminatees {
 			final Set<TermVariable> localEliminatees = qualifiedDualJunct2LocalEliminatees.getSecond();
 			final Set<TermVariable> otherEliminatess = new LinkedHashSet<>(currentEt.getEliminatees());
 			otherEliminatess.removeAll(localEliminatees);
-			final Context context = currentEt.getContext().constructChildContextForQuantifiedFormula(
+			final Context context = currentEt.getQuantifiedFormulaContext().constructChildContextForQuantifiedFormula(
 					mgdScript.getScript(), new ArrayList<>(otherEliminatess));
 			final Term tmp = pushLocalEliminateeSetToDualJunct(services, mgdScript, applyDistributivity, pqeTechniques,
 					simplificationTechnique, currentEt.getQuantifier(), currentEt.getTerm(),
@@ -87,7 +87,8 @@ public class QuantifierPushUtilsForLocalEliminatees {
 			}
 			// 20200407 Matthias: Maybe we should simplify the whole dualJunction here,
 			// however in a experiment simplification here was not helpful.
-			currentEt = new EliminationTask(currentEt.getQuantifier(), otherEliminatess, tmp, currentEt.getContext());
+			currentEt = new EliminationTask(currentEt.getQuantifier(), otherEliminatess, tmp,
+					currentEt.getQuantifiedFormulaContext());
 			currentDualFiniteJuncts = QuantifierUtils.getDualFiniteJuncts(currentEt.getQuantifier(), tmp);
 			if (currentDualFiniteJuncts.length <= 1) {
 				return currentEt.toTerm(mgdScript.getScript());

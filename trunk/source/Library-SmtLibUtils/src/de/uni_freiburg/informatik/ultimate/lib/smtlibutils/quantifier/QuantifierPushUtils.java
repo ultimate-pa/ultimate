@@ -146,7 +146,7 @@ public class QuantifierPushUtils {
 					return new Pair<>(false, flattened);
 				}
 				// update EliminationTask, with flattened formula, restart preprocessing
-				currentEt = new EliminationTask(qf, currentEt.getContext());
+				currentEt = new EliminationTask(qf, currentEt.getQuantifiedFormulaContext());
 				continue;
 			}
 
@@ -163,7 +163,7 @@ public class QuantifierPushUtils {
 							// some inner quantifier moved to root node due to simplifications
 							return new Pair<>(false, tmp);
 						} else {
-							currentEt = new EliminationTask(qf, currentEt.getContext());
+							currentEt = new EliminationTask(qf, currentEt.getQuantifiedFormulaContext());
 							continue;
 						}
 						// unreachable line
@@ -188,7 +188,7 @@ public class QuantifierPushUtils {
 							return new Pair<>(false, localsEliminated);
 						} else {
 							// update EliminationTask, restart
-							currentEt = new EliminationTask(qf, currentEt.getContext());
+							currentEt = new EliminationTask(qf, currentEt.getQuantifiedFormulaContext());
 							continue;
 						}
 					} else {
@@ -215,7 +215,7 @@ public class QuantifierPushUtils {
 							return new Pair<>(false, tmp);
 						} else {
 							// update EliminationTask, restart
-							currentEt = new EliminationTask(qf, currentEt.getContext());
+							currentEt = new EliminationTask(qf, currentEt.getQuantifiedFormulaContext());
 							continue;
 						}
 					} else {
@@ -334,10 +334,9 @@ public class QuantifierPushUtils {
 		boolean atLeastOneParameterModified = false;
 		for (int i = 0; i < dualFiniteParams.length; i++) {
 			if (dualFiniteParams[i] instanceof QuantifiedFormula) {
-				final Context contextInsideOuterQuantifiers = et.getContext()
-						.constructChildContextForQuantifiedFormula(mgdScript.getScript(), et.getEliminatees());
-				final Context childContext = contextInsideOuterQuantifiers.constructChildContextForConDis(services,
-						mgdScript, ((ApplicationTerm) et.getTerm()).getFunction(), Arrays.asList(dualFiniteParams), i);
+				final Context childContext = et.constructSubformulaContext(mgdScript.getScript())
+						.constructChildContextForConDis(services, mgdScript,
+								((ApplicationTerm) et.getTerm()).getFunction(), Arrays.asList(dualFiniteParams), i);
 				final Term resultDualFiniteParamI = qe.eliminate(services, mgdScript, applyDistributivity,
 						pqeTechniques, simplificationTechnique, childContext, dualFiniteParams[i]);
 				if (resultDualFiniteParamI != dualFiniteParams[i]) {
