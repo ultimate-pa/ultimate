@@ -26,6 +26,7 @@
  */
 package de.uni_freiburg.informatik.ultimate.smtsolver.external;
 
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Map;
 
@@ -51,6 +52,21 @@ public class SmtCommandUtils {
 		 */
 		@Override
 		String toString();
+	}
+
+	/**
+	 * Streams {@code command} to the solver and, if {@code pw} is not null, to {@code pw}, followed by a line break.
+	 */
+	static void input(final Executor executor, final PrintWriter pw, final SmtCommandWriter command) {
+		if (pw != null) {
+			try {
+				command.write(pw, executor.getTermPrinter());
+			} catch (final IOException e) {
+				throw new AssertionError("a PrintWriter does not throw IOExceptions", e);
+			}
+			pw.println();
+		}
+		executor.input(command);
 	}
 
 	public static class SetLogicCommand implements ISmtCommand<Void> {
@@ -352,25 +368,30 @@ public class SmtCommandUtils {
 
 		public static String buildString(final String fun, final TermVariable[] params, final Sort resultSort,
 				final Term definition) {
-			final PrintTerm pt = new PrintTerm();
-			final StringBuilder sb = new StringBuilder();
-			sb.append("(define-fun ");
-			sb.append(PrintTerm.quoteIdentifier(fun));
-			sb.append(" (");
+			return SmtCommandWriter.toString((out, pt) -> write(out, pt, fun, params, resultSort, definition));
+		}
+
+		/**
+		 * Writes the command that {@link #buildString(String, TermVariable[], Sort, Term)} returns.
+		 */
+		public static void write(final Appendable out, final PrintTerm pt, final String fun,
+				final TermVariable[] params, final Sort resultSort, final Term definition) throws IOException {
+			out.append("(define-fun ");
+			out.append(PrintTerm.quoteIdentifier(fun));
+			out.append(" (");
 			String delim = "";
 			for (final TermVariable t : params) {
-				sb.append(delim);
-				sb.append("(").append(t).append(" ");
-				pt.append(sb, t.getSort());
-				sb.append(")");
+				out.append(delim);
+				out.append("(").append(t.toString()).append(" ");
+				pt.append(out, t.getSort());
+				out.append(")");
 				delim = " ";
 			}
-			sb.append(") ");
-			pt.append(sb, resultSort);
-			sb.append(" ");
-			pt.append(sb, definition);
-			sb.append(")");
-			return sb.toString();
+			out.append(") ");
+			pt.append(out, resultSort);
+			out.append(" ");
+			SmtCommandWriter.append(out, pt, definition);
+			out.append(")");
 		}
 
 		@Override
@@ -386,11 +407,7 @@ public class SmtCommandUtils {
 
 		@Override
 		public Void executeWithExecutor(final Executor executor, final PrintWriter pw) {
-			final String command = toString();
-			if (pw != null) {
-				pw.println(command);
-			}
-			executor.input(command);
+			input(executor, pw, (out, pt) -> write(out, pt, mFun, mParams, mResultSort, mDefinition));
 			executor.parseSuccess();
 			return null;
 		}
@@ -409,7 +426,16 @@ public class SmtCommandUtils {
 		}
 
 		public static String buildString(final Term term) {
-			return "(assert " + term.toString() + ")";
+			return SmtCommandWriter.toString((out, pt) -> write(out, pt, term));
+		}
+
+		/**
+		 * Writes the command that {@link #buildString(Term)} returns, with lets like {@link Term#toString()}.
+		 */
+		public static void write(final Appendable out, final PrintTerm pt, final Term term) throws IOException {
+			out.append("(assert ");
+			SmtCommandWriter.appendLetted(out, pt, term);
+			out.append(")");
 		}
 
 		@Override
@@ -425,11 +451,7 @@ public class SmtCommandUtils {
 
 		@Override
 		public Void executeWithExecutor(final Executor executor, final PrintWriter pw) {
-			final String command = toString();
-			if (pw != null) {
-				pw.println(command);
-			}
-			executor.input(command);
+			input(executor, pw, (out, pt) -> write(out, pt, mTerm));
 			executor.parseSuccess();
 			return null;
 		}
@@ -497,16 +519,22 @@ public class SmtCommandUtils {
 		}
 
 		public static String buildString(final Term... assumptions) {
-			final StringBuilder sb = new StringBuilder("(check-sat-assuming (");
-			final PrintTerm pt = new PrintTerm();
+			return SmtCommandWriter.toString((out, pt) -> write(out, pt, assumptions));
+		}
+
+		/**
+		 * Writes the command that {@link #buildString(Term...)} returns.
+		 */
+		public static void write(final Appendable out, final PrintTerm pt, final Term... assumptions)
+				throws IOException {
+			out.append("(check-sat-assuming (");
 			String sep = "";
 			for (final Term t : assumptions) {
-				sb.append(sep);
-				pt.append(sb, t);
+				out.append(sep);
+				SmtCommandWriter.append(out, pt, t);
 				sep = " ";
 			}
-			sb.append("))");
-			return sb.toString();
+			out.append("))");
 		}
 
 		@Override
@@ -521,11 +549,7 @@ public class SmtCommandUtils {
 
 		@Override
 		public LBool executeWithExecutor(final Executor executor, final PrintWriter pw) {
-			final String command = toString();
-			if (pw != null) {
-				pw.println(command);
-			}
-			executor.input(command);
+			input(executor, pw, (out, pt) -> write(out, pt, mAssumptions));
 			return executor.parseCheckSatResult();
 		}
 	}
@@ -626,17 +650,21 @@ public class SmtCommandUtils {
 		}
 
 		public static String buildString(final Term[] terms) {
-			final StringBuilder command = new StringBuilder();
-			final PrintTerm pt = new PrintTerm();
-			command.append("(get-value (");
+			return SmtCommandWriter.toString((out, pt) -> write(out, pt, terms));
+		}
+
+		/**
+		 * Writes the command that {@link #buildString(Term[])} returns.
+		 */
+		public static void write(final Appendable out, final PrintTerm pt, final Term[] terms) throws IOException {
+			out.append("(get-value (");
 			String sep = "";
 			for (final Term t : terms) {
-				command.append(sep);
-				pt.append(command, t);
+				out.append(sep);
+				SmtCommandWriter.append(out, pt, t);
 				sep = " ";
 			}
-			command.append("))");
-			return command.toString();
+			out.append("))");
 		}
 
 		@Override
