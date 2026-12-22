@@ -186,8 +186,11 @@ public class QuantifierPushUtilsForSubsetPush {
 						et.getQuantifier(), currentDualFiniteJuncts);
 			}
 			{
+				// etForPreprocessing represents a quantified formula at the same position as `et`, hence it gets the
+				// same context. Its subformula context takes also the eliminatees into account that are not
+				// eliminatees of `et`.
 				final EliminationTask etForPreprocessing = new EliminationTask(et.getQuantifier(),
-						new HashSet<>(currentEliminatees), currentDualFiniteJunction, et.getContext());
+						new HashSet<>(currentEliminatees), currentDualFiniteJunction, et.getQuantifiedFormulaContext());
 				final boolean pushLocalEliminatees = false;
 				final boolean pushDualQuantifiersInParams = true;
 				final Pair<Boolean, Term> pair = QuantifierPushUtils.preprocessDualFiniteJunction(services, mgdScript,
@@ -229,9 +232,12 @@ public class QuantifierPushUtilsForSubsetPush {
 				et.getQuantifier(), parti.getFiniteDualJunctsWithEliminatee());
 		final Term quantified = SmtUtils.quantifier(mgdScript.getScript(), et.getQuantifier(),
 				new HashSet<>(minionEliminatees), dualFiniteJunction);
+		// The minions are taken into account when `quantified` is processed, hence we take only the non-minions into
+		// account here. We cannot use the subformula context of `et` because the currentEliminatees may contain
+		// variables that are not eliminatees of `et` and the subformula context of `et` takes the minions into account.
 		final List<TermVariable> nonMinionEliminatees = new ArrayList<>(currentEliminatees);
 		nonMinionEliminatees.removeAll(new HashSet<>(minionEliminatees));
-		final Context parentContext = et.getContext();
+		final Context parentContext = et.getQuantifiedFormulaContext();
 		Context context =
 				parentContext.constructChildContextForQuantifiedFormula(mgdScript.getScript(), nonMinionEliminatees);
 		context = context.constructChildContextForConDis(services, mgdScript,

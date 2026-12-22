@@ -112,7 +112,8 @@ public class DualJunctionAvt extends DualJunctionQuantifierElimination {
 		final Term result = QuantifierUtils.applyCorrespondingFiniteConnective(mScript, inputEt.getQuantifier(),
 				correspondingFiniteJunction);
 		final EliminationTask resultEt =
-				new EliminationTask(inputEt.getQuantifier(), inputEt.getEliminatees(), result, inputEt.getContext());
+				new EliminationTask(inputEt.getQuantifier(), inputEt.getEliminatees(), result,
+						inputEt.getQuantifiedFormulaContext());
 		return new EliminationResult(resultEt, Collections.emptySet());
 	}
 
@@ -228,7 +229,8 @@ public class DualJunctionAvt extends DualJunctionQuantifierElimination {
 							valueAtI, selectFromNewArray);
 					final SolvedBinaryRelation sbr =
 							new DualJunctionDer.DerHelperSbr().solveForSubject(mMgdScript, inputEt.getQuantifier(),
-									eliminatee, derRelation, inputEt.getContext().getBoundByAncestors());
+									eliminatee, derRelation,
+									inputEt.constructSubformulaContext(mScript).getBoundByAncestors());
 					if (sbr != null) {
 						assert sbr.getLeftHandSide() == eliminatee;
 						final List<Term> otherDualFiniteJuncts =

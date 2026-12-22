@@ -248,7 +248,8 @@ public class DualJunctionDml extends DualJunctionQuantifierElimination {
 		final Set<TermVariable> occuingNewEliminatees =
 				et.getEliminatees().stream().filter(x -> newEliminatees.contains(x)).collect(Collectors.toSet());
 		final EliminationTask eliminationTask =
-				new EliminationTask(et.getQuantifier(), originalEliminatees, et.getTerm(), et.getContext());
+				new EliminationTask(et.getQuantifier(), originalEliminatees, et.getTerm(),
+						et.getQuantifiedFormulaContext());
 		return new EliminationResult(eliminationTask, occuingNewEliminatees);
 	}
 
@@ -273,7 +274,7 @@ public class DualJunctionDml extends DualJunctionQuantifierElimination {
 		final Set<TermVariable> remainingEliminatees = new HashSet<>(inputEt.getEliminatees());
 		remainingEliminatees.remove(pmt.getEliminate());
 		final EliminationTask eliminationTask = new EliminationTask(inputEt.getQuantifier(), remainingEliminatees,
-				simplifiedResultTerm, inputEt.getContext());
+				simplifiedResultTerm, inputEt.getQuantifiedFormulaContext());
 		final Set<TermVariable> newEliminatees = new HashSet<>();
 		newEliminatees.add(y);
 		newEliminatees.add(z);
