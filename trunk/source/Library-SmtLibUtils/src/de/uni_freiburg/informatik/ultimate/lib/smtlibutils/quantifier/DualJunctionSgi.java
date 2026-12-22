@@ -72,7 +72,7 @@ public class DualJunctionSgi extends DualJunctionQuantifierElimination {
 	@Override
 	public EliminationResult tryToEliminate(final EliminationTask inputEt) {
 		final Term[] candidateDualFiniteJuncts = QuantifierUtils.getDualFiniteJuncts(inputEt.getQuantifier(),
-				inputEt.getContext().getCriticalConstraint());
+				inputEt.constructSubformulaContext(mScript).getCriticalConstraint());
 		final Term[] qSubformulaDualFiniteJuncts =
 				QuantifierUtils.getDualFiniteJuncts(inputEt.getQuantifier(), inputEt.getTerm());
 		final List<Term> candidateConjunctsList = Arrays.asList(candidateDualFiniteJuncts);
