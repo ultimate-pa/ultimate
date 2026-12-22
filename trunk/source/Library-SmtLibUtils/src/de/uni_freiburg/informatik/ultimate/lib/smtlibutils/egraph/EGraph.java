@@ -31,8 +31,8 @@ public class EGraph implements EGraphInterface {
 	 * This option allows us to toggle whether we detect congruence relations.
 	 */
 	private static final boolean PROCESS_CONGRUENCE = true;
-	private static final boolean ADD_ALL_TERMS = false;
-	private static final boolean PROPOGATE_DISTINCTS_BY_UNION = true;
+	// private static final boolean ADD_ALL_TERMS = false;
+	// private static final boolean PROPOGATE_DISTINCTS_BY_UNION = true;
 	private static final boolean PROCESS_BOOLEAN_EQUALITIES = false;
 	private static final ImmutableSet<String> FUNCTIONS_FOR_CONGRUENCE = ImmutableSet.copyOf(Arrays.asList("select"));
 
@@ -48,7 +48,7 @@ public class EGraph implements EGraphInterface {
 	/**
 	 * Keeps track of {@link Term}s we know to be distinct.
 	 **/
-	private final ScopedHashMap<ImmutableSet<Term>, ImmutableSet<Term>> mDistinctSets;
+	private final ScopedHashMap<Term, ImmutableSet<Term>> mDistinctSets;
 
 	private final SignatureTable mSignatureTable;
 
@@ -81,8 +81,8 @@ public class EGraph implements EGraphInterface {
 		final HashSet<Term> falseSet = new HashSet<>();
 		falseSet.add(falseTerm);
 
-		mDistinctSets.put(mUnionFind.getContainingSet(trueTerm), mUnionFind.getContainingSet(falseTerm));
-		mDistinctSets.put(mUnionFind.getContainingSet(falseTerm), mUnionFind.getContainingSet(trueTerm));
+		mDistinctSets.put(trueTerm, mUnionFind.getContainingSet(falseTerm));
+		mDistinctSets.put(falseTerm, mUnionFind.getContainingSet(trueTerm));
 	}
 
 	/**
@@ -108,7 +108,6 @@ public class EGraph implements EGraphInterface {
 						addTerm(arg);
 						mReprtoFunction.get(mUnionFind.find(arg)).add(appTerm);
 					}
-					// mSignatureTable.enter(appTerm);
 				}
 			}
 
@@ -118,6 +117,26 @@ public class EGraph implements EGraphInterface {
 			// throw new UnsupportedOperationException("Unsupported term type");
 		}
 
+	}
+
+	private void disunion(final Term a, final Term b) {
+		final Term leftRepr = mUnionFind.find(a);
+		final Term rightRepr = mUnionFind.find(b);
+
+		if (!(mDistinctSets.containsKey(leftRepr))) {
+			mDistinctSets.put(leftRepr, ImmutableSet.singleton(rightRepr));
+
+		} else {
+			mDistinctSets.put(leftRepr,
+					ImmutableSet.union(mDistinctSets.get(leftRepr), ImmutableSet.singleton(rightRepr)));
+		}
+		if (!(mDistinctSets.containsKey(rightRepr))) {
+			mDistinctSets.put(rightRepr, ImmutableSet.singleton(leftRepr));
+
+		} else {
+			mDistinctSets.put(rightRepr,
+					ImmutableSet.union(mDistinctSets.get(rightRepr), ImmutableSet.singleton(leftRepr)));
+		}
 	}
 
 	private void processBinaryEqualityRelation(final Term term) {
@@ -130,24 +149,9 @@ public class EGraph implements EGraphInterface {
 			addTerm(rhs);
 
 			if (binaryEqRelation.getRelationSymbol() == RelationSymbol.DISTINCT) {
-				final ImmutableSet<Term> leftEset = mUnionFind.getContainingSet(lhs);
-				final ImmutableSet<Term> rightEset = mUnionFind.getContainingSet(rhs);
-
-				if (!(mDistinctSets.containsKey(leftEset))) {
-					mDistinctSets.put(leftEset, rightEset);
-
-				} else {
-					mDistinctSets.put(leftEset, ImmutableSet.union(leftEset, rightEset));
-				}
-				if (!(mDistinctSets.containsKey(rightEset))) {
-					mDistinctSets.put(rightEset, leftEset);
-
-				} else {
-					mDistinctSets.put(rightEset, ImmutableSet.union(leftEset, rightEset));
-				}
-
+				disunion(lhs, rhs);
 			} else if (binaryEqRelation.getRelationSymbol() == RelationSymbol.EQ) {
-				union(binaryEqRelation.getLhs(), binaryEqRelation.getRhs());
+				union(lhs, rhs);
 			} else {
 				throw new AssertionError("unexpected relation symbol " + binaryEqRelation.getRelationSymbol());
 			}
@@ -171,21 +175,7 @@ public class EGraph implements EGraphInterface {
 				addTerm(lhs);
 				addTerm(rhs);
 
-				final ImmutableSet<Term> leftEset = mUnionFind.getContainingSet(lhs);
-				final ImmutableSet<Term> rightEset = mUnionFind.getContainingSet(rhs);
-
-				if (!(mDistinctSets.containsKey(leftEset))) {
-					mDistinctSets.put(leftEset, rightEset);
-
-				} else {
-					mDistinctSets.put(leftEset, ImmutableSet.union(leftEset, rightEset));
-				}
-				if (!(mDistinctSets.containsKey(rightEset))) {
-					mDistinctSets.put(rightEset, leftEset);
-
-				} else {
-					mDistinctSets.put(rightEset, ImmutableSet.union(leftEset, rightEset));
-				}
+				disunion(lhs, rhs);
 				break;
 			default:
 				break;
@@ -253,18 +243,18 @@ public class EGraph implements EGraphInterface {
 				final LinkedList<ApplicationTerm> listV = mReprtoFunction.get(mUnionFind.find(v));
 				final LinkedList<ApplicationTerm> listW = mReprtoFunction.get(mUnionFind.find(w));
 				if (mUnionFind.find(v) != mUnionFind.find(w)) {
-					if (listV.size() < listW.size()) {
-						for (final ApplicationTerm u : listV) {
-							mSignatureTable.delete(u);
-							pending.add(u);
-						}
-						union(v, w);
-					} else {
+					final Term vRepr = mUnionFind.find(v);
+					union(v, w);
+					if (mUnionFind.find(v).equals(vRepr)) {
 						for (final ApplicationTerm u : listW) {
 							mSignatureTable.delete(u);
 							pending.add(u);
 						}
-						union(v, w);
+					} else {
+						for (final ApplicationTerm u : listV) {
+							mSignatureTable.delete(u);
+							pending.add(u);
+						}
 					}
 				}
 			}
@@ -280,23 +270,21 @@ public class EGraph implements EGraphInterface {
 	/**
 	 * Method that maintains the distinct terms datastructure for a given union.
 	 **/
-	private void unionDistinctTerms(final ImmutableSet<Term> A, final ImmutableSet<Term> B,
-			final ImmutableSet<Term> E) {
-		final ImmutableSet<Term> ADistinct = mDistinctSets.getOrDefault(A, ImmutableSet.empty());
-		final ImmutableSet<Term> BDistinct = mDistinctSets.getOrDefault(B, ImmutableSet.empty());
+	private void unionDistinctTerms(final Term a, final Term b, final Term e) {
+		final ImmutableSet<Term> ADistinct = mDistinctSets.getOrDefault(a, ImmutableSet.empty());
+		final ImmutableSet<Term> BDistinct = mDistinctSets.getOrDefault(b, ImmutableSet.empty());
 
-		ImmutableSet<Term> newDistinct = ImmutableSet.union(ADistinct, BDistinct);
+		final ImmutableSet<Term> newDistinct = ImmutableSet.union(ADistinct, BDistinct);
 
-		if (PROPOGATE_DISTINCTS_BY_UNION) {
-			Set<Term> newDistinctUnioned = new HashSet<>();
-			for (final Term term : newDistinct) {
-				newDistinctUnioned = DataStructureUtils.union(newDistinctUnioned, mUnionFind.getContainingSet(term));
-			}
-			newDistinct = ImmutableSet.of(newDistinctUnioned);
+		for (final Term other : newDistinct) {
+			final Set<Term> oldRemoved = DataStructureUtils
+					.difference(mDistinctSets.getOrDefault(other, ImmutableSet.empty()), newDistinct);
+			mDistinctSets.put(other, ImmutableSet.union(oldRemoved, ImmutableSet.singleton(e)));
 		}
-		mDistinctSets.remove(A);
-		mDistinctSets.remove(B);
-		mDistinctSets.put(E, newDistinct);
+
+		mDistinctSets.remove(a);
+		mDistinctSets.remove(b);
+		mDistinctSets.put(e, newDistinct);
 	}
 
 	/**
@@ -314,12 +302,12 @@ public class EGraph implements EGraphInterface {
 
 		final boolean unioned = mUnionFind.union(a, b);
 		if (unioned) {
-			final ImmutableSet<Term> E = mUnionFind.getContainingSet(a);
-			unionDistinctTerms(A, B, E);
+			final Term e = mUnionFind.find(a);
+			unionDistinctTerms(aRepr, bRepr, e);
 			mReprtoFunction.remove(aRepr);
 			mReprtoFunction.remove(bRepr);
 			aParents.addAll(bParents);
-			mReprtoFunction.put(mUnionFind.find(a), new LinkedList<>(aParents));
+			mReprtoFunction.put(e, new LinkedList<>(aParents));
 		}
 		return unioned;
 	}
@@ -395,12 +383,7 @@ public class EGraph implements EGraphInterface {
 		} else if (literalStatus == EqualityStatus.EQUAL) {
 			return false;
 		}
-		if (!(mDistinctSets.containsKey(mUnionFind.getContainingSet(a)))
-				|| !(mDistinctSets.containsKey(mUnionFind.getContainingSet(b)))) {
-			return false;
-		}
-		return mDistinctSets.get(mUnionFind.getContainingSet(a)).contains(b)
-				|| mDistinctSets.get(mUnionFind.getContainingSet(b)).contains(a);
+		return mDistinctSets.getOrDefault(mUnionFind.find(a), ImmutableSet.empty()).contains(mUnionFind.find(b));
 
 	}
 
