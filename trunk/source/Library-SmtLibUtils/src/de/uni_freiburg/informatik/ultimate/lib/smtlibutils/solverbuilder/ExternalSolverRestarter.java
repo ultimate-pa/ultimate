@@ -40,6 +40,7 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.smtsolver.external.Scriptor;
 import de.uni_freiburg.informatik.ultimate.smtsolver.external.SmtCommandUtils;
+import de.uni_freiburg.informatik.ultimate.smtsolver.external.SmtCommandWriter;
 
 /**
  * Restarts an external solver that died, e.g. of an interrupt from {@link ExternalSolverInterrupter} that arrived just
@@ -72,7 +73,7 @@ public final class ExternalSolverRestarter {
 		final Scriptor scriptor = ExternalSolverInterrupter.findScriptor(script);
 		final CommandRecorder recorder = new CommandRecorder();
 		history.transferHistoryFromRecord(recorder);
-		scriptor.restartAndReplay(recorder.getCommands());
+		scriptor.restartAndReplayCommands(recorder.getCommands());
 	}
 
 	/**
@@ -80,47 +81,52 @@ public final class ExternalSolverRestarter {
 	 * that sorts and definitions can refer to what was declared before, without clashing with the original script.
 	 */
 	private static final class CommandRecorder extends NoopScript {
-		private final List<String> mCommands = new ArrayList<>();
+		private final List<SmtCommandWriter> mCommands = new ArrayList<>();
 
 		CommandRecorder() {
 			setLogic(Logics.ALL);
 		}
 
-		List<String> getCommands() {
+		List<SmtCommandWriter> getCommands() {
 			return mCommands;
 		}
 
 		@Override
 		public void declareSort(final String sort, final int arity) throws SMTLIBException {
 			super.declareSort(sort, arity);
-			mCommands.add(SmtCommandUtils.DeclareSortCommand.buildString(sort, arity));
+			final String command = SmtCommandUtils.DeclareSortCommand.buildString(sort, arity);
+			mCommands.add((out, pt) -> out.append(command));
 		}
 
 		@Override
 		public void defineSort(final String sort, final Sort[] sortParams, final Sort definition)
 				throws SMTLIBException {
 			super.defineSort(sort, sortParams, definition);
-			mCommands.add(SmtCommandUtils.DefineSortCommand.buildString(sort, sortParams, definition));
+			final String command = SmtCommandUtils.DefineSortCommand.buildString(sort, sortParams, definition);
+			mCommands.add((out, pt) -> out.append(command));
 		}
 
 		@Override
 		public void declareFun(final String fun, final Sort[] paramSorts, final Sort resultSort)
 				throws SMTLIBException {
 			super.declareFun(fun, paramSorts, resultSort);
-			mCommands.add(SmtCommandUtils.DeclareFunCommand.buildString(fun, paramSorts, resultSort));
+			final String command = SmtCommandUtils.DeclareFunCommand.buildString(fun, paramSorts, resultSort);
+			mCommands.add((out, pt) -> out.append(command));
 		}
 
 		@Override
 		public void defineFun(final String fun, final TermVariable[] params, final Sort resultSort,
 				final Term definition) throws SMTLIBException {
 			super.defineFun(fun, params, resultSort, definition);
-			mCommands.add(SmtCommandUtils.DefineFunCommand.buildString(fun, params, resultSort, definition));
+			// streamed when replayed, since the definition may be large
+			mCommands.add((out, pt) -> SmtCommandUtils.DefineFunCommand.write(out, pt, fun, params, resultSort,
+					definition));
 		}
 
 		@Override
 		public void push(final int levels) throws SMTLIBException {
 			super.push(levels);
-			mCommands.add("(push " + levels + ")");
+			mCommands.add((out, pt) -> out.append("(push " + levels + ")"));
 		}
 	}
 }

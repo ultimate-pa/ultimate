@@ -36,6 +36,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -49,6 +50,9 @@ import de.uni_freiburg.informatik.ultimate.core.lib.util.MonitoredProcess;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.logic.Assignments;
+import de.uni_freiburg.informatik.ultimate.logic.FormulaLet;
+import de.uni_freiburg.informatik.ultimate.logic.PrintTerm;
+import de.uni_freiburg.informatik.ultimate.logic.QuotedObject;
 import de.uni_freiburg.informatik.ultimate.logic.SMTLIBException;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
@@ -90,6 +94,9 @@ public class Executor {
 	private boolean mKilled;
 	// Counts the check-sats, so that an interrupt never outlives the query it was meant for.
 	private long mQueryCount;
+	// The solver's names of bv2nat and nat2bv, asked for before the first command that contains one of them. Kept when
+	// the solver is restarted, since the command stays the same.
+	private BvIntConversionDialect mBvIntDialect;
 
 	/**
 	 *
@@ -184,6 +191,98 @@ public class Executor {
 		} catch (final IOException e) {
 			throw convertIOException(e);
 		}
+	}
+
+	/**
+	 * Streams one command into the solver, without building it as a {@link String}.
+	 */
+	public void input(final SmtCommandWriter command) {
+		if (mLogger.isDebugEnabled()) {
+			final StringBuilder sb = new StringBuilder();
+			try {
+				command.write(sb, getTermPrinter());
+			} catch (final IOException e) {
+				throw new AssertionError("a StringBuilder does not throw IOExceptions", e);
+			}
+			mLogger.debug(getLogStringPrefix() + " " + sb);
+		}
+		try {
+			command.write(mWriter, getTermPrinter());
+			mWriter.write(System.lineSeparator() + System.lineSeparator());
+			mWriter.flush();
+		} catch (final IOException e) {
+			throw convertIOException(e);
+		} catch (final RuntimeException e) {
+			// PrintTerm wraps the IOException of its Appendable
+			if (e.getCause() instanceof IOException) {
+				throw convertIOException((IOException) e.getCause());
+			}
+			throw e;
+		}
+	}
+
+	/**
+	 * @return the printer for the terms and sorts of the commands to the solver, which writes {@code bv2nat} and
+	 *         {@code nat2bv} under the solver's names. Commands with terms have to be {@link #prepare(Term...)}d first.
+	 */
+	public PrintTerm getTermPrinter() {
+		return new BvIntConversionPrintTerm(mBvIntDialect, mName);
+	}
+
+	/**
+	 * Has to be called before a command with {@code terms} is {@link #input(SmtCommandWriter)}: if they contain a
+	 * conversion between bit-vectors and integers and the solver's names of them are not known yet, it asks the
+	 * solver. This walks the terms once, but only as long as no conversion was found, and only in bit-vector logics.
+	 */
+	public void prepare(final Term... terms) {
+		if (mayNeedBvIntDialect() && BvIntConversionDetector.contains(terms)) {
+			identifyBvIntDialect();
+		}
+	}
+
+	/**
+	 * Like {@link #prepare(Term...)} for a command that prints {@code term} with lets: it finds the conversions while
+	 * it lets the term, without a pass of its own.
+	 *
+	 * @return {@code term} with lets, as {@link Term#toString()} prints it
+	 */
+	public Term prepareLetted(final Term term) {
+		if (!mayNeedBvIntDialect()) {
+			return new FormulaLet().let(term);
+		}
+		final BvIntConversionDetector.Let let = new BvIntConversionDetector.Let();
+		final Term letted = let.let(term);
+		if (let.foundConversion()) {
+			identifyBvIntDialect();
+		}
+		return letted;
+	}
+
+	private boolean mayNeedBvIntDialect() {
+		return mBvIntDialect == null && mScript.getTheory() != null && mScript.getTheory().getLogic().isBitVector();
+	}
+
+	/**
+	 * Asks the solver for its name, and from it for its names of the conversions between bit-vectors and integers.
+	 * Not done before it is needed: Bitwuzla, which has no integers, exits on {@code (get-info :name)}.
+	 */
+	private void identifyBvIntDialect() {
+		final Object[] info;
+		try {
+			input("(get-info :name)");
+			info = parseGetInfoResult();
+		} catch (final SMTLIBException e) {
+			throw new SMTLIBException(BvIntConversionDialect.unsupportedMessage(getLogStringPrefix(),
+					"did not tell its name (" + e.getMessage() + ") and"), e);
+		}
+		if (info.length != 1 || !(info[0] instanceof QuotedObject)) {
+			throw new SMTLIBException(BvIntConversionDialect.unsupportedMessage(getLogStringPrefix(),
+					"answered (get-info :name) with " + Arrays.deepToString(info) + " and"));
+		}
+		final String name = ((QuotedObject) info[0]).getValue();
+		mBvIntDialect = BvIntConversionDialect.fromSolverName(name, getLogStringPrefix());
+		mLogger.info(String.format("%s is %s: sending bv2nat as %s and nat2bv as %s", getLogStringPrefix(), name,
+				mBvIntDialect.getBv2NatName(), mBvIntDialect.getNat2BvName()));
 	}
 
 	public void exit() {

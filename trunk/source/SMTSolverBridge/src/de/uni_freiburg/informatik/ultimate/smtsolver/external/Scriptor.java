@@ -129,7 +129,9 @@ public class Scriptor extends NoopScript {
 	public void defineFun(final String fun, final TermVariable[] params, final Sort resultSort, final Term definition)
 			throws SMTLIBException {
 		super.defineFun(fun, params, resultSort, definition);
-		mExecutor.input(SmtCommandUtils.DefineFunCommand.buildString(fun, params, resultSort, definition));
+		mExecutor.prepare(definition);
+		mExecutor.input((out, pt) -> SmtCommandUtils.DefineFunCommand.write(out, pt, fun, params, resultSort,
+				definition));
 		mExecutor.parseSuccess();
 	}
 
@@ -150,7 +152,8 @@ public class Scriptor extends NoopScript {
 
 	@Override
 	public LBool assertTerm(final Term term) throws SMTLIBException {
-		mExecutor.input(SmtCommandUtils.AssertCommand.buildString(term));
+		final Term letted = mExecutor.prepareLetted(term);
+		mExecutor.input((out, pt) -> SmtCommandUtils.AssertCommand.writeLetted(out, pt, letted));
 		mExecutor.parseSuccess();
 		mStatus = LBool.UNKNOWN;
 		return LBool.UNKNOWN;
@@ -214,6 +217,18 @@ public class Scriptor extends NoopScript {
 	 *            SMT-LIB commands (declarations, definitions, push), in order
 	 */
 	public void restartAndReplay(final List<String> declarations) {
+		restartAndReplayCommands(declarations.stream().<SmtCommandWriter> map(command -> (out, pt) -> out.append(command))
+				.toList());
+	}
+
+	/**
+	 * Like {@link #restartAndReplay(List)}, but streams the commands, so that no large definition has to be built as a
+	 * {@link String}.
+	 *
+	 * @param declarations
+	 *            SMT-LIB commands (declarations, definitions, push), in order
+	 */
+	public void restartAndReplayCommands(final List<SmtCommandWriter> declarations) {
 		try {
 			mExecutor.reset();
 		} catch (final IOException e) {
@@ -223,7 +238,7 @@ public class Scriptor extends NoopScript {
 			mExecutor.input(command);
 			mExecutor.parseSuccess();
 		}
-		for (final String command : declarations) {
+		for (final SmtCommandWriter command : declarations) {
 			mExecutor.input(command);
 			mExecutor.parseSuccess();
 		}
@@ -232,7 +247,8 @@ public class Scriptor extends NoopScript {
 
 	@Override
 	public LBool checkSatAssuming(final Term... assumptions) throws SMTLIBException {
-		mExecutor.input(SmtCommandUtils.CheckSatAssumingCommand.buildString(assumptions));
+		mExecutor.prepare(assumptions);
+		mExecutor.input((out, pt) -> SmtCommandUtils.CheckSatAssumingCommand.write(out, pt, assumptions));
 		mStatus = mExecutor.parseCheckSatResult();
 		return mStatus;
 	}
@@ -265,7 +281,8 @@ public class Scriptor extends NoopScript {
 						+ " of sort " + t.getSort().getRealSort());
 			}
 		}
-		mExecutor.input(SmtCommandUtils.GetValueCommand.buildString(terms));
+		mExecutor.prepare(terms);
+		mExecutor.input((out, pt) -> SmtCommandUtils.GetValueCommand.write(out, pt, terms));
 		return mExecutor.parseGetValueResult();
 	}
 
@@ -299,7 +316,12 @@ public class Scriptor extends NoopScript {
 
 	@Override
 	public Term simplify(final Term term) throws SMTLIBException {
-		mExecutor.input("(simplify " + term + ")");
+		final Term letted = mExecutor.prepareLetted(term);
+		mExecutor.input((out, pt) -> {
+			out.append("(simplify ");
+			SmtCommandWriter.append(out, pt, letted);
+			out.append(")");
+		});
 		return mExecutor.parseTerm();
 	}
 

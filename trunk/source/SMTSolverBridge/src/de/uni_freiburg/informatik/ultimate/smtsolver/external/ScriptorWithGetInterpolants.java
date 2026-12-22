@@ -38,7 +38,6 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceP
 import de.uni_freiburg.informatik.ultimate.logic.AnnotatedTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Annotation;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
-import de.uni_freiburg.informatik.ultimate.logic.PrintTerm;
 import de.uni_freiburg.informatik.ultimate.logic.SMTLIBException;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
@@ -99,40 +98,38 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		return super.mExecutor;
 	}
 
-	private static String buildInterpolationCommand(final String initialCommand, final Term[] partition) {
-		final StringBuilder command = new StringBuilder();
-		final PrintTerm pt = new PrintTerm();
-		command.append(initialCommand);
-		String sep = "";
-		for (final Term t : partition) {
-			command.append(sep);
-			pt.append(command, t);
-			sep = " ";
-		}
-		command.append(")");
-		return command.toString();
+	private static SmtCommandWriter interpolationCommand(final String initialCommand, final Term[] partition) {
+		return (out, pt) -> {
+			out.append(initialCommand);
+			String sep = "";
+			for (final Term t : partition) {
+				out.append(sep);
+				SmtCommandWriter.append(out, pt, t);
+				sep = " ";
+			}
+			out.append(")");
+		};
 	}
 
-	private static String buildInterpolationCommand(final String initialCommand, final Term[] partition,
+	private static SmtCommandWriter interpolationCommand(final String initialCommand, final Term[] partition,
 			final int[] startOfSubtree) {
-		final StringBuilder command = new StringBuilder();
-		final PrintTerm pt = new PrintTerm();
-		command.append(initialCommand);
-		pt.append(command, partition[0]);
-		for (int i = 1; i < partition.length; ++i) {
-			int prevStart = startOfSubtree[i - 1];
-			while (startOfSubtree[i] < prevStart) {
-				command.append(')');
-				prevStart = startOfSubtree[prevStart - 1];
+		return (out, pt) -> {
+			out.append(initialCommand);
+			SmtCommandWriter.append(out, pt, partition[0]);
+			for (int i = 1; i < partition.length; ++i) {
+				int prevStart = startOfSubtree[i - 1];
+				while (startOfSubtree[i] < prevStart) {
+					out.append(')');
+					prevStart = startOfSubtree[prevStart - 1];
+				}
+				out.append(' ');
+				if (startOfSubtree[i] == i) {
+					out.append('(');
+				}
+				SmtCommandWriter.append(out, pt, partition[i]);
 			}
-			command.append(' ');
-			if (startOfSubtree[i] == i) {
-				command.append('(');
-			}
-			pt.append(command, partition[i]);
-		}
-		command.append(')');
-		return command.toString();
+			out.append(')');
+		};
 	}
 
 	private interface IInterpolationAdapter {
@@ -167,13 +164,13 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		}
 
 		private void sendInterpolationCommand(final Term[] partition) {
-			final String command = buildInterpolationCommand(CMD, partition);
-			getExecutor().input(command);
+			getExecutor().prepare(partition);
+			getExecutor().input(interpolationCommand(CMD, partition));
 		}
 
 		private void sendInterpolationCommand(final Term[] partition, final int[] startOfSubtree) {
-			final String command = buildInterpolationCommand(CMD, partition, startOfSubtree);
-			getExecutor().input(command);
+			getExecutor().prepare(partition);
+			getExecutor().input(interpolationCommand(CMD, partition, startOfSubtree));
 		}
 
 		private Term[] readInterpolants() {
@@ -203,13 +200,13 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		}
 
 		private void sendInterpolationCommand(final Term[] partition) {
-			final String command = buildInterpolationCommand(CMD, partition);
-			getExecutor().input(command);
+			getExecutor().prepare(partition);
+			getExecutor().input(interpolationCommand(CMD, partition));
 		}
 
 		private void sendInterpolationCommand(final Term[] partition, final int[] startOfSubtree) {
-			final String command = buildInterpolationCommand(CMD, partition, startOfSubtree);
-			getExecutor().input(command);
+			getExecutor().prepare(partition);
+			getExecutor().input(interpolationCommand(CMD, partition, startOfSubtree));
 		}
 
 		private Term[] readInterpolants() {
@@ -268,23 +265,17 @@ public class ScriptorWithGetInterpolants extends Scriptor {
 		}
 
 		private void sendInterpolationCommand(final Term[] partition) {
-			final StringBuilder command = new StringBuilder();
-			final PrintTerm pt = new PrintTerm();
-			command.append(CMD);
-			String sep = "";
-			for (final Term t : partition) {
-				command.append(sep);
-				pt.append(command, t);
-				sep = " ";
-			}
-			command.append("))");
-
-			getExecutor().input(command.toString());
+			final SmtCommandWriter command = interpolationCommand(CMD, partition);
+			getExecutor().prepare(partition);
+			getExecutor().input((out, pt) -> {
+				command.write(out, pt);
+				out.append(")");
+			});
 		}
 
 		private void sendInterpolationCommand(final Term[] partition, final int[] startOfSubtree) {
-			final String command = buildInterpolationCommand(CMD, partition, startOfSubtree);
-			getExecutor().input(command);
+			getExecutor().prepare(partition);
+			getExecutor().input(interpolationCommand(CMD, partition, startOfSubtree));
 		}
 
 		private Term readInterpolants() {
