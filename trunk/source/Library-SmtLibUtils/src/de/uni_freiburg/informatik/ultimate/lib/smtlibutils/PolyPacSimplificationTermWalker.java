@@ -83,6 +83,14 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	private static final boolean APPLY_EQUALITY_PROPAGATION = false;
 
 	/**
+	 * Equality propagation based on a
+	 * {@link de.uni_freiburg.informatik.ultimate.util.datastructures.ThreeValuedEquivalenceRelation}, see
+	 * {@link TverEqualityPropagation}. Replaces in particular variables by literals, hence constant propagation is
+	 * probably not needed if you enable this.
+	 */
+	private static final boolean APPLY_TVER_EQUALITY_PROPAGATION = false;
+
+	/**
 	 * Try to simplify modulo terms.
 	 */
 	private static final boolean APPLY_MODULO_SIMPLIFICATION = true;
@@ -141,6 +149,9 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 		Term result = term;
 		if (APPLY_EQUALITY_PROPAGATION) {
 			result = SimplificationUtils.applyEqualityPropagation(mMgdScript, context, result);
+		}
+		if (APPLY_TVER_EQUALITY_PROPAGATION) {
+			result = TverEqualityPropagation.apply(mMgdScript, context, result);
 		}
 		if (APPLY_CONSTANT_PROPAGATION) {
 			result = SimplificationUtils.applyConstantPropagation(mMgdScript, context, result);
