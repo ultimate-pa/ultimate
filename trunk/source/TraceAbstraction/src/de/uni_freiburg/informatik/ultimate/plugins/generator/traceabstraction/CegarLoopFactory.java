@@ -59,7 +59,7 @@ import de.uni_freiburg.informatik.ultimate.lib.proofs.IProofProducer;
 import de.uni_freiburg.informatik.ultimate.lib.proofs.floydhoare.IFloydHoareAnnotation;
 import de.uni_freiburg.informatik.ultimate.lib.proofs.floydhoare.NwaHoareProofProducer;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.BacktranslatingProofProducer;
-import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.FiniteAutomaton2IDPAutomaton;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.FiniteAutomaton2PriorityIDPAutomaton;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.IInitialAbstractionProvider;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.NwaInitialAbstractionProvider;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.PartialOrderAbstractionProvider;
@@ -190,8 +190,8 @@ public class CegarLoopFactory<L extends IIcfgTransition<?>> {
 				}
 				final var initialAbstr = createPartialOrderAbstraction(services, predicateFactory,
 						stateFactoryForRefinement, root, errorLocs);
-				final var idpAutomaton =
-						new FiniteAutomaton2IDPAutomaton<>(initialAbstr, s -> ((IMLPredicate) s).getProgramPoints());
+				final var idpAutomaton = new FiniteAutomaton2PriorityIDPAutomaton<>(initialAbstr,
+						s -> ((IMLPredicate) s).getProgramPoints());
 				final var porCegar = new PartialOrderCegarLoop<>(name, idpAutomaton, root, csToolkit, predicateFactory,
 						mPrefs, errorLocs, services,
 						mIndependenceProviderFactory.createProviders(root, predicateFactory), mTransitionClazz,

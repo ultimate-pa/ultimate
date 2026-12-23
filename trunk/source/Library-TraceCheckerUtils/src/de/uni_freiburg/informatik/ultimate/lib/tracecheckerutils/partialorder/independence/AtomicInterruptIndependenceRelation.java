@@ -231,6 +231,9 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 						.collect(Collectors.toSet());
 		final var interruptVars = DataStructureUtils.union(regionVarsA, regionVarsB);
 		final var independentConjuncts = getIndependentConjuncts(state, interruptVars);
+		if (independentConjuncts.isEmpty()) {
+			return null;
+		}
 		return mConstructConjunctedContext.apply(independentConjuncts);
 	}
 
