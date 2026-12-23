@@ -239,7 +239,7 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		final List<IPredicate> independentConjuncts = new ArrayList<>();
 		final var conjuncts = mGetContextConjuncts.apply(state);
 		for (final IPredicate predicate : conjuncts) {
-			if (!DataStructureUtils.haveNonEmptyIntersection(interruptVars, predicate.getVars())) {
+			if (DataStructureUtils.haveEmptyIntersection(interruptVars, predicate.getVars())) {
 				independentConjuncts.add(predicate);
 			}
 		}

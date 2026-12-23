@@ -4,7 +4,7 @@ void __ULTIMATE_set_priority(int irq, int priority);
 enum { IRQ_A = 1, IRQ_B = 2 };
 
 bool m_allocated = false;
-int ptr = 0;
+int *ptr = NULL;
 
 //@ interrupt masking enable IRQ_A;
 void enable_a(void);
@@ -19,7 +19,7 @@ void handler_a(void)
     __ULTIMATE_set_priority(1, 2);
     __ULTIMATE_set_priority(2, 1);
     m_allocated = true;
-    ptr = 1;
+    ptr = malloc(sizeof(int));
     __ULTIMATE_set_priority(1, 1);
     __ULTIMATE_set_priority(2, 2);
     }
@@ -29,7 +29,7 @@ void handler_a(void)
 void handler_b(void)
 {
     if (m_allocated) {
-      assert(ptr != 0);
+      assert(ptr);
       ptr = 42;
 }
 }

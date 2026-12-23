@@ -16,6 +16,7 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.VpAlphabet;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingCallTransition;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingInternalTransition;
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.OutgoingReturnTransition;
+import de.uni_freiburg.informatik.ultimate.automata.statefactory.IEmptyStackStateFactory;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptAnnotation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.InterruptAnnotation.ISRLocation;
 import de.uni_freiburg.informatik.ultimate.cdt.translation.implementation.base.idps.SetPriorityAnnotation;
@@ -31,6 +32,7 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 		implements INwaOutgoingLetterAndTransitionProvider<L, IPredicate> {
 	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mFiniteAutomaton;
 	private final Function<IPredicate, IcfgLocation[]> mState2LocationsFunction;
+	private final PriorityStateFactory mStateFactory;
 	private final Map<IElement, InterruptAnnotation> mInterruptAnnotations = new HashMap<>();
 	private final Map<IPredicate, Set<L>> mLettersInternal = new HashMap<>();
 
@@ -46,6 +48,7 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 			final Function<IPredicate, IcfgLocation[]> state2Locations) {
 		mFiniteAutomaton = operand;
 		mState2LocationsFunction = state2Locations;
+		mStateFactory = new PriorityStateFactory(operand.getEmptyStackState());
 	}
 
 	@Override
@@ -82,8 +85,8 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 		final var underlyingSucc = mFiniteAutomaton.internalSuccessors(predState.getUnderlying(), letter);
 		final Set<OutgoingInternalTransition<L, IPredicate>> outgoingTransitions = new HashSet<>();
 		for (final OutgoingInternalTransition<L, IPredicate> outgoingInternalTransition : underlyingSucc) {
-			final var newState =
-					new PriorityStatePredicate((IMLPredicate) outgoingInternalTransition.getSucc(), newPriorities);
+			final var newState = mStateFactory
+					.getOrCreatePriorityState((IMLPredicate) outgoingInternalTransition.getSucc(), newPriorities);
 			assert newState != null;
 			outgoingTransitions.add(new OutgoingInternalTransition<>(letter, newState));
 		}
@@ -132,7 +135,7 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 				maxLocation = icfgLocation;
 			}
 		}
-		assert (maxPrio != BigInteger.ONE) || activeIsrLocations.size() == 1;
+		assert (!BigInteger.ONE.equals(maxPrio)) || activeIsrLocations.size() == 1;
 		assert maxLocation != null;
 		return new Pair<>(maxLocation, maxPrio);
 	}
@@ -199,15 +202,14 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 
 	@Override
 	public IPredicate getEmptyStackState() {
-		// TODO: What is the priority mapping for the empty stack state?
-		return new PriorityStatePredicate((IMLPredicate) mFiniteAutomaton.getEmptyStackState(), new HashMap<>());
+		return mStateFactory.createEmptyStackState();
 	}
 
 	@Override
 	public Iterable<IPredicate> getInitialStates() {
 		final var priorityStates = new HashSet<IPredicate>();
 		for (final IPredicate initS : mFiniteAutomaton.getInitialStates()) {
-			priorityStates.add(new PriorityStatePredicate((IMLPredicate) initS, new HashMap<>()));
+			priorityStates.add(mStateFactory.getOrCreatePriorityState((IMLPredicate) initS, new HashMap<>()));
 		}
 		return priorityStates;
 	}
@@ -225,6 +227,8 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 
 	@Override
 	public int size() {
+		// TODO: Size can be larger than the underlying automaton due to multiple State x Priorities combinations. What
+		// should we return here? Number of (currently) constructed states by the factory?
 		return mFiniteAutomaton.size();
 	}
 
@@ -256,6 +260,31 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 
 		public BigInteger getIRQStatePriority(final Integer irq) {
 			return mAnnotation.get(irq);
+		}
+	}
+
+	/**
+	 * State factory for PriorityStatePredicate which ensures unique state objects for each pair of control state and
+	 * priority mapping.
+	 */
+	public class PriorityStateFactory implements IEmptyStackStateFactory<IPredicate> {
+		private final IPredicate mEmptyStack;
+		private final Map<Pair<IMLPredicate, Map<Integer, BigInteger>>, PriorityStatePredicate> mPriorityStates =
+				new HashMap<>();
+
+		public PriorityStateFactory(final IPredicate emptyStack) {
+			mEmptyStack = emptyStack;
+		}
+
+		public PriorityStatePredicate getOrCreatePriorityState(final IMLPredicate state,
+				final Map<Integer, BigInteger> priorities) {
+			return mPriorityStates.computeIfAbsent(new Pair<>(state, Map.copyOf(priorities)),
+					p -> new PriorityStatePredicate(p.getFirst(), p.getSecond()));
+		}
+
+		@Override
+		public IPredicate createEmptyStackState() {
+			return mEmptyStack;
 		}
 	}
 }
