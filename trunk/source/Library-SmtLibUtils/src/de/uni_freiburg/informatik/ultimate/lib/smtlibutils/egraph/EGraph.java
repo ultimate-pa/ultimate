@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.Set;
+import java.util.Stack;
 
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
@@ -34,7 +34,8 @@ public class EGraph implements EGraphInterface {
 	// private static final boolean ADD_ALL_TERMS = false;
 	// private static final boolean PROPOGATE_DISTINCTS_BY_UNION = true;
 	private static final boolean PROCESS_BOOLEAN_EQUALITIES = false;
-	private static final ImmutableSet<String> FUNCTIONS_FOR_CONGRUENCE = ImmutableSet.copyOf(Arrays.asList("select"));
+	private static final ImmutableSet<String> FUNCTIONS_FOR_CONGRUENCE = ImmutableSet.copyOf(
+			Arrays.asList("select", "store", "bvadd", "bvsub", "bvsdiv", "bvudiv", "+", "-", "mod", "*", "div"));
 
 	private final IUltimateServiceProvider mServices;
 	private final ManagedScript mMgdScript;
@@ -52,9 +53,11 @@ public class EGraph implements EGraphInterface {
 
 	private final SignatureTable mSignatureTable;
 
-	private final ScopedHashMap<Term, LinkedList<ApplicationTerm>> mReprtoFunction;
+	private final ScopedHashMap<Term, ScopedHashSet<ApplicationTerm>> mReprtoFunction;
 
 	private final ScopedHashSet<ApplicationTerm> mTrackedApplicationTerms;
+
+	private final Stack<Boolean> mInconsistent;
 
 	/**
 	 * Constructs a new empty egraph
@@ -65,6 +68,7 @@ public class EGraph implements EGraphInterface {
 		mSignatureTable = new SignatureTable(mUnionFind);
 		mReprtoFunction = new ScopedHashMap<>();
 		mTrackedApplicationTerms = new ScopedHashSet<>();
+		mInconsistent = new Stack<>();
 
 		mMgdScript = mgdScript;
 		mServices = services;
@@ -83,6 +87,11 @@ public class EGraph implements EGraphInterface {
 
 		mDistinctSets.put(trueTerm, mUnionFind.getContainingSet(falseTerm));
 		mDistinctSets.put(falseTerm, mUnionFind.getContainingSet(trueTerm));
+
+		mReprtoFunction.put(falseTerm, new ScopedHashSet<>());
+		mReprtoFunction.put(trueTerm, new ScopedHashSet<>());
+
+		mInconsistent.push(false);
 	}
 
 	/**
@@ -94,14 +103,16 @@ public class EGraph implements EGraphInterface {
 			// relation so that we do not need
 			// to check for deep equality later on
 			mUnionFind.findAndConstructEquivalenceClassIfNeeded(term);
-			mReprtoFunction.putIfAbsent(mUnionFind.find(term), new LinkedList<>());
+			mDistinctSets.putIfAbsent(mUnionFind.find(term), ImmutableSet.empty());
+			mReprtoFunction.putIfAbsent(mUnionFind.find(term), new ScopedHashSet<>());
 		} else if (term instanceof ApplicationTerm) {
 			final ApplicationTerm appTerm = (ApplicationTerm) term;
 
 			final Term representative = mUnionFind.find(appTerm);
 			if (representative == null) {
 				mUnionFind.makeEquivalenceClass(appTerm);
-				mReprtoFunction.putIfAbsent(mUnionFind.find(term), new LinkedList<>());
+				mDistinctSets.put(mUnionFind.find(term), ImmutableSet.empty());
+				mReprtoFunction.putIfAbsent(mUnionFind.find(term), new ScopedHashSet<>());
 				if (FUNCTIONS_FOR_CONGRUENCE.contains(appTerm.getFunction().getName())) {
 					mTrackedApplicationTerms.add(appTerm);
 					for (final Term arg : appTerm.getParameters()) {
@@ -113,7 +124,8 @@ public class EGraph implements EGraphInterface {
 
 		} else {
 			mUnionFind.findAndConstructEquivalenceClassIfNeeded(term);
-			mReprtoFunction.putIfAbsent(mUnionFind.find(term), new LinkedList<>());
+			mDistinctSets.putIfAbsent(mUnionFind.find(term), ImmutableSet.empty());
+			mReprtoFunction.putIfAbsent(mUnionFind.find(term), new ScopedHashSet<>());
 			// throw new UnsupportedOperationException("Unsupported term type");
 		}
 
@@ -122,6 +134,11 @@ public class EGraph implements EGraphInterface {
 	private void disunion(final Term a, final Term b) {
 		final Term leftRepr = mUnionFind.find(a);
 		final Term rightRepr = mUnionFind.find(b);
+
+		if (leftRepr == rightRepr) {
+			mInconsistent.pop();
+			mInconsistent.push(true);
+		}
 
 		if (!(mDistinctSets.containsKey(leftRepr))) {
 			mDistinctSets.put(leftRepr, ImmutableSet.singleton(rightRepr));
@@ -230,6 +247,7 @@ public class EGraph implements EGraphInterface {
 		while (!pending.isEmpty()) {
 			combine.clear();
 			for (final ApplicationTerm appTerm : pending) {
+				assert mUnionFind.find(appTerm) != null;
 				if (mSignatureTable.query(appTerm) == null) {
 					mSignatureTable.enter(appTerm);
 				} else {
@@ -240,8 +258,10 @@ public class EGraph implements EGraphInterface {
 			for (final Pair<ApplicationTerm, ApplicationTerm> pair : combine) {
 				final ApplicationTerm v = pair.getFirst();
 				final ApplicationTerm w = pair.getSecond();
-				final LinkedList<ApplicationTerm> listV = mReprtoFunction.get(mUnionFind.find(v));
-				final LinkedList<ApplicationTerm> listW = mReprtoFunction.get(mUnionFind.find(w));
+				assert mUnionFind.find(v) != null;
+				assert mUnionFind.find(w) != null;
+				final ScopedHashSet<ApplicationTerm> listV = mReprtoFunction.get(mUnionFind.find(v));
+				final ScopedHashSet<ApplicationTerm> listW = mReprtoFunction.get(mUnionFind.find(w));
 				if (mUnionFind.find(v) != mUnionFind.find(w)) {
 					final Term vRepr = mUnionFind.find(v);
 					union(v, w);
@@ -249,11 +269,13 @@ public class EGraph implements EGraphInterface {
 						for (final ApplicationTerm u : listW) {
 							mSignatureTable.delete(u);
 							pending.add(u);
+							assert mUnionFind.find(u) != null;
 						}
 					} else {
 						for (final ApplicationTerm u : listV) {
 							mSignatureTable.delete(u);
 							pending.add(u);
+							assert mUnionFind.find(u) != null;
 						}
 					}
 				}
@@ -277,9 +299,12 @@ public class EGraph implements EGraphInterface {
 		final ImmutableSet<Term> newDistinct = ImmutableSet.union(ADistinct, BDistinct);
 
 		for (final Term other : newDistinct) {
-			final Set<Term> oldRemoved = DataStructureUtils
-					.difference(mDistinctSets.getOrDefault(other, ImmutableSet.empty()), newDistinct);
-			mDistinctSets.put(other, ImmutableSet.union(oldRemoved, ImmutableSet.singleton(e)));
+			final ImmutableSet<Term> otherSet = mDistinctSets.getOrDefault(other, ImmutableSet.empty());
+			final Set<Term> newSet = DataStructureUtils.getFreshSet(otherSet, otherSet.size());
+			newSet.remove(a);
+			newSet.remove(b);
+			newSet.add(e);
+			mDistinctSets.put(other, ImmutableSet.of(newSet));
 		}
 
 		mDistinctSets.remove(a);
@@ -297,8 +322,13 @@ public class EGraph implements EGraphInterface {
 		final Term aRepr = mUnionFind.find(a);
 		final Term bRepr = mUnionFind.find(b);
 
-		final LinkedList<ApplicationTerm> aParents = mReprtoFunction.get(aRepr);
-		final LinkedList<ApplicationTerm> bParents = mReprtoFunction.get(bRepr);
+		final ScopedHashSet<ApplicationTerm> aParents = mReprtoFunction.get(aRepr);
+		final ScopedHashSet<ApplicationTerm> bParents = mReprtoFunction.get(bRepr);
+
+		if (mDistinctSets.get(aRepr).contains(bRepr)) {
+			mInconsistent.pop();
+			mInconsistent.push(true);
+		}
 
 		final boolean unioned = mUnionFind.union(a, b);
 		if (unioned) {
@@ -306,8 +336,11 @@ public class EGraph implements EGraphInterface {
 			unionDistinctTerms(aRepr, bRepr, e);
 			mReprtoFunction.remove(aRepr);
 			mReprtoFunction.remove(bRepr);
-			aParents.addAll(bParents);
-			mReprtoFunction.put(e, new LinkedList<>(aParents));
+			final ScopedHashSet<ApplicationTerm> newParents = new ScopedHashSet<>();
+			newParents.addAll(aParents);
+			newParents.addAll(bParents);
+
+			mReprtoFunction.put(e, newParents);
 		}
 		return unioned;
 	}
@@ -318,6 +351,10 @@ public class EGraph implements EGraphInterface {
 	 **/
 	@Override
 	public Implication isImplied(final Term term) {
+		if (isInconsistent()) {
+			return Implication.IMPLIED;
+
+		}
 		final BinaryEqualityRelation binaryEqRelation = BinaryEqualityRelation.convert(term);
 		if (binaryEqRelation != null) {
 			final Term lhs = binaryEqRelation.getLhs();
@@ -411,13 +448,20 @@ public class EGraph implements EGraphInterface {
 		return representativeMap;
 	}
 
-	public void beginScope() {
+	public boolean isInconsistent() {
+		return mInconsistent.peek();
+	}
 
+	public void beginScope() {
 		mUnionFind.beginScope();
 		mDistinctSets.beginScope();
+		for (final ScopedHashSet<ApplicationTerm> s : mReprtoFunction.values()) {
+			s.beginScope();
+		}
 		mReprtoFunction.beginScope();
 		mTrackedApplicationTerms.beginScope();
 		mSignatureTable.beginScope();
+		mInconsistent.push(mInconsistent.peek());
 
 	}
 
@@ -425,8 +469,12 @@ public class EGraph implements EGraphInterface {
 		mUnionFind.endScope();
 		mDistinctSets.endScope();
 		mReprtoFunction.endScope();
+		for (final ScopedHashSet<ApplicationTerm> s : mReprtoFunction.values()) {
+			s.endScope();
+		}
 		mTrackedApplicationTerms.endScope();
 		mSignatureTable.endScope();
+		mInconsistent.pop();
 	}
 
 }

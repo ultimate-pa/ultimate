@@ -86,7 +86,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (= x y) (= y 5))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "5", EqualityStatus.EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -99,7 +99,7 @@ public class EGraphTest {
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.EQUAL));
 		expectedRelations.add(new ExpectedRelation("(select a x)", "(select a y)", EqualityStatus.EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -112,7 +112,7 @@ public class EGraphTest {
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.EQUAL));
 		expectedRelations.add(new ExpectedRelation("(select a x)", "(select b x)", EqualityStatus.EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -125,7 +125,7 @@ public class EGraphTest {
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.EQUAL));
 		expectedRelations.add(new ExpectedRelation("(select a x)", "(select b y)", EqualityStatus.EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -136,7 +136,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (= x (select a x)) (= y (select a (select a x))))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("(select a (select a x))", "x", EqualityStatus.EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -146,7 +146,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (distinct x y) (= y z))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "z", EqualityStatus.NOT_EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -156,7 +156,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (distinct x y) (distinct x z)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("y", "z", EqualityStatus.UNKNOWN));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -168,7 +168,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (= i (select a x)) (= j (select a y)) (not (= i j)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -180,7 +180,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (= i (select a x)) (= j (select a y)) (not (= x y)))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("i", "j", EqualityStatus.UNKNOWN));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -193,7 +193,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and (= i (select a x)) (= j (select a y)) (= i j))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.UNKNOWN));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -202,7 +202,7 @@ public class EGraphTest {
 		final String formulaAsString = "(<= x y)";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.UNKNOWN));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -211,7 +211,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and x y)";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -220,7 +220,7 @@ public class EGraphTest {
 		final String formulaAsString = "(and x (not y))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -229,7 +229,7 @@ public class EGraphTest {
 		final String formulaAsString = "(<= (+ x 1) y)";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -238,7 +238,7 @@ public class EGraphTest {
 		final String formulaAsString = "(< x y)";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
 	}
 
 	@Test
@@ -247,12 +247,20 @@ public class EGraphTest {
 		final String formulaAsString = "(and (= x 1) (= y 2))";
 		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
 		expectedRelations.add(new ExpectedRelation("x", "y", EqualityStatus.NOT_EQUAL));
-		runEGraphTest(funDecls, formulaAsString, expectedRelations, mServices, mLogger, mMgdScript);
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, false, mServices, mLogger, mMgdScript);
+	}
+
+	@Test
+	public void inconsistent01() {
+		final FunDecl[] funDecls = { new FunDecl(SmtSortUtils::getIntSort, "x", "y", "z") };
+		final String formulaAsString = "(and (= x y) (= y z) (distinct x z))";
+		final ArrayList<ExpectedRelation> expectedRelations = new ArrayList<>();
+		runEGraphTest(funDecls, formulaAsString, expectedRelations, true, mServices, mLogger, mMgdScript);
 	}
 
 	static void runEGraphTest(final FunDecl[] funDecls, final String conjunctAsString,
-			final ArrayList<ExpectedRelation> expectedRelations, final IUltimateServiceProvider services,
-			final ILogger logger, final ManagedScript mgdScript) {
+			final ArrayList<ExpectedRelation> expectedRelations, final boolean expectInconsistent,
+			final IUltimateServiceProvider services, final ILogger logger, final ManagedScript mgdScript) {
 		for (final FunDecl funDecl : funDecls) {
 			funDecl.declareFuns(mgdScript.getScript());
 		}
@@ -275,5 +283,8 @@ public class EGraphTest {
 			}
 		}
 		assert allExpectedRelationsHold;
+		if (expectInconsistent) {
+			assert egraph.isInconsistent();
+		}
 	}
 }
