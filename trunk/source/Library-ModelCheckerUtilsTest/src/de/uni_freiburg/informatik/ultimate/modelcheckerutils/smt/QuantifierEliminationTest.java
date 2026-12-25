@@ -141,7 +141,7 @@ public class QuantifierEliminationTest {
 	public static Sort getArrayBv64Bv8Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getBitvectorSort8(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv32Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getBitvectorSort32(script));
 	}
@@ -157,15 +157,15 @@ public class QuantifierEliminationTest {
 	public static Sort getArrayBv32Bv32Bv32Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort32(script), getArrayBv32Bv32Sort(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv64Bv8Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getArrayBv64Bv8Sort(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv64Bv32Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getArrayBv64Bv32Sort(script));
 	}
-	
+
 	public static Sort getArrayBv64Bv64Bv64Sort(final Script script) {
 		return SmtSortUtils.getArraySort(script, getBitvectorSort64(script), getArrayBv64Bv64Sort(script));
 	}
@@ -313,8 +313,8 @@ public class QuantifierEliminationTest {
 
 	static void runQuantifierEliminationTest(final FunDecl[] funDecls, final String eliminationInputAsString,
 			final String expectedResultAsString, final boolean expectQuantifierFreeResult,
-			final IUltimateServiceProvider services, final ILogger logger, final ManagedScript mgdScript,
-			final QuantifierEliminationTestCsvWriter csvWriter) {
+			final SimplificationTechnique simplificationTechnique, final IUltimateServiceProvider services,
+			final ILogger logger, final ManagedScript mgdScript, final QuantifierEliminationTestCsvWriter csvWriter) {
 		final Term preprocessedInput = prepareTestInput(funDecls, eliminationInputAsString, services, mgdScript);
 		final Term expectedResultAsTerm;
 		if (expectedResultAsString == null) {
@@ -323,8 +323,8 @@ public class QuantifierEliminationTest {
 			expectedResultAsTerm = TermParseUtils.parseTerm(mgdScript.getScript(), expectedResultAsString);
 		}
 		final String testId = ReflectionUtil.getCallerMethodName(3);
-		runQuantifierEliminationTest(preprocessedInput, expectedResultAsTerm, expectQuantifierFreeResult, testId,
-				services, logger, mgdScript, csvWriter);
+		runQuantifierEliminationTest(preprocessedInput, expectedResultAsTerm, expectQuantifierFreeResult,
+				simplificationTechnique, testId, services, logger, mgdScript, csvWriter);
 		if (CHECK_ALSO_NEGATED_INPUTS) {
 			final Term negatedInput = NnfTransformer.apply(services, mgdScript, QuantifierHandling.KEEP,
 					SmtUtils.not(mgdScript.getScript(), preprocessedInput));
@@ -336,7 +336,7 @@ public class QuantifierEliminationTest {
 						SmtUtils.not(mgdScript.getScript(), expectedResultAsTerm));
 			}
 			runQuantifierEliminationTest(negatedInput, negatedExpectedResult, expectQuantifierFreeResult,
-					testId + "_negated", services, logger, mgdScript, csvWriter);
+					SimplificationTechnique.SIMPLIFY_DDA2, testId + "_negated", services, logger, mgdScript, csvWriter);
 		}
 	}
 
@@ -356,12 +356,13 @@ public class QuantifierEliminationTest {
 	}
 
 	private static void runQuantifierEliminationTest(final Term preprocessedInput, final Term expectedResult,
-			final boolean expectQuantifierFreeResult, final String testId, final IUltimateServiceProvider services,
-			final ILogger logger, final ManagedScript mgdScript, final QuantifierEliminationTestCsvWriter csvWriter) {
+			final boolean expectQuantifierFreeResult, final SimplificationTechnique simplificationTechnique,
+			final String testId, final IUltimateServiceProvider services, final ILogger logger,
+			final ManagedScript mgdScript, final QuantifierEliminationTestCsvWriter csvWriter) {
 
 		csvWriter.reportEliminationBegin(preprocessedInput, testId, expectQuantifierFreeResult);
 		final Term result = PartialQuantifierElimination.eliminate(services, mgdScript, preprocessedInput,
-				SimplificationTechnique.SIMPLIFY_DDA2);
+				simplificationTechnique);
 		logger.info("Elimination output: " + result);
 		if (Arrays.asList(preprocessedInput.getFreeVars()).isEmpty()
 				&& !Arrays.asList(result.getFreeVars()).isEmpty()) {
@@ -370,8 +371,8 @@ public class QuantifierEliminationTest {
 							+ Arrays.toString(result.getFreeVars()));
 		}
 		if (CHECK_SIMPLIFICATION_POSSIBILITY) {
-			final ExtendedSimplificationResult esr =
-					SmtUtils.simplifyWithStatistics(mgdScript, result, services, SimplificationTechnique.SIMPLIFY_DDA2);
+			final ExtendedSimplificationResult esr = SmtUtils.simplifyWithStatistics(mgdScript, result, services,
+					SimplificationTechnique.SIMPLIFY_DDA2);
 			logger.info("Simplified elimination output: " + esr.getSimplifiedTerm());
 			logger.info(esr.buildSizeReductionMessage());
 			if (esr.getReductionOfTreeSize() > 0) {
@@ -454,8 +455,8 @@ public class QuantifierEliminationTest {
 		// No elimination possible
 		final Term expectedResult = eliminationInput;
 		final String testId = ReflectionUtil.getCallerMethodName(2);
-		QuantifierEliminationTest.runQuantifierEliminationTest(eliminationInput, expectedResult, false, testId,
-				mServices, mLogger, mMgdScript, mCsvWriter);
+		QuantifierEliminationTest.runQuantifierEliminationTest(eliminationInput, expectedResult, false,
+				SimplificationTechnique.SIMPLIFY_DDA2, testId, mServices, mLogger, mMgdScript, mCsvWriter);
 	}
 
 	@Test
@@ -471,8 +472,8 @@ public class QuantifierEliminationTest {
 		// No elimination possible
 		final Term expectedResult = eliminationInput;
 		final String testId = ReflectionUtil.getCallerMethodName(2);
-		QuantifierEliminationTest.runQuantifierEliminationTest(eliminationInput, expectedResult, false, testId,
-				mServices, mLogger, mMgdScript, mCsvWriter);
+		QuantifierEliminationTest.runQuantifierEliminationTest(eliminationInput, expectedResult, false,
+				SimplificationTechnique.SIMPLIFY_DDA2, testId, mServices, mLogger, mMgdScript, mCsvWriter);
 	}
 
 }
