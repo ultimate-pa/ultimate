@@ -111,7 +111,7 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 						boundByAncestors.add(tv);
 					}
 				}
-				newContext = new Context(inputEt.getContext().getCriticalConstraint(), boundByAncestors);
+				newContext = inputEt.getContext().constructContextWithBoundByAncestors(boundByAncestors);
 			}
 			final EliminationTask singletonEliminationTask = new EliminationTask(inputEt.getQuantifier(),
 					Collections.singleton(eliminatee), inputEt.getTerm(), newContext);
