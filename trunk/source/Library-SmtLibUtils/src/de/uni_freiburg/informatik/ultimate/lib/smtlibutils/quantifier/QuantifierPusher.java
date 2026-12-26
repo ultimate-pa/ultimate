@@ -204,7 +204,7 @@ public class QuantifierPusher extends TermTransformer {
 			}
 			case DUAL_QUANTIFIER: {
 				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm,
-						new Context(mMgdScript.term(null, "true"), mBannedForDivCapture));
+						new Context(mMgdScript.getScript(), mMgdScript.term(null, "true"), mBannedForDivCapture));
 				final Term tmp = processDualQuantifier(mServices, mMgdScript, mApplyDistributivity, mPqeTechniques,
 						mSimplificationTechnique, et, QuantifierPusher::eliminate);
 				final FormulaClassification tmpClassification = classify(tmp);
@@ -224,7 +224,7 @@ public class QuantifierPusher extends TermTransformer {
 			}
 			case ATOM: {
 				final Term tmp = applyEliminationToAtom(mServices, mMgdScript, mApplyDistributivity, mPqeTechniques,
-						new Context(mMgdScript.term(null, "true"), mBannedForDivCapture),
+						new Context(mMgdScript.getScript(), mMgdScript.term(null, "true"), mBannedForDivCapture),
 						(QuantifiedFormula) currentTerm);
 				if (tmp == null) {
 					// no more eliminations possible
@@ -241,7 +241,7 @@ public class QuantifierPusher extends TermTransformer {
 			}
 			case DUAL_FINITE_CONNECTIVE: {
 				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm,
-						new Context(mMgdScript.term(null, "true"), mBannedForDivCapture));
+						new Context(mMgdScript.getScript(), mMgdScript.term(null, "true"), mBannedForDivCapture));
 				final Term tmp = tryToPushOverDualFiniteConnective(mServices, mMgdScript, mApplyDistributivity,
 						mPqeTechniques, mSimplificationTechnique, et, QuantifierPusher::eliminate);
 				if (tmp == null) {
@@ -268,7 +268,7 @@ public class QuantifierPusher extends TermTransformer {
 			final boolean applyDistributivity, final PqeTechniques pqeTechniques,
 			final SimplificationTechnique simplificationTechnique, final Set<TermVariable> bannedForDivCapture,
 			final QuantifiedFormula quantifiedFormula, final Term criticalConstraint, final IQuantifierEliminator qe) {
-		final Context context = new Context(criticalConstraint, bannedForDivCapture);
+		final Context context = new Context(mgdScript.getScript(), criticalConstraint, bannedForDivCapture);
 		final Context childContext = context.constructChildContextForQuantifiedFormula(mgdScript.getScript(),
 				Arrays.asList(quantifiedFormula.getVariables()));
 		final Term subFormulaPushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
