@@ -1,3 +1,30 @@
+/*
+ * Copyright (C) 2026 Matthias Zumkeller
+ * Copyright (C) 2026 University of Freiburg
+ *
+ * This file is part of the ULTIMATE ECAToBoogie plug-in.
+ *
+ * The ULTIMATE ECAToBoogie plug-in is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * The ULTIMATE ECAToBoogie plug-in is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with the ULTIMATE ECAToBoogie plug-in. If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Additional permission under GNU GPL version 3 section 7:
+ * If you modify the ULTIMATE ECAToBoogie plug-in, or any covered work, by linking
+ * or combining it with Eclipse RCP (or a modified version of Eclipse RCP),
+ * containing parts covered by the terms of the Eclipse Public License, the
+ * licensors of the ULTIMATE ECAToBoogie plug-in grant you additional permission
+ * to convey the resulting work.
+ */
+
 package de.uni_freiburg.informatik.ultimate.eca2boogie;
 
 import java.util.ArrayList;
@@ -7,6 +34,7 @@ import java.util.Objects;
 import de.uni_freiburg.informatik.ultimate.boogie.BoogieUtils;
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
+import de.uni_freiburg.informatik.ultimate.boogie.annotation.BoogieSourceOrigin;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.AssumeStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Declaration;
@@ -63,9 +91,21 @@ public final class EcaToBoogieTranslator {
 		start.addStatements(ruleForks);
 		start.addStatement(call(mainId));
 		start.build();
-		final List<Declaration> declarations = new ArrayList<>(mSymbols.globalDeclarations());
-		declarations.addAll(mSymbols.getProcedures());
-		return new Unit(mLocation, declarations.toArray(Declaration[]::new));
+		final var runtime = new BoogieSourceOrigin(null, null, "runtime", null);
+		final List<Declaration> declarations = new ArrayList<>();
+		for (final var variable : mSymbols.globalDeclarations()) {
+			final var origin = variable.getVariables()[0].getIdentifiers()[0].equals(timeId) ? runtime
+					: new BoogieSourceOrigin(variable.getLocation(), null, "declaration", null);
+			declarations.add(origin.annotate(variable));
+		}
+		for (final var procedure : mSymbols.getProcedures()) {
+			if (BoogieSourceOrigin.getAnnotation(procedure) == null) {
+				EcaBoogieOrigins.annotate(runtime, procedure);
+			}
+			declarations.add(procedure);
+		}
+		return new BoogieSourceOrigin(mFile.getLocation(), null, "file", null)
+				.annotate(new Unit(mLocation, declarations.toArray(Declaration[]::new)));
 	}
 
 	private void buildClock(final VariableInfo time) {

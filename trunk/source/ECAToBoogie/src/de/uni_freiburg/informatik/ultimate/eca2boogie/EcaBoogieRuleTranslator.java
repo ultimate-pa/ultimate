@@ -1,3 +1,30 @@
+/*
+ * Copyright (C) 2026 Matthias Zumkeller
+ * Copyright (C) 2026 University of Freiburg
+ *
+ * This file is part of the ULTIMATE ECAToBoogie plug-in.
+ *
+ * The ULTIMATE ECAToBoogie plug-in is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * The ULTIMATE ECAToBoogie plug-in is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with the ULTIMATE ECAToBoogie plug-in. If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Additional permission under GNU GPL version 3 section 7:
+ * If you modify the ULTIMATE ECAToBoogie plug-in, or any covered work, by linking
+ * or combining it with Eclipse RCP (or a modified version of Eclipse RCP),
+ * containing parts covered by the terms of the Eclipse Public License, the
+ * licensors of the ULTIMATE ECAToBoogie plug-in grant you additional permission
+ * to convey the resulting work.
+ */
+
 package de.uni_freiburg.informatik.ultimate.eca2boogie;
 
 import java.util.ArrayList;
@@ -7,6 +34,7 @@ import java.util.Objects;
 
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
+import de.uni_freiburg.informatik.ultimate.boogie.annotation.BoogieSourceOrigin;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.ForkStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.JoinStatement;
@@ -23,8 +51,8 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.CompositeRul
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.EcaRule;
 
 /**
- * Translates the parser's rule tree into parameterless procedures. The outermost sequence on a path repeats as a
- * unit, and each descendant executes once per invocation. Outside sequences, atomic rules remain persistent.
+ * Translates the parser's rule tree into parameterless procedures. The outermost sequence on a path repeats as a unit,
+ * and each descendant executes once per invocation. Outside sequences, atomic rules remain persistent.
  */
 public final class EcaBoogieRuleTranslator {
 	private final EcaBoogieSymbolTable mSymbols;
@@ -50,7 +78,8 @@ public final class EcaBoogieRuleTranslator {
 		final List<Statement> forks = new ArrayList<>();
 		for (final EcaRule rule : List.copyOf(rules)) {
 			final String id = buildRule(rule, false);
-			forks.add(fork(id, EcaBoogieSymbolTable.sourceOrDefault(rule.getLocation())));
+			forks.add(new BoogieSourceOrigin(rule.getLocation(), id, "fork", null)
+					.annotate(fork(id, EcaBoogieSymbolTable.sourceOrDefault(rule.getLocation()))));
 		}
 		return List.copyOf(forks);
 	}
@@ -63,7 +92,8 @@ public final class EcaBoogieRuleTranslator {
 		switch (rule) {
 		case final AtomicRule atomic -> buildAtomicRule(atomic, target, inSequence);
 		case final CompositeRule composite -> {
-			final boolean childrenInSequence = inSequence || composite.getRuleType() == CompositeRule.RuleType.SEQUENTIAL;
+			final boolean childrenInSequence =
+					inSequence || composite.getRuleType() == CompositeRule.RuleType.SEQUENTIAL;
 			final List<String> children = Arrays.stream(composite.getChildRules())
 					.map(child -> buildRule(child, childrenInSequence)).toList();
 			if (children.isEmpty()) {
@@ -71,7 +101,10 @@ public final class EcaBoogieRuleTranslator {
 			}
 			switch (composite.getRuleType()) {
 			case SEQUENTIAL -> {
-				final List<Statement> calls = children.stream().map(child -> call(child, location)).toList();
+				final List<Statement> calls = children.stream()
+						.map(child -> new BoogieSourceOrigin(rule.getLocation(), id, "sequenceCall", child)
+								.annotate(call(child, location)))
+						.toList();
 				if (inSequence) {
 					target.addStatements(calls);
 				} else {
@@ -79,19 +112,24 @@ public final class EcaBoogieRuleTranslator {
 				}
 			}
 			case PARALLEL -> {
-				final List<ForkStatement> forks = children.stream().map(child -> fork(child, location)).toList();
+				final List<ForkStatement> forks =
+						children.stream().map(child -> new BoogieSourceOrigin(rule.getLocation(), id, "fork", child)
+								.annotate(fork(child, location))).toList();
 				forks.forEach(target::addStatement);
 				if (inSequence) {
 					// Joining before returning permits reuse of the static thread IDs in the next iteration.
-					forks.forEach(fork -> target.addStatement(
-							new JoinStatement(location, fork.getThreadID(), new VariableLHS[0])));
+					for (final ForkStatement fork : forks) {
+						target.addStatement(
+								new BoogieSourceOrigin(rule.getLocation(), id, "join", fork.getProcedureName())
+										.annotate(new JoinStatement(location, fork.getThreadID(), new VariableLHS[0])));
+					}
 				}
 			}
-			case ROR -> target.addStatement(choice(children, 0, location));
+			case ROR -> target.addStatement(choice(children, 0, location, rule.getLocation(), id));
 			}
 		}
 		}
-		target.build();
+		EcaBoogieOrigins.annotate(new BoogieSourceOrigin(rule.getLocation(), id, "rule", null), target.build());
 		return id;
 	}
 
@@ -102,13 +140,18 @@ public final class EcaBoogieRuleTranslator {
 		final VariableInfo seen = target.createAuxiliary("eventSeen", BoogieType.TYPE_BOOL, location);
 		final VariableInfo startTime = target.createAuxiliary("startTime", BoogieType.TYPE_INT, location);
 		final VariableInfo conditionHolds = target.createAuxiliary("conditionHolds", BoogieType.TYPE_BOOL, location);
+		final String id = target.getProcedureId();
 		final List<Statement> iteration = new ArrayList<>();
-		iteration.add(assign(seen, ExpressionFactory.createBooleanLiteral(location, false), location));
-		iteration.add(waitForEvent(rule, seen, startTime, conditionHolds, location));
+		final var trigger = new BoogieSourceOrigin(rule.getEvent().getLocation(), id, "trigger", null);
+		final var condition = new BoogieSourceOrigin(rule.getCondition().getLocation(), id, "condition", null);
+		iteration
+				.add(trigger.annotate(assign(seen, ExpressionFactory.createBooleanLiteral(location, false), location)));
+		iteration.add(waitForEvent(rule, seen, startTime, conditionHolds, location, trigger, condition));
 		final List<Statement> action =
 				new EcaBoogieActionTranslator(mSymbols, mEvents, mTime).translate(rule.getAction(), startTime, target);
-		iteration.add(StatementFactory.constructIfStatement(location, mSymbols.identifier(conditionHolds, location),
-				action.toArray(Statement[]::new), new Statement[0]));
+		EcaBoogieOrigins.annotate(new BoogieSourceOrigin(rule.getAction().getLocation(), id, "action", null), action);
+		iteration.add(condition.annotate(StatementFactory.constructIfStatement(location,
+				mSymbols.identifier(conditionHolds, location), action.toArray(Statement[]::new), new Statement[0])));
 		if (inSequence) {
 			target.addStatements(iteration);
 		} else {
@@ -117,24 +160,30 @@ public final class EcaBoogieRuleTranslator {
 	}
 
 	private Statement waitForEvent(final AtomicRule rule, final VariableInfo seen, final VariableInfo startTime,
-			final VariableInfo conditionHolds, final ILocation location) {
+			final VariableInfo conditionHolds, final ILocation location, final BoogieSourceOrigin trigger,
+			final BoogieSourceOrigin condition) {
 		final Statement observe = StatementFactory.constructIfStatement(location, mEvents.condition(rule.getEvent()),
 				new Statement[] { assign(seen, ExpressionFactory.createBooleanLiteral(location, true), location),
 						assign(startTime, mSymbols.identifier(mTime, location), location),
-						assign(conditionHolds, mStatuses.processExpression(rule.getCondition()), location) },
+						condition.annotate(
+								assign(conditionHolds, mStatuses.processExpression(rule.getCondition()), location)) },
 				new Statement[0]);
-		return loop(negate(mSymbols.identifier(seen, location), location),
+		final Statement wait = loop(negate(mSymbols.identifier(seen, location), location),
 				List.of(StatementFactory.constructAtomicStatement(location, List.of(observe))), location);
+		EcaBoogieOrigins.annotate(trigger, List.of(wait));
+		return wait;
 	}
 
-	private Statement choice(final List<String> children, final int index, final ILocation location) {
+	private Statement choice(final List<String> children, final int index, final ILocation location,
+			final ILocation source, final String id) {
+		final String child = children.get(index);
+		final Statement branch = new BoogieSourceOrigin(source, id, "choice", child).annotate(call(child, location));
 		if (index == children.size() - 1) {
-			return call(children.get(index), location);
+			return branch;
 		}
-		return StatementFactory.constructIfStatement(location,
-				ExpressionFactory.constructBooleanWildCardExpression(location),
-				new Statement[] { call(children.get(index), location) },
-				new Statement[] { choice(children, index + 1, location) });
+		return new BoogieSourceOrigin(source, id, "choice", null).annotate(StatementFactory.constructIfStatement(
+				location, ExpressionFactory.constructBooleanWildCardExpression(location), new Statement[] { branch },
+				new Statement[] { choice(children, index + 1, location, source, id) }));
 	}
 
 	private Statement call(final String id, final ILocation location) {

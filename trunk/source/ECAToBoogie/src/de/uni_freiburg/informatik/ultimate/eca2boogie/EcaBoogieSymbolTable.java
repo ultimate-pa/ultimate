@@ -1,3 +1,30 @@
+/*
+ * Copyright (C) 2026 Matthias Zumkeller
+ * Copyright (C) 2026 University of Freiburg
+ *
+ * This file is part of the ULTIMATE ECAToBoogie plug-in.
+ *
+ * The ULTIMATE ECAToBoogie plug-in is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * The ULTIMATE ECAToBoogie plug-in is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with the ULTIMATE ECAToBoogie plug-in. If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Additional permission under GNU GPL version 3 section 7:
+ * If you modify the ULTIMATE ECAToBoogie plug-in, or any covered work, by linking
+ * or combining it with Eclipse RCP (or a modified version of Eclipse RCP),
+ * containing parts covered by the terms of the Eclipse Public License, the
+ * licensors of the ULTIMATE ECAToBoogie plug-in grant you additional permission
+ * to convey the resulting work.
+ */
+
 package de.uni_freiburg.informatik.ultimate.eca2boogie;
 
 import java.util.ArrayList;
@@ -11,8 +38,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import de.uni_freiburg.informatik.ultimate.boogie.BoogieLocation;
-import de.uni_freiburg.informatik.ultimate.boogie.DeclarationInformation;
 import de.uni_freiburg.informatik.ultimate.boogie.DeclarationInformation.StorageClass;
+import de.uni_freiburg.informatik.ultimate.boogie.DeclarationInformation;
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Attribute;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.HavocStatement;
@@ -38,14 +65,16 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.InternalEven
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.TrueExternalEvent;
 
 /**
- * Registers variables and procedures while constructing a Boogie program from an ECA file. Source variables and action
- * action-status bits and event-occurrence flags have separate generated names. Procedure scopes are
- * explicit, and rule-to-procedure mappings use AST-node identity.
+ * Registers variables and procedures while constructing a Boogie program from an ECA file. Source variables,
+ * action-status bits and event-occurrence flags have separate names. Procedure scopes are explicit, and
+ * rule-to-procedure mappings use AST-node identity.
  */
 public final class EcaBoogieSymbolTable {
 	private final Map<DeclarationInformation, Map<String, VariableInfo>> mVariables = new LinkedHashMap<>();
 	private final Map<String, VariableInfo> mEventVariables = new LinkedHashMap<>();
-	public record ActionStatus(VariableInfo active, VariableInfo done) { }
+
+	public record ActionStatus(VariableInfo active, VariableInfo done) {
+	}
 
 	private final Map<String, ActionStatus> mActionStatuses = new LinkedHashMap<>();
 	private final Map<String, VariableInfo> mActionTimestamps = new LinkedHashMap<>();
@@ -89,11 +118,12 @@ public final class EcaBoogieSymbolTable {
 
 	public ActionStatus getOrCreateActionStatus(final InternalEventDeclaration declaration) {
 		rememberEvent(declaration);
-		return mActionStatuses.computeIfAbsent(declaration.getName(), name -> new ActionStatus(
-				registerGlobal(freshGeneratedId("eca$status$active$" + name), BoogieType.TYPE_BOOL,
-						declaration.getLocation()),
-				registerGlobal(freshGeneratedId("eca$status$done$" + name), BoogieType.TYPE_BOOL,
-						declaration.getLocation())));
+		return mActionStatuses.computeIfAbsent(declaration.getName(),
+				name -> new ActionStatus(
+						registerGlobal(freshGeneratedId("eca$status$active$" + name), BoogieType.TYPE_BOOL,
+								declaration.getLocation()),
+						registerGlobal(freshGeneratedId("eca$status$done$" + name), BoogieType.TYPE_BOOL,
+								declaration.getLocation())));
 	}
 
 	/** One global last-occurrence timestamp per executed action name, shared across parallel rules. */
@@ -162,7 +192,8 @@ public final class EcaBoogieSymbolTable {
 			if (conditions.contains(name)) {
 				if (declaration instanceof final InternalEventDeclaration internal) {
 					getOrCreateActionStatus(internal);
-				} else if (declaration instanceof final de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.VariableDeclaration variable) {
+				} else if (declaration instanceof final
+						de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.VariableDeclaration variable) {
 					getOrCreateSourceVariable(variable);
 				} else {
 					throw new IllegalArgumentException("External events cannot occur in conditions: " + name);

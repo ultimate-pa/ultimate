@@ -1,3 +1,30 @@
+/*
+ * Copyright (C) 2026 Matthias Zumkeller
+ * Copyright (C) 2026 University of Freiburg
+ *
+ * This file is part of the ULTIMATE ECAParser plug-in.
+ *
+ * The ULTIMATE ECAParser plug-in is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * The ULTIMATE ECAParser plug-in is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with the ULTIMATE ECAParser plug-in. If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Additional permission under GNU GPL version 3 section 7:
+ * If you modify the ULTIMATE ECAParser plug-in, or any covered work, by linking
+ * or combining it with Eclipse RCP (or a modified version of Eclipse RCP),
+ * containing parts covered by the terms of the Eclipse Public License, the
+ * licensors of the ULTIMATE ECAParser plug-in grant you additional permission
+ * to convey the resulting work.
+ */
+
 package de.uni_freiburg.informatik.ultimate.eca.parser;
 
 import java.util.ArrayList;
@@ -38,19 +65,20 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.RecurringUnt
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.TrueExternalEvent;
 
 /**
- * A small type checker for the eca language which is applied on an EcaFile after parsing. Rejects Boogie-reserved and duplicate
- * declarations, checks that named events have the required internal or external kind and that actions refer to declared
- * internal events. Conditions must be Boolean: ordinary variables retain their declared types, internal action names
- * have type status, and external event names are forbidden. The four reserved status constants also have type status.
- * Boogie's type-checking helpers check the permitted expressions; event-occurrence flags are not condition variables.
+ * A small type checker for the eca language which is applied on an EcaFile after parsing. Rejects Boogie-reserved and
+ * duplicate declarations, checks that named events have the required internal or external kind and that actions refer
+ * to declared internal events. Conditions must be Boolean: ordinary variables retain their declared types, internal
+ * action names have type status, and external event names are forbidden. The four reserved status constants also have
+ * type status. Boogie's type-checking helpers check the permitted expressions; event-occurrence flags are not condition
+ * variables.
  */
 public final class EcaTypeChecker {
 	// Keep aligned with BoogiePLParser's Boogie.flex. Source identifiers are emitted unchanged into Boogie.
-	private static final Set<String> BOOGIE_KEYWORDS = Set.of("type", "const", "function", "axiom", "var",
-			"procedure", "implementation", "finite", "unique", "complete", "returns", "where", "free", "ensures",
-			"requires", "modifies", "invariant", "assume", "assert", "havoc", "async", "call", "fork", "join", "if",
-			"then", "else", "while", "break", "return", "goto", "atomic", "assign", "old", "forall", "exists",
-			"bool", "int", "real", "false", "true");
+	private static final Set<String> BOOGIE_KEYWORDS = Set.of("type", "const", "function", "axiom", "var", "procedure",
+			"implementation", "finite", "unique", "complete", "returns", "where", "free", "ensures", "requires",
+			"modifies", "invariant", "assume", "assert", "havoc", "async", "call", "fork", "join", "if", "then", "else",
+			"while", "break", "return", "goto", "atomic", "assign", "old", "forall", "exists", "bool", "int", "real",
+			"false", "true");
 
 	public record Diagnostic(ILocation location, String message) {
 		@Override

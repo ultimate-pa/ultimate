@@ -34,7 +34,9 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.file.Path;
 
+import de.uni_freiburg.informatik.ultimate.boogie.annotation.BoogieSourceOrigin;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Unit;
 import de.uni_freiburg.informatik.ultimate.boogie.output.BoogieOutput;
 import de.uni_freiburg.informatik.ultimate.core.lib.util.FilePrinterUtils;
@@ -60,25 +62,35 @@ public class BoogiePrinterObserver implements IUnmanagedObserver {
 	@Override
 	public boolean process(final IElement root) {
 		if (root instanceof final Unit unit) {
-			try (final BoogieOutput output = new BoogieOutput(openTempFile(root))) {
-				output.printBoogieProgram(unit);
+			final Path file = outputFile(root).toPath().toAbsolutePath();
+			final var origin = BoogieSourceOrigin.getAnnotation(unit);
+			try {
+				if (origin == null) {
+					try (final BoogieOutput output = new BoogieOutput(new PrintWriter(new FileWriter(file.toFile())))) {
+						output.printBoogieProgram(unit);
+					}
+				} else {
+					final var output = new SourceMappedBoogieOutput(new FileWriter(file.toFile()));
+					try (output) {
+						output.printBoogieProgram(unit);
+					}
+					final var result = output.writeMap(file, origin.getSource());
+					mServices.getResultService().reportResult(result.getPlugin(), result);
+				}
+			} catch (final IOException e) {
+				mLogger.fatal("Cannot write Boogie output for " + file, e);
+				throw new IllegalStateException("Cannot write Boogie output for " + file, e);
 			}
 			return false;
 		}
 		return true;
 	}
 
-	private PrintWriter openTempFile(final IElement root) {
+	private File outputFile(final IElement root) {
 		final var prefs = mServices.getPreferenceProvider(Activator.PLUGIN_ID);
 		final var outputFileSettings =
 				FilePrinterUtils.OutputFileSettings.fromPrinterPreferences(prefs, "BoogiePrinter_", "_UID", ".bpl");
-		final File file = FilePrinterUtils.openOutputFile(outputFileSettings, root, mLogger);
-		try {
-			return new PrintWriter(new FileWriter(file));
-		} catch (final IOException e) {
-			mLogger.fatal("Cannot open file: " + file.getAbsolutePath(), e);
-			throw new IllegalStateException("Could not open file: " + file.toString(), e);
-		}
+		return FilePrinterUtils.openOutputFile(outputFileSettings, root, mLogger);
 	}
 
 	@Override
