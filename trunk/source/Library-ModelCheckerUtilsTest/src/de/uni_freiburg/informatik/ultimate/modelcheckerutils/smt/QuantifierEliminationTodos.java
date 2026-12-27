@@ -69,7 +69,7 @@ public class QuantifierEliminationTodos {
 	private static final LogLevel LOG_LEVEL_SOLVER = LogLevel.INFO;
 	private static final String SOLVER_COMMAND = "z3 SMTLIB2_COMPLIANT=true -t:1000 -memory:2024 -smt2 -in";
 	// private static final String SOLVER_COMMAND = "INTERNAL_SMTINTERPOL:10000";
-	// private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt";
+	// private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt --arrays-exp";
 
 	private IUltimateServiceProvider mServices;
 	private Script mScript;

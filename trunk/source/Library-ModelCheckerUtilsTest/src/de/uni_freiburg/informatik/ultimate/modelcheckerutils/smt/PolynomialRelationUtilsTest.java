@@ -83,7 +83,7 @@ public class PolynomialRelationUtilsTest {
 	private static final boolean CHECK_COMPARISON_RESULT_WITH_SMT_SOLVER = true;
 
 	private static final LogLevel LOG_LEVEL = LogLevel.INFO;
-	private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt";
+	private static final String SOLVER_COMMAND = "cvc5 --incremental --lang smt --arrays-exp";
 
 	private static final EntailmentStatus IMPLIES = EntailmentStatus.IMPLIES;
 	private static final EntailmentStatus EXPLIES = EntailmentStatus.EXPLIES;

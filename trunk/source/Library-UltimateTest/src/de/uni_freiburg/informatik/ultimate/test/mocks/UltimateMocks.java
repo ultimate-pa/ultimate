@@ -67,7 +67,8 @@ public class UltimateMocks {
 
 	public static Script createCVC5Script(final LogLevel defaultLogLevel) {
 		// tlimit is given in milliseconds
-		return createSolver("cvc5 --incremental --print-success --lang smt --tlimit-per=12000", defaultLogLevel);
+		return createSolver("cvc5 --incremental --print-success --lang smt --arrays-exp --tlimit-per=12000",
+				defaultLogLevel);
 	}
 
 	/**

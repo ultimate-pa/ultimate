@@ -71,7 +71,8 @@ public class PolynomialRelationTest {
 
 	private static final String SOLVER_COMMAND_Z3 =
 			"z3 SMTLIB2_COMPLIANT=true -t:6000 -memory:2024 -smt2 -in smt.arith.solver=2";
-	private static final String SOLVER_COMMAND_CVC5 = "cvc5 --incremental --print-success --lang smt --tlimit-per=6000";
+	private static final String SOLVER_COMMAND_CVC5 =
+			"cvc5 --incremental --print-success --lang smt --arrays-exp --tlimit-per=6000";
 	private static final String SOLVER_COMMAND_MATHSAT = "mathsat";
 	private static final String SOLVER_COMMAND_SMTINTERPOL = "INTERNAL_SMTINTERPOL:6000";
 	private static final String SOLVER_COMMAND_YICES = "yices-smt2 --incremental --timeout=6 --mcsat";
