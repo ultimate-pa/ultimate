@@ -30,19 +30,18 @@ package de.uni_freiburg.informatik.ultimate.eca2boogie;
 import de.uni_freiburg.informatik.ultimate.boogie.BoogieTransformer;
 import de.uni_freiburg.informatik.ultimate.boogie.ExpressionFactory;
 import de.uni_freiburg.informatik.ultimate.boogie.StatementFactory;
-import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression;
+import de.uni_freiburg.informatik.ultimate.boogie.ast.BinaryExpression.Operator;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Expression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.IdentifierExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.Statement;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.UnaryExpression;
 import de.uni_freiburg.informatik.ultimate.boogie.ast.VariableLHS;
-import de.uni_freiburg.informatik.ultimate.boogie.typechecker.VariableInfo;
 import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
 import de.uni_freiburg.informatik.ultimate.eca.parser.EcaStatus;
 import de.uni_freiburg.informatik.ultimate.eca2boogie.EcaBoogieSymbolTable.ActionStatus;
 
-/** Lowers source status comparisons and generates updates to the two Boolean status bits. */
+/** Encodes action status as a count of active invocations and a Boolean completion flag. */
 final class EcaBoogieStatusEncoding extends BoogieTransformer {
 	private final EcaBoogieSymbolTable mSymbols;
 
@@ -51,16 +50,31 @@ final class EcaBoogieStatusEncoding extends BoogieTransformer {
 	}
 
 	void addInitialization(final EcaBoogieProcedureBuilder target) {
+		final ILocation location = target.getLocation();
 		for (final ActionStatus status : mSymbols.getActionStatuses()) {
-			target.addStatement(assign(status, false, false, target.getLocation()));
+			target.addStatement(assign(status, ExpressionFactory.createIntegerLiteral(location, "0"), false, location));
 		}
 	}
 
-	Statement assign(final ActionStatus status, final boolean active, final boolean done, final ILocation location) {
+	Statement activate(final ActionStatus status, final ILocation location) {
+		return StatementFactory.constructSingleAssignmentStatement(location, mSymbols.lhs(status.active(), location),
+				changeCount(status, Operator.ARITHPLUS, location));
+	}
+
+	Statement complete(final ActionStatus status, final ILocation location) {
+		return assign(status, changeCount(status, Operator.ARITHMINUS, location), true, location);
+	}
+
+	private Expression changeCount(final ActionStatus status, final Operator operator, final ILocation location) {
+		return ExpressionFactory.newBinaryExpression(location, operator, mSymbols.identifier(status.active(), location),
+				ExpressionFactory.createIntegerLiteral(location, "1"));
+	}
+
+	private Statement assign(final ActionStatus status, final Expression count, final boolean done,
+			final ILocation location) {
 		return StatementFactory.constructAssignmentStatement(location,
 				new VariableLHS[] { mSymbols.lhs(status.active(), location), mSymbols.lhs(status.done(), location) },
-				new Expression[] { ExpressionFactory.createBooleanLiteral(location, active),
-						ExpressionFactory.createBooleanLiteral(location, done) });
+				new Expression[] { count, ExpressionFactory.createBooleanLiteral(location, done) });
 	}
 
 	@Override
@@ -70,53 +84,66 @@ final class EcaBoogieStatusEncoding extends BoogieTransformer {
 				&& binary.getLeft() instanceof final IdentifierExpression left
 				&& binary.getRight() instanceof final IdentifierExpression right) {
 			final ILocation location = EcaBoogieSymbolTable.sourceOrDefault(binary.getLocation());
-			final Expression match = statusEquality(left.getIdentifier(), right.getIdentifier(), location);
+			final Expression match = statusComparison(left.getIdentifier(), right.getIdentifier(),
+					binary.getOperator() == Operator.COMPNEQ, location);
 			if (match != null) {
-				return binary.getOperator() == Operator.COMPEQ ? match : not(match, location);
+				return match;
 			}
 		}
 		return super.processExpression(expression);
 	}
 
-	private Expression statusEquality(final String left, final String right, final ILocation location) {
+	private Expression statusComparison(final String left, final String right, final boolean negated,
+			final ILocation location) {
 		final var leftStatus = mSymbols.lookupActionStatus(left);
 		final var rightStatus = mSymbols.lookupActionStatus(right);
 		if (leftStatus.isPresent() && rightStatus.isPresent()) {
 			// Comparing two action names compares both properties. A literal selects a property below.
 			final ActionStatus lhs = leftStatus.orElseThrow();
 			final ActionStatus rhs = rightStatus.orElseThrow();
-			return and(equal(lhs.active(), rhs.active(), location), equal(lhs.done(), rhs.done(), location), location);
+			final Expression sameActivity = ExpressionFactory.newBinaryExpression(location, Operator.COMPEQ,
+					testCount(lhs, Operator.COMPGT, location), testCount(rhs, Operator.COMPGT, location));
+			final Expression sameCompletion = ExpressionFactory.newBinaryExpression(location, Operator.COMPEQ,
+					mSymbols.identifier(lhs.done(), location), mSymbols.identifier(rhs.done(), location));
+			final Expression match = and(sameActivity, sameCompletion, location);
+			return negated ? not(match, location) : match;
 		}
 		if (leftStatus.isPresent() && EcaStatus.isLiteral(right)) {
-			return matches(leftStatus.orElseThrow(), EcaStatus.valueOf(right), location);
+			return matches(leftStatus.orElseThrow(), EcaStatus.valueOf(right), negated, location);
 		}
 		if (rightStatus.isPresent() && EcaStatus.isLiteral(left)) {
-			return matches(rightStatus.orElseThrow(), EcaStatus.valueOf(left), location);
+			return matches(rightStatus.orElseThrow(), EcaStatus.valueOf(left), negated, location);
 		}
 		if (EcaStatus.isLiteral(left) && EcaStatus.isLiteral(right)) {
-			return ExpressionFactory.createBooleanLiteral(location, left.equals(right));
+			return ExpressionFactory.createBooleanLiteral(location, left.equals(right) != negated);
 		}
 		return null;
 	}
 
-	private Expression matches(final ActionStatus status, final EcaStatus literal, final ILocation location) {
-		final Expression active = mSymbols.identifier(status.active(), location);
+	private Expression matches(final ActionStatus status, final EcaStatus literal, final boolean negated,
+			final ILocation location) {
+		final Expression active = testCount(status, Operator.COMPGT, location);
+		final Expression inactive = testCount(status, Operator.COMPEQ, location);
 		final Expression done = mSymbols.identifier(status.done(), location);
 		return switch (literal) {
-		case ACTIVE -> active;
-		case DONE -> done;
-		case ACTIVE_DONE -> and(active, done, location);
-		case PENDING -> and(not(active, location), not(done, location), location);
+		case ACTIVE -> negated ? inactive : active;
+		case DONE -> negated ? not(done, location) : done;
+		case ACTIVE_DONE -> negated ? or(inactive, not(done, location), location) : and(active, done, location);
+		case PENDING -> negated ? or(active, done, location) : and(inactive, not(done, location), location);
 		};
 	}
 
-	private Expression equal(final VariableInfo left, final VariableInfo right, final ILocation location) {
-		return ExpressionFactory.newBinaryExpression(location, Operator.COMPEQ, mSymbols.identifier(left, location),
-				mSymbols.identifier(right, location));
+	private Expression testCount(final ActionStatus status, final Operator operator, final ILocation location) {
+		return ExpressionFactory.newBinaryExpression(location, operator, mSymbols.identifier(status.active(), location),
+				ExpressionFactory.createIntegerLiteral(location, "0"));
 	}
 
 	private static Expression and(final Expression left, final Expression right, final ILocation location) {
 		return ExpressionFactory.newBinaryExpression(location, Operator.LOGICAND, left, right);
+	}
+
+	private static Expression or(final Expression left, final Expression right, final ILocation location) {
+		return ExpressionFactory.newBinaryExpression(location, Operator.LOGICOR, left, right);
 	}
 
 	private static Expression not(final Expression operand, final ILocation location) {

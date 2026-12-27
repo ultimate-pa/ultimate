@@ -44,7 +44,6 @@ import de.uni_freiburg.informatik.ultimate.boogie.ast.WhileStatement;
 import de.uni_freiburg.informatik.ultimate.boogie.type.BoogieType;
 import de.uni_freiburg.informatik.ultimate.boogie.typechecker.VariableInfo;
 import de.uni_freiburg.informatik.ultimate.core.model.models.ILocation;
-import de.uni_freiburg.informatik.ultimate.eca.parser.EcaStatus;
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.ContinuousForAction;
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.ContinuousUntilAction;
 import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.DelayedAction;
@@ -129,21 +128,22 @@ public final class EcaBoogieActionTranslator {
 			positiveCount(count);
 			final VariableInfo done = local("actionDone", BoogieType.TYPE_BOOL);
 			final VariableInfo counter = local("repeatCount", BoogieType.TYPE_INT);
-			final List<Statement> emit = new ArrayList<>(List.of(status(EcaStatus.ACTIVE_DONE),
+			final List<Statement> emit = new ArrayList<>(List.of(activateOnFirstCountedEmission(counter), markDone(),
 					set(counter, binary(Operator.ARITHPLUS, ref(counter), integer(BigInteger.ONE)))));
 			emit.addAll(occurrence());
 			return List.of(atomic(List.of(set(done, bool(false)), set(counter, integer(BigInteger.ZERO)))),
 					loop(not(ref(done)), atomic(List.of(when(binary(Operator.COMPGEQ, ref(counter), integer(count)),
-							List.of(set(done, bool(true)), status(EcaStatus.DONE)), emit)))));
+							List.of(set(done, bool(true)), mStatuses.complete(mStatus, mLocation)), emit)))));
 		}
 
 		List<Statement> continuousUntil(final EcaEvent until) {
 			final VariableInfo done = local("actionDone", BoogieType.TYPE_BOOL);
-			final List<Statement> finish = new ArrayList<>(List.of(set(done, bool(true)), status(EcaStatus.DONE)));
+			final List<Statement> finish =
+					new ArrayList<>(List.of(set(done, bool(true)), mStatuses.complete(mStatus, mLocation)));
 			finish.addAll(occurrence());
 			return List.of(
 					atomic(List.of(assume(binary(Operator.COMPEQ, ref(mTime), ref(mStart))), set(done, bool(false)),
-							activateContinuous())),
+							mStatuses.activate(mStatus, mLocation))),
 					loop(not(ref(done)), atomic(List.of(when(mEvents.condition(until), finish, List.of())))));
 		}
 
@@ -154,8 +154,9 @@ public final class EcaBoogieActionTranslator {
 			final Expression delay = chooseDuration(duration, false, initialize);
 			initialize.add(set(active, bool(true)));
 			initialize.add(set(deadline, binary(Operator.ARITHPLUS, ref(mStart), delay)));
-			initialize.add(activateContinuous());
-			final List<Statement> finish = new ArrayList<>(List.of(set(active, bool(false)), status(EcaStatus.DONE)));
+			initialize.add(mStatuses.activate(mStatus, mLocation));
+			final List<Statement> finish =
+					new ArrayList<>(List.of(set(active, bool(false)), mStatuses.complete(mStatus, mLocation)));
 			finish.addAll(occurrence());
 			return List.of(atomic(initialize),
 					loop(ref(active), atomic(List.of(assume(binary(Operator.COMPLEQ, ref(mTime), ref(deadline))),
@@ -170,7 +171,7 @@ public final class EcaBoogieActionTranslator {
 			final VariableInfo done = local("actionDone", BoogieType.TYPE_BOOL);
 			final VariableInfo deadline = local("deadline", BoogieType.TYPE_INT);
 			final VariableInfo counter = count == null ? null : local("repeatCount", BoogieType.TYPE_INT);
-			// An until event can stop this invocation before its first emission sets the shared active flag.
+			// An until event can stop this invocation before it contributes to the active count.
 			final VariableInfo emitted = count == null ? local("hasEmitted", BoogieType.TYPE_BOOL) : null;
 			final List<Statement> initialize =
 					new ArrayList<>(List.of(set(done, bool(false)), set(deadline, ref(mStart))));
@@ -182,18 +183,20 @@ public final class EcaBoogieActionTranslator {
 			}
 			final Expression stop =
 					count == null ? mEvents.condition(until) : binary(Operator.COMPGEQ, ref(counter), integer(count));
-			final List<Statement> emit = new ArrayList<>(List.of(status(EcaStatus.ACTIVE_DONE)));
+			final Statement activate = counter == null
+					? when(not(ref(emitted)),
+							List.of(mStatuses.activate(mStatus, mLocation), set(emitted, bool(true))), List.of())
+					: activateOnFirstCountedEmission(counter);
+			final List<Statement> emit = new ArrayList<>(List.of(activate, markDone()));
 			final Expression delay = chooseDuration(period, true, emit);
 			emit.add(set(deadline, binary(Operator.ARITHPLUS, ref(deadline), delay)));
 			if (counter != null) {
 				emit.add(set(counter, binary(Operator.ARITHPLUS, ref(counter), integer(BigInteger.ONE))));
 			}
-			if (emitted != null) {
-				emit.add(set(emitted, bool(true)));
-			}
 			emit.addAll(occurrence());
-			final Statement finishStatus = emitted == null ? status(EcaStatus.DONE)
-					: when(ref(emitted), List.of(status(EcaStatus.DONE)), List.of(markDone()));
+			final Statement complete = mStatuses.complete(mStatus, mLocation);
+			final Statement finishStatus = emitted == null ? complete
+					: when(ref(emitted), List.of(complete), List.of(markDone()));
 			final Statement deadlineCheck = assume(binary(Operator.COMPLEQ, ref(mTime), ref(deadline)));
 			return List.of(atomic(initialize),
 					loop(not(ref(done)), atomic(List.of(deadlineCheck, when(stop,
@@ -225,18 +228,14 @@ public final class EcaBoogieActionTranslator {
 			return binary(Operator.ARITHMUL, ref(choice), integer(bounds.unitMillis()));
 		}
 
-		private Statement activateContinuous() {
-			// Called once per invocation: continued execution must not create completion history.
-			return set(mStatus.active(), bool(true));
+		private Statement activateOnFirstCountedEmission(final VariableInfo counter) {
+			// Later emissions belong to the invocation already counted by the first emission.
+			return when(binary(Operator.COMPEQ, ref(counter), integer(BigInteger.ZERO)),
+					List.of(mStatuses.activate(mStatus, mLocation)), List.of());
 		}
 
 		private List<Statement> occurrence() {
 			return List.of(mEvents.occurrenceStatement(mName, mLocation), set(mTimestamp, ref(mTime)));
-		}
-
-		private Statement status(final EcaStatus status) {
-			return mStatuses.assign(mStatus, status == EcaStatus.ACTIVE || status == EcaStatus.ACTIVE_DONE,
-					status == EcaStatus.DONE || status == EcaStatus.ACTIVE_DONE, mLocation);
 		}
 
 		private Statement markDone() {

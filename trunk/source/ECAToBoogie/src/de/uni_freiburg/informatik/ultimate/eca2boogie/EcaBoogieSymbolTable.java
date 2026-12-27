@@ -66,7 +66,7 @@ import de.uni_freiburg.informatik.ultimate.eca.parser.ast.generated.TrueExternal
 
 /**
  * Registers variables and procedures while constructing a Boogie program from an ECA file. Source variables,
- * action-status bits and event-occurrence flags have separate names. Procedure scopes are explicit, and
+ * active counts, completion flags and event-occurrence flags have separate names. Procedure scopes are explicit, and
  * rule-to-procedure mappings use AST-node identity.
  */
 public final class EcaBoogieSymbolTable {
@@ -85,7 +85,7 @@ public final class EcaBoogieSymbolTable {
 	private final Set<String> mUsedNames = new LinkedHashSet<>();
 	private long mAuxiliaryCounter;
 
-	/** Registers an occurrence flag and, for internal events, the two action-status bits. */
+	/** Registers an occurrence flag and, for internal events, the action's active count and completion flag. */
 	public VariableInfo registerEvent(final EventDeclaration declaration) {
 		Objects.requireNonNull(declaration);
 		final String name = declaration.getName();
@@ -120,7 +120,7 @@ public final class EcaBoogieSymbolTable {
 		rememberEvent(declaration);
 		return mActionStatuses.computeIfAbsent(declaration.getName(),
 				name -> new ActionStatus(
-						registerGlobal(freshGeneratedId("eca$status$active$" + name), BoogieType.TYPE_BOOL,
+						registerGlobal(freshGeneratedId("eca$status$active$" + name), BoogieType.TYPE_INT,
 								declaration.getLocation()),
 						registerGlobal(freshGeneratedId("eca$status$done$" + name), BoogieType.TYPE_BOOL,
 								declaration.getLocation())));
