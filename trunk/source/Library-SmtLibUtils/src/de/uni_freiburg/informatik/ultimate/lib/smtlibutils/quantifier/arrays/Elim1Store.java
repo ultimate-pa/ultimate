@@ -59,11 +59,9 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.UltimateNormalFormUti
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndex;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndexEqualityManager;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayOccurrenceAnalysis;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArraySelect;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalNestedStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelect;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSort;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer.QuantifierHandling;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionQuantifierElimination.EliminationResult;
@@ -163,8 +161,6 @@ public class Elim1Store {
 	private static final boolean APPLY_RESULT_SIMPLIFICATION = false;
 	private static final boolean DEBUG_CRASH_ON_LARGE_SIMPLIFICATION_POTENTIAL = false;
 
-	private static final boolean SELECT_OVER_STORE_PREPROCESSING = true;
-
 	private static final boolean DEBUG_DUMP_TEST_FOR_BUG = false;
 
 	public Elim1Store(final ManagedScript mgdScript, final IUltimateServiceProvider services, final boolean useSolver,
@@ -260,21 +256,18 @@ public class Elim1Store {
 		for (final ArrayIndex selectIndex : selectIndices) {
 			final Term oldSelect = constructOldSelectTerm(mMgdScript, eliminatee, selectIndex);
 			final ArrayIndex indexRepresentative = indexEqualityInformation.getRepresentative(selectIndex);
-			if (oldCellMapping.containsKey(indexRepresentative)) {
-				assert oldSelect.getSort() == oldCellMapping.get(indexRepresentative).getSort() : "incompatible sorts";
-				substitutionMapping.put(oldSelect, oldCellMapping.get(indexRepresentative));
-			} else {
-				throw new AssertionError("should be dead code by now");
-				// final Term newSelect = mMgdScript.getScript().term("select", newArray,
-				// indexRepresentative);
-				// substitutionMapping.put(oldSelect, newSelect);
+			final Term oldCell = oldCellMapping.get(indexRepresentative);
+			if (oldCell == null) {
+				throw new AssertionError("no old cell value for " + indexRepresentative);
 			}
+			assert oldSelect.getSort() == oldCell.getSort() : "incompatible sorts";
+			substitutionMapping.put(oldSelect, oldCell);
 		}
 
 		final List<Term> singleCaseJuncts = new ArrayList<>();
 		final List<Term> doubleCaseJuncts = new ArrayList<>();
 
-		final Pair<List<Term>, List<Term>> wc = constructWriteConstraints2(selectIndexRepresentatives,
+		final Pair<List<Term>, List<Term>> wc = constructWriteConstraints(selectIndexRepresentatives,
 				indexEqualityInformation, mMgdScript, indexMapping, oldCellMapping, eliminatee, quantifier,
 				storeTermEquivalenceMapping, substitutionMapping, equalityInformation, aiem);
 		singleCaseJuncts.addAll(wc.getFirst());
@@ -304,7 +297,7 @@ public class Elim1Store {
 		final Term intermediateTerm = QuantifierUtils.applyDualFiniteConnective(mScript, quantifier,
 				indexAuxVarDefinitionsTerm, input.getTerm(), hiddenWeakArrayEqualities);
 		final Term transformedTerm = Substitution.apply(mMgdScript, substitutionMapping, intermediateTerm);
-		if (Arrays.asList(transformedTerm.getFreeVars()).contains(eliminatee)) {
+		if (occursIn(eliminatee, transformedTerm)) {
 			final String errorMessage = "var is still there: " + eliminatee;
 			if (DEBUG_DUMP_TEST_FOR_BUG) {
 				final Term quantifiedFormula = input.toTerm(mScript);
@@ -328,14 +321,6 @@ public class Elim1Store {
 		}
 
 		final Term singleCaseTerm = QuantifierUtils.applyDualFiniteConnective(mScript, quantifier, singleCaseJuncts);
-		// final Term storedValueInformation = constructStoredValueInformation(quantifier, eliminatee, newArrayMapping,
-		// indexMapping, substitutionMapping, indexEqualityInformation);
-		if (Arrays.asList(transformedTerm.getFreeVars()).contains(eliminatee)) {
-			if (QuantifierUtils.isQuantifierFree(input.getTerm())) {
-				throw new AssertionError("Unexpected substitution problem.");
-			}
-			throw new ElimStorePlain.ElimStorePlainException(ElimStorePlainException.CAPTURED_INDEX);
-		}
 		Term result = QuantifierUtils.applyDualFiniteConnective(mScript, quantifier, transformedTerm, singleCaseTerm);
 		if (!doubleCaseJuncts.isEmpty()) {
 			final Term doubleCaseTerm =
@@ -354,12 +339,10 @@ public class Elim1Store {
 			}
 			result = QuantifierUtils.applyDualFiniteConnective(mScript, quantifier, result, doubleCaseTermMod);
 		}
-		if (Arrays.asList(result.getFreeVars()).contains(eliminatee)) {
-			throw new AssertionError("var is still there: " + eliminatee + " input size " + new DagSizePrinter(result)
-					+ " context size " + new DagSizePrinter(result) + " output size " + new DagSizePrinter(result));
+		if (occursIn(eliminatee, result)) {
+			throw new AssertionError(
+					"var is still there: " + eliminatee + " output size " + new DagSizePrinter(result));
 		}
-		assert !Arrays.asList(result.getFreeVars()).contains(eliminatee)
-				: "var is still there: " + eliminatee + " term size " + new DagSizePrinter(result);
 		{
 			final StringBuilder sb = new StringBuilder();
 			sb.append("Elim1");
@@ -729,25 +712,8 @@ public class Elim1Store {
 			}
 		}
 
-		// mMgdScript.requestLockRelease();
 		mgdScript.getScript().echo(new QuotedObject("finished analysis of index equalities"));
 		return result;
-	}
-
-	private Term constructStoredValueInformation(final int quantifier, final TermVariable eliminatee,
-			final Map<MultiDimensionalStore, Term> newArrayMapping, final Map<ArrayIndex, ArrayIndex> indexMapping,
-			final Map<Term, Term> substitutionMapping,
-			final ThreeValuedEquivalenceRelation<ArrayIndex> indexEqualityInformation) {
-		final List<Term> storedValueInformation = new ArrayList<>();
-		for (final Entry<MultiDimensionalStore, Term> entry : newArrayMapping.entrySet()) {
-			final ArrayIndex indexRepresentative =
-					indexEqualityInformation.getRepresentative(entry.getKey().getIndex());
-			final ArrayIndex replacementIndex = indexMapping.get(indexRepresentative);
-			storedValueInformation.add(QuantifierUtils.applyDerOperator(mMgdScript.getScript(), quantifier,
-					new MultiDimensionalSelect(entry.getValue(), replacementIndex).toTerm(mScript),
-					Substitution.apply(mMgdScript, substitutionMapping, entry.getKey().getValue())));
-		}
-		return QuantifierUtils.applyDualFiniteConnective(mScript, quantifier, storedValueInformation);
 	}
 
 	private static boolean occursIn(final TermVariable tv, final ArrayIndex index) {
@@ -782,19 +748,6 @@ public class Elim1Store {
 				}
 				final ArrayIndex index1 = selectIndexRepresentatives.get(i);
 				final ArrayIndex index2 = selectIndexRepresentatives.get(j);
-				if (false && selectTermsWithsimilarArray(oldCellMapping.get(index1), oldCellMapping.get(index2))) {
-					// 2017-11-22 Matthias: Bug report from Marius shows that
-					// this is unsound. Maybe we can introduce it again later
-					// but we need the indices on the other array are equivalent
-					// to the indices on this array.
-
-					// Both old values are represented by a select on a
-					// similar array (some new aux array).
-					// We omit this conjunct because the congruence
-					// information is already provided by the array theory.
-					continue;
-				}
-
 				final Term indexEqualityTerm;
 				final EqualityStatus eqStatus = indexEqualityInformation.getEqualityStatus(index1, index2);
 				switch (eqStatus) {
@@ -870,20 +823,6 @@ public class Elim1Store {
 		}
 	}
 
-	private static boolean selectTermsWithsimilarArray(final Term term1, final Term term2) {
-		final ArraySelect select1 = ArraySelect.of(term1);
-		if (select1 == null) {
-			return false;
-		} else {
-			final ArraySelect select2 = ArraySelect.of(term2);
-			if (select2 == null) {
-				return false;
-			} else {
-				return select1.getArray() == select2.getArray();
-			}
-		}
-	}
-
 	/**
 	 * <ul>
 	 * <li>(i == storeIndex)==> (aNew[i] == newValue)
@@ -894,87 +833,6 @@ public class Elim1Store {
 	 * @param aiem
 	 */
 	private static Pair<List<Term>, List<Term>> constructWriteConstraints(
-			final List<ArrayIndex> selectIndexRepresentatives,
-			final ThreeValuedEquivalenceRelation<ArrayIndex> indexEqualityInformation, final ManagedScript mgdScript,
-			final Map<ArrayIndex, ArrayIndex> indexMapping, final Map<ArrayIndex, Term> oldCellMapping,
-			final TermVariable eliminatee, final int quantifier, final Map<MultiDimensionalStore, Term> newArrayMapping,
-			final Map<Term, Term> substitutionMapping, final ThreeValuedEquivalenceRelation<Term> equalityInformation,
-			final ArrayIndexEqualityManager aiem) {
-		final List<Term> resultConjuncts1case = new ArrayList<>();
-		final List<Term> resultConjuncts2cases = new ArrayList<>();
-		for (final Entry<MultiDimensionalStore, Term> entry : newArrayMapping.entrySet()) {
-			ArrayIndex storeIndexRepresentative;
-			{
-				final ArrayIndex storeIndex = entry.getKey().getIndex();
-				storeIndexRepresentative = indexEqualityInformation.getRepresentative(storeIndex);
-			}
-			final Term storeValue = entry.getKey().getValue();
-			final Term newAuxArray = entry.getValue();
-			for (final ArrayIndex selectIndexRepresentative : selectIndexRepresentatives) {
-				assert indexEqualityInformation.isRepresentative(selectIndexRepresentative)
-						: "no representative: " + selectIndexRepresentative;
-				final ArrayIndex replacementStoreIndex = indexMapping.get(storeIndexRepresentative);
-				assert !occursIn(eliminatee, replacementStoreIndex) : "var is still there";
-				final ArrayIndex replacementSelectIndex = indexMapping.get(selectIndexRepresentative);
-				assert !occursIn(eliminatee, replacementSelectIndex) : "var is still there";
-				final Term indexEquality = aiem.constructDerRelation(mgdScript.getScript(), quantifier,
-						replacementStoreIndex, replacementSelectIndex);
-
-				final MultiDimensionalSelect newSelect =
-						new MultiDimensionalSelect(newAuxArray, replacementSelectIndex);
-				final Term storeValueReplacement = Substitution.apply(mgdScript, substitutionMapping, storeValue);
-				final Term newValueInCell = QuantifierUtils.applyDerOperator(mgdScript.getScript(), quantifier,
-						newSelect.toTerm(mgdScript.getScript()), storeValueReplacement);
-				final EqualityStatus indexEqStatus =
-						indexEqualityInformation.getEqualityStatus(storeIndexRepresentative, selectIndexRepresentative);
-				switch (indexEqStatus) {
-				case EQUAL:
-					// this means not equal for univeral quantification
-					resultConjuncts1case.add(newValueInCell);
-					continue;
-				case NOT_EQUAL:
-					// case handled via substitution
-					continue;
-				case UNKNOWN: {
-					final Term oldSelect = constructOldSelectTerm(mgdScript, eliminatee, selectIndexRepresentative);
-					if (equalityInformation.getEqualityStatus(oldSelect, storeValue) == EqualityStatus.EQUAL) {
-						resultConjuncts1case.add(newValueInCell);
-						continue;
-					}
-
-					final Term succedent = newValueInCell;
-					final Term negatedAntecedent = Elim1Store.notWith1StepPush(mgdScript.getScript(), indexEquality);
-					final Term positiveCase = QuantifierUtils.applyCorrespondingFiniteConnective(mgdScript.getScript(),
-							quantifier, negatedAntecedent, succedent);
-					resultConjuncts2cases.add(positiveCase);
-				} {
-					final Term oldCellValue = oldCellMapping.get(selectIndexRepresentative);
-					final Term oldValueInCell = QuantifierUtils.applyDerOperator(mgdScript.getScript(), quantifier,
-							newSelect.toTerm(mgdScript.getScript()), oldCellValue);
-					final Term negatedAntecedent = indexEquality;
-					final Term negativeCase = QuantifierUtils.applyCorrespondingFiniteConnective(mgdScript.getScript(),
-							quantifier, negatedAntecedent, oldValueInCell);
-					resultConjuncts2cases.add(negativeCase);
-					break;
-				}
-				default:
-					throw new AssertionError();
-				}
-			}
-		}
-		return new Pair<>(resultConjuncts1case, resultConjuncts2cases);
-	}
-
-	/**
-	 * <ul>
-	 * <li>(i == storeIndex)==> (aNew[i] == newValue)
-	 * <li>(i != storeIndex) ==> (aNew[i] == oldCell_i)
-	 * </ul>
-	 *
-	 * @param equalityInformation
-	 * @param aiem
-	 */
-	private static Pair<List<Term>, List<Term>> constructWriteConstraints2(
 			final Set<ArrayIndex> selectIndexRepresentatives,
 			final ThreeValuedEquivalenceRelation<ArrayIndex> indexEqualityInformation, final ManagedScript mgdScript,
 			final Map<ArrayIndex, ArrayIndex> indexMapping, final Map<ArrayIndex, Term> oldCellMapping,
