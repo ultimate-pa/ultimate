@@ -27,12 +27,13 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.IteRemover;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.Substitution;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ArrayQuantifierEliminationUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
 /**
@@ -60,13 +61,44 @@ public class MultiDimensionalSelectOverStoreEliminationUtils {
 	 */
 	public static SelectOverStoreReplacement replace(final ManagedScript mgdScript,
 			final ArrayIndexEqualityManager aiem, final Term term, final MultiDimensionalSelectOverNestedStore mdsos) {
-		final SelectOverStoreReplacement ite = ArrayQuantifierEliminationUtils
-				.transformMultiDimensionalSelectOverNestedStoreToIte(mdsos, mgdScript, aiem);
+		final SelectOverStoreReplacement ite =
+				transformMultiDimensionalSelectOverNestedStoreToIte(mdsos, mgdScript, aiem);
 		final Map<Term, Term> substitutionMapping =
 				Collections.singletonMap(mdsos.toTerm(mgdScript.getScript()), ite.term());
 		final Term resultWithIte = Substitution.apply(mgdScript, substitutionMapping, term);
 		final Term result = IteRemover.apply(mgdScript, resultWithIte);
 		return new SelectOverStoreReplacement(result, ite.numberOfCaseSplits());
+	}
+
+	/**
+	 * Construct an ite term that is equivalent to the select-over-store. The conditions of the ite term are the
+	 * equalities of the select index and the store indices, outermost store first.
+	 *
+	 * @return the ite term together with the number of case splits, i.e., the number of ite conditions that are neither
+	 *         true nor false (in the simplified ite term)
+	 */
+	public static SelectOverStoreReplacement transformMultiDimensionalSelectOverNestedStoreToIte(
+			final MultiDimensionalSelectOverNestedStore mdsos, final ManagedScript mgdScript,
+			final ArrayIndexEqualityManager aiem) {
+		final ArrayIndex selectIndex = mdsos.getSelectIndex();
+		final List<ArrayIndex> storeIndices = mdsos.getNestedStore().getIndices();
+		Term ite = mdsos.constructNotEqualsReplacement(mgdScript.getScript());
+		int numberOfCaseSplits = 0;
+		for (int i = 0; i < storeIndices.size(); i++) {
+			final ArrayIndex indexOfCurrentStore = mdsos.getNestedStore().getIndices().get(i);
+			final Term eq = aiem.constructIndexEquality(selectIndex, indexOfCurrentStore);
+			final Term valueOfCurrentStore = mdsos.getNestedStore().getValues().get(i);
+			final Term newIte = SmtUtils.ite(mgdScript.getScript(), eq, valueOfCurrentStore, ite);
+			if (SmtUtils.isTrueLiteral(eq)) {
+				// the conditions of the inner stores are not reachable
+				numberOfCaseSplits = 0;
+			} else if (!SmtUtils.isFalseLiteral(eq) && newIte != ite) {
+				// SmtUtils.ite returns the else part if the then part and the else part coincide
+				numberOfCaseSplits++;
+			}
+			ite = newIte;
+		}
+		return new SelectOverStoreReplacement(ite, numberOfCaseSplits);
 	}
 
 }
