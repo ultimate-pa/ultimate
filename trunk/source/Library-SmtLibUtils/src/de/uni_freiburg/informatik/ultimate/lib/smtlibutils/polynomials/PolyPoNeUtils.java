@@ -85,6 +85,40 @@ public class PolyPoNeUtils {
 	}
 
 	/**
+	 * @return the conjunction of {@code params}, simplified with respect to {@code context}
+	 */
+	public static Term and(final Script script, final PolyPoNeContext context, final List<Term> params) {
+		final Term result;
+		if (context.isInconsistent()) {
+			// The context is false, hence every result is correct.
+			result = script.term("false");
+		} else {
+			result = new PolyPoNeWithContext(script, context).and(params);
+		}
+		if (DEBUG_CHECK_RESULT) {
+			checkEquivalenceUnderContext(script, context.toTerm(), result, SmtUtils.and(script, params));
+		}
+		return result;
+	}
+
+	/**
+	 * @return the disjunction of {@code params}, simplified with respect to {@code context}
+	 */
+	public static Term or(final Script script, final PolyPoNeContext context, final List<Term> params) {
+		final Term result;
+		if (context.isInconsistent()) {
+			// The context is false, hence every result is correct.
+			result = script.term("true");
+		} else {
+			result = new PolyPoNeWithContext(script, context).or(params);
+		}
+		if (DEBUG_CHECK_RESULT) {
+			checkEquivalenceUnderContext(script, context.toTerm(), result, SmtUtils.or(script, params));
+		}
+		return result;
+	}
+
+	/**
 	 * The result is only equivalent to the input under the context (relations implied by the context are dropped,
 	 * relations are fused with the context or split), hence both are conjoined with the context.
 	 */

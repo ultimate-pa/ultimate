@@ -37,15 +37,14 @@ import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceP
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.DescendResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.Repetition;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.TermContextTransformationEngine.TermWalker;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNe.ImplicationStatus;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeContext;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.Context;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.Context.CcTransformation;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.FunctionSymbol;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
-import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
@@ -58,14 +57,13 @@ import de.uni_freiburg.informatik.ultimate.logic.simplification.SimplifyDDA;
  * effective that {@link SimplifyDDA} because we cannot detect implications that involve more than two literals. However
  * this simplification is usually much faster than {@link SimplifyDDA}. In some cases it could be more effective than
  * {@link SimplifyDDA} because currently {@link SimplifyDDA} considers quantified subformulas as atoms. <br />
- * TOOO 20210421 Matthias: There is still some room for improving efficiency. Currently we transform very often the same
- * terms to {@link IPolynomialRelation}s. We could store the context as {@link IPolynomialRelation}s instead of terms or
- * add a cache from which one can obtain the {@link IPolynomialRelation} of a term.
+ * The context of a subformula is a {@link PolyPoNeContext}, hence each fact of the context is converted to an
+ * {@link IPolynomialRelation} only once.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
  */
-public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
+public class PolyPacSimplificationTermWalker extends TermWalker<PolyPoNeContext> {
 	private final IUltimateServiceProvider mServices;
 	private final ManagedScript mMgdScript;
 	/**
@@ -99,27 +97,24 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	}
 
 	@Override
-	protected Term constructContextForApplicationTerm(final Term context, final FunctionSymbol symb,
-			final List<Term> allParams, final int selectedParam) {
-
-		return Context.buildCriticalConstraintForConDis(mServices, mMgdScript, context, symb, allParams, selectedParam,
-				CcTransformation.NONE);
+	protected PolyPoNeContext constructContextForApplicationTerm(final PolyPoNeContext context,
+			final FunctionSymbol symb, final List<Term> allParams, final int selectedParam) {
+		return context.constructChildContextForConDis(symb.getName(), allParams, selectedParam);
 	}
 
 	@Override
-	protected Term constructContextForQuantifiedFormula(final Term context, final int quant,
+	protected PolyPoNeContext constructContextForQuantifiedFormula(final PolyPoNeContext context, final int quant,
 			final List<TermVariable> vars) {
-		return Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context, vars,
-				CcTransformation.NONE);
+		return context.constructChildContextForQuantifiedFormula(vars);
 	}
 
 	@Override
-	protected DescendResult convert(final Term context, final Term term) {
+	protected DescendResult convert(final PolyPoNeContext context, final Term term) {
 		if (term instanceof ApplicationTerm) {
 			final ApplicationTerm appTerm = (ApplicationTerm) term;
 			if (appTerm.getFunction().getName().equals("and") || appTerm.getFunction().getName().equals("or")) {
-				if (SmtUtils.isFalseLiteral(context)) {
-					// Optimization for cases in which context is "false"
+				if (context.isInconsistent()) {
+					// Optimization for cases in which the context is inconsistent
 					// TODO 20210802 Matthias: check if this optimization
 					// is still needed
 					final Term result;
@@ -140,40 +135,38 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 		}
 		Term result = term;
 		if (APPLY_EQUALITY_PROPAGATION) {
-			result = SimplificationUtils.applyEqualityPropagation(mMgdScript, context, result);
+			result = SimplificationUtils.applyEqualityPropagation(mMgdScript, context.toTerm(), result);
 		}
 		if (APPLY_CONSTANT_PROPAGATION) {
 			result = SimplificationUtils.applyConstantPropagation(mMgdScript, context, result);
 		}
 		if (APPLY_MODULO_SIMPLIFICATION) {
-			result = SimplificationUtils.tryModSimplification(mMgdScript,
-					x -> isValidInContext(mMgdScript.getScript(), context, x), result);
+			result = SimplificationUtils.tryModSimplification(mMgdScript, x -> isValidInContext(context, x), result);
 		}
 		if (APPLY_ARRAY_SIMPLIFICATION) {
-			result = SimplificationUtils.tryArraySimplification(mMgdScript,
-					x -> isValidInContext(mMgdScript.getScript(), context, x), result);
+			result = SimplificationUtils.tryArraySimplification(mMgdScript, x -> isValidInContext(context, x), result);
 		}
 		return new TermContextTransformationEngine.FinalResultForAscend(result);
 	}
 
 	/**
 	 * Check if the conjunction of the terms is valid in the given context. (Resp. check if the context implies each of
-	 * the terms.) This check uses the PolyPoNeUtils and is very fast but incomplete.
+	 * the terms.) This check uses {@link PolyPoNeContext#checkImplication} and is very fast but incomplete.
 	 */
-	private static LBool isValidInContext(final Script script, final Term context, final Term... terms) {
-		final Term simplifiedConjunction = PolyPoNeUtils.and(script, context, Arrays.asList(terms));
-		if (SmtUtils.isTrueLiteral(simplifiedConjunction)) {
-			return LBool.UNSAT;
-		} else {
-			return LBool.UNKNOWN;
+	private static LBool isValidInContext(final PolyPoNeContext context, final Term... terms) {
+		for (final Term term : terms) {
+			if (context.checkImplication(term) != ImplicationStatus.IMPLIED) {
+				return LBool.UNKNOWN;
+			}
 		}
+		return LBool.UNSAT;
 	}
 
 	@Override
-	protected Term constructResultForApplicationTerm(final Term context, final ApplicationTerm originalApplicationTerm,
-			final Term[] resultParams) {
+	protected Term constructResultForApplicationTerm(final PolyPoNeContext context,
+			final ApplicationTerm originalApplicationTerm, final Term[] resultParams) {
 		if (!mServices.getProgressMonitorService().continueProcessing()) {
-			final CondisDepthCode contextCdc = CondisDepthCode.of(context);
+			final CondisDepthCode contextCdc = CondisDepthCode.of(context.toTerm());
 			throw new ToolchainCanceledException(this.getClass(),
 					String.format("simplifying %s xjuncts wrt. a %s context", resultParams.length, contextCdc));
 		}
@@ -201,15 +194,16 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 			final Term context, final Term term) {
 		final Term result;
 		try {
+			final PolyPoNeContext initialContext = PolyPoNeContext.of(mgdScript.getScript(), context);
 			final Comparator<Term> siblingOrder = null;
-			final Term tmp = TermContextTransformationEngine
-					.transform(new PolyPacSimplificationTermWalker(services, mgdScript), siblingOrder, context, term);
+			final Term tmp = TermContextTransformationEngine.transform(
+					new PolyPacSimplificationTermWalker(services, mgdScript), siblingOrder, initialContext, term);
 			// The PolyPac simplification applies the PolyPoNe simplifications (including normal form for integer
 			// inequalities) only while ascending back to the root node. Hence these simplifications (and normal form
 			// rewritings) are not applied if the input is a single atom, or term was simplified to a single atom. Here
 			// we apply the simplifications for this case. Convention: Single atoms are treated like conjuncts, so e.g.,
 			// `0 < x` is converted to `1<=x`.
-			result = PolyPoNeUtils.and(mgdScript.getScript(), context, List.of(tmp));
+			result = PolyPoNeUtils.and(mgdScript.getScript(), initialContext, List.of(tmp));
 		} catch (final ToolchainCanceledException tce) {
 			final CondisDepthCode termCdc = CondisDepthCode.of(term);
 			final String taskDescription = String.format("simplifying a %s term", termCdc);
@@ -220,7 +214,7 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	}
 
 	@Override
-	protected Term constructResultForQuantifiedFormula(final Term context,
+	protected Term constructResultForQuantifiedFormula(final PolyPoNeContext context,
 			final QuantifiedFormula originalQuantifiedFormula, final Term resultSubformula) {
 		return SmtUtils.quantifier(mMgdScript.getScript(), originalQuantifiedFormula.getQuantifier(),
 				Arrays.asList(originalQuantifiedFormula.getVariables()), resultSubformula);
@@ -232,17 +226,19 @@ public class PolyPacSimplificationTermWalker extends TermWalker<Term> {
 	}
 
 	@Override
-	protected void checkIntermediateResult(final Term context, final Term input, final Term output) {
-		final LBool lBool = SmtUtils.checkEquivalenceUnderAssumption(input, output, context, mMgdScript.getScript());
+	protected void checkIntermediateResult(final PolyPoNeContext context, final Term input, final Term output) {
+		final Term contextTerm = context.toTerm();
+		final LBool lBool = SmtUtils.checkEquivalenceUnderAssumption(input, output, contextTerm, mMgdScript.getScript());
 		switch (lBool) {
 		case SAT:
 			throw new AssertionError(String.format(
-					"Intermediate result not equivalent. Input: %s Output: %s Assumption: %s", input, output, context));
+					"Intermediate result not equivalent. Input: %s Output: %s Assumption: %s", input, output,
+					contextTerm));
 		case UNKNOWN:
 			final ILogger logger = mServices.getLoggingService().getLogger(this.getClass());
 			logger.info((String.format(
 					"Insufficient ressources to check equivalence of intermediate result. Input: %s Output: %s Assumption: %s",
-					input, output, context)));
+					input, output, contextTerm)));
 			break;
 		case UNSAT:
 			break;
