@@ -33,6 +33,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndex;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndexEqualityManager;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverNestedStore;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverStoreEliminationUtils.SelectOverStoreReplacement;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 
 /**
@@ -43,19 +44,35 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  */
 public class ArrayQuantifierEliminationUtils {
 
-	public static Term transformMultiDimensionalSelectOverNestedStoreToIte(
+	/**
+	 * Construct an ite term that is equivalent to the select-over-store. The conditions of the ite term are the
+	 * equalities of the select index and the store indices, outermost store first.
+	 *
+	 * @return the ite term together with the number of case splits, i.e., the number of ite conditions that are
+	 *         neither true nor false (in the simplified ite term)
+	 */
+	public static SelectOverStoreReplacement transformMultiDimensionalSelectOverNestedStoreToIte(
 			final MultiDimensionalSelectOverNestedStore mdsos, final ManagedScript mgdScript,
 			final ArrayIndexEqualityManager aiem) {
 		final ArrayIndex selectIndex = mdsos.getSelectIndex();
 		final List<ArrayIndex> storeIndices = mdsos.getNestedStore().getIndices();
 		Term ite = mdsos.constructNotEqualsReplacement(mgdScript.getScript());
+		int numberOfCaseSplits = 0;
 		for (int i = 0; i < storeIndices.size(); i++) {
 			final ArrayIndex indexOfCurrentStore = mdsos.getNestedStore().getIndices().get(i);
 			final Term eq = aiem.constructIndexEquality(selectIndex, indexOfCurrentStore);
 			final Term valueOfCurrentStore = mdsos.getNestedStore().getValues().get(i);
-			ite = SmtUtils.ite(mgdScript.getScript(), eq, valueOfCurrentStore, ite);
+			final Term newIte = SmtUtils.ite(mgdScript.getScript(), eq, valueOfCurrentStore, ite);
+			if (SmtUtils.isTrueLiteral(eq)) {
+				// the conditions of the inner stores are not reachable
+				numberOfCaseSplits = 0;
+			} else if (!SmtUtils.isFalseLiteral(eq) && newIte != ite) {
+				// SmtUtils.ite returns the else part if the then part and the else part coincide
+				numberOfCaseSplits++;
+			}
+			ite = newIte;
 		}
-		return ite;
+		return new SelectOverStoreReplacement(ite, numberOfCaseSplits);
 	}
 
 }

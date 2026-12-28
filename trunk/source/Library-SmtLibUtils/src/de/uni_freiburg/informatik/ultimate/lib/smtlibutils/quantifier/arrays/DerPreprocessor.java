@@ -87,6 +87,11 @@ public class DerPreprocessor extends TermTransformer {
 	private final List<TermVariable> mNewAuxVars;
 	private final Term mResult;
 	private final boolean mIntroducedDerPossibility;
+	/**
+	 * Number of case splits that we introduced for self-updates, i.e., the number of constructed disjunctions (resp.
+	 * conjunctions for universal quantification) that are needed because the equality of indices is unknown.
+	 */
+	private int mNumberOfCaseSplits = 0;
 
 	public DerPreprocessor(final IUltimateServiceProvider services, final ManagedScript mgdScript, final int quantifier,
 			final TermVariable eliminatee, final Term input, final List<BinaryEqualityRelation> bers,
@@ -152,7 +157,7 @@ public class DerPreprocessor extends TermTransformer {
 				allAuxVarDefs);
 	}
 
-	private static Map<Term, Term> handleAllSelfUpdates(final Set<BinaryEqualityRelation> selfupdates,
+	private Map<Term, Term> handleAllSelfUpdates(final Set<BinaryEqualityRelation> selfupdates,
 			final ManagedScript mgdScript, final TermVariable eliminatee, final int quantifier,
 			final ArrayIndexReplacementConstructor airc, final ArrayIndexEqualityManager aiem) {
 		final Map<Term, Term> substitutionMapping = new HashMap<>();
@@ -166,7 +171,7 @@ public class DerPreprocessor extends TermTransformer {
 		return substitutionMapping;
 	}
 
-	private static Term constructDerEnabler(final BinaryEqualityRelation someTopLevelEquality,
+	private Term constructDerEnabler(final BinaryEqualityRelation someTopLevelEquality,
 			final ManagedScript mgdScript, final TermVariable eliminatee, final int quantifier, final DerCase derCase,
 			final ArrayIndexReplacementConstructor airc, final ArrayIndexEqualityManager aiem) {
 		final Term otherSide = getOtherSide(someTopLevelEquality, eliminatee);
@@ -247,7 +252,14 @@ public class DerPreprocessor extends TermTransformer {
 		return mIntroducedDerPossibility;
 	}
 
-	private static Term constructReplacementForStoreCase(final MultiDimensionalNestedStore nas,
+	/**
+	 * @return the number of case splits that we introduced for self-updates, see {@link #mNumberOfCaseSplits}
+	 */
+	public int getNumberOfCaseSplits() {
+		return mNumberOfCaseSplits;
+	}
+
+	private Term constructReplacementForStoreCase(final MultiDimensionalNestedStore nas,
 			final ManagedScript mgdScript, final TermVariable eliminatee, final int quantifier,
 			final ArrayIndexReplacementConstructor airc, final ArrayIndexEqualityManager aiem) {
 		final List<ArrayIndex> newIndices = new ArrayList<>();
@@ -332,7 +344,7 @@ public class DerPreprocessor extends TermTransformer {
 	 * @param script
 	 * @param aiem
 	 */
-	private static Term constructDisjointIndexImplication(final ArrayIndex innermostIndex,
+	private Term constructDisjointIndexImplication(final ArrayIndex innermostIndex,
 			final LinkedList<ArrayIndex> indices, final Term innermostValue, final Term arr, final Script script,
 			final int quantifier, final ArrayIndexEqualityManager aiem) {
 		final Term select = new MultiDimensionalSelect(arr, innermostIndex).toTerm(script);
@@ -343,6 +355,10 @@ public class DerPreprocessor extends TermTransformer {
 		correspondingFiniteJuncts.add(selectEqualsValue);
 		final Term result =
 				QuantifierUtils.applyCorrespondingFiniteConnective(script, quantifier, correspondingFiniteJuncts);
+		if (QuantifierUtils.isCorrespondingFiniteJunction(quantifier, result)) {
+			// Some index equality is unknown.
+			mNumberOfCaseSplits++;
+		}
 		return result;
 	}
 

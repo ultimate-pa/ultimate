@@ -41,14 +41,32 @@ import de.uni_freiburg.informatik.ultimate.logic.Term;
  */
 public class MultiDimensionalSelectOverStoreEliminationUtils {
 
-	public static Term replace(final ManagedScript mgdScript, final ArrayIndexEqualityManager aiem, final Term term,
-			final MultiDimensionalSelectOverNestedStore mdsos) {
+	/**
+	 * A term together with the number of case splits that were introduced for its construction.
+	 *
+	 * @param term
+	 *            the term
+	 * @param numberOfCaseSplits
+	 *            the number of ite conditions (of the select-over-store's replacement) that are neither true nor false
+	 */
+	public record SelectOverStoreReplacement(Term term, int numberOfCaseSplits) {
+	}
+
+	/**
+	 * Replace the select-over-store mdsos in term by an equivalent ite term and remove the ite term afterwards.
+	 *
+	 * @return the resulting term together with the number of case splits, i.e., the number of ite conditions that are
+	 *         neither true nor false
+	 */
+	public static SelectOverStoreReplacement replace(final ManagedScript mgdScript,
+			final ArrayIndexEqualityManager aiem, final Term term, final MultiDimensionalSelectOverNestedStore mdsos) {
+		final SelectOverStoreReplacement ite = ArrayQuantifierEliminationUtils
+				.transformMultiDimensionalSelectOverNestedStoreToIte(mdsos, mgdScript, aiem);
 		final Map<Term, Term> substitutionMapping =
-				Collections.singletonMap(mdsos.toTerm(mgdScript.getScript()), ArrayQuantifierEliminationUtils
-						.transformMultiDimensionalSelectOverNestedStoreToIte(mdsos, mgdScript, aiem));
+				Collections.singletonMap(mdsos.toTerm(mgdScript.getScript()), ite.term());
 		final Term resultWithIte = Substitution.apply(mgdScript, substitutionMapping, term);
 		final Term result = IteRemover.apply(mgdScript, resultWithIte);
-		return result;
+		return new SelectOverStoreReplacement(result, ite.numberOfCaseSplits());
 	}
 
 }

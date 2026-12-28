@@ -66,6 +66,10 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 
 	/**
 	 * @param expensiveEliminations
+	 *            If set to true, the array elimination may use an SMT solver for comparing indices and may introduce
+	 *            case splits (e.g., if the equality of two indices is unknown). If set to false, the array elimination
+	 *            does not use an SMT solver and does not eliminate an array variable if this would require a case
+	 *            split. In both cases auxiliary variables may be introduced.
 	 */
 	public DualJunctionSaa(final ManagedScript script, final IUltimateServiceProvider services,
 			final boolean expensiveEliminations) {
@@ -187,11 +191,15 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 	private EliminationResult tryToEliminateArrayEliminateeStep4(final EliminationTask inputEt) {
 		EliminationResult res1;
 		try {
-			res1 = ElimStorePlain.applyComplexEliminationRules(mServices, mLogger, mMgdScript, inputEt);
+			res1 = ElimStorePlain.applyComplexEliminationRules(mServices, mLogger, mMgdScript, inputEt,
+					mExpensiveEliminations, mExpensiveEliminations);
 		} catch (final SMTLIBException e) {
 			throw new AssertionError(e);
 		} catch (final ElimStorePlainException e) {
 			if (e.getMessage().equals(ElimStorePlainException.NON_TOP_LEVEL_DER)) {
+				res1 = null;
+			} else if (!mExpensiveEliminations
+					&& ElimStorePlainException.CASE_SPLIT_MESSAGES.contains(e.getMessage())) {
 				res1 = null;
 			} else if (e.getMessage().equals(ElimStorePlainException.CAPTURED_INDEX)) {
 				if (PRENEX_NORMAL_FORM_FOR_INNERQUANTIFIERS) {
