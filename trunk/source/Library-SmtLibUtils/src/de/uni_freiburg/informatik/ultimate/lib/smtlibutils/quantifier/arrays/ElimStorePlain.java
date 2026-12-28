@@ -27,7 +27,6 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,8 +36,6 @@ import java.util.stream.Collectors;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayEqualityExplicator;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndexEqualityManager;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayOccurrenceAnalysis;
@@ -47,13 +44,9 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimension
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverStoreEliminationUtils.SelectOverStoreReplacement;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer.QuantifierHandling;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionDer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionQuantifierElimination.EliminationResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.EliminationTask;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.PrenexNormalForm;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.PqeTechniques;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierSequence;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierSequence.QuantifiedVariables;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
@@ -179,15 +172,16 @@ public class ElimStorePlain {
 			newAuxVars.addAll(de.getNewAuxVars());
 			termAfterDerPreprocessing = de.getResult();
 			if (de.introducedDerPossibility()) {
-				// do DER
-				final EliminationTask afterDer = ElimStorePlain.applyNonSddEliminations(services, mgdScript,
-						eTask.update(termAfterDerPreprocessing), PqeTechniques.ONLY_DER,
-						useSolver ? SimplificationTechnique.SIMPLIFY_DDA : SimplificationTechnique.POLY_PAC);
-				if (!afterDer.getEliminatees().isEmpty()) {
-					throw new AssertionError(" unsuccessful DER");
+				// The DerPreprocessor introduced a DER relation for the eliminatee as a dualJunct, hence DER
+				// eliminates the eliminatee. We do not try to eliminate the new auxiliary variables here, the caller
+				// gets them as new eliminatees.
+				final EliminationResult afterDer = new DualJunctionDer(mgdScript, services, false)
+						.tryToEliminate(eTask.update(termAfterDerPreprocessing));
+				if (afterDer == null || !afterDer.getEliminationTask().getEliminatees().isEmpty()) {
+					throw new AssertionError("unsuccessful DER");
 				}
-				newAuxVars.addAll(afterDer.getEliminatees());
-				return new EliminationResult(eTask.update(afterDer.getTerm()), newAuxVars);
+				newAuxVars.addAll(afterDer.getNewEliminatees());
+				return new EliminationResult(afterDer.getEliminationTask(), newAuxVars);
 			} else {
 				aoaAfterDerPreprocessing =
 						new ArrayOccurrenceAnalysis(mgdScript.getScript(), termAfterDerPreprocessing, eliminatee);
@@ -253,35 +247,6 @@ public class ElimStorePlain {
 
 	private static boolean varOccurs(final TermVariable var, final Term term) {
 		return Arrays.stream(term.getFreeVars()).anyMatch(x -> (x == var));
-	}
-
-	private static EliminationTask applyNonSddEliminations(final IUltimateServiceProvider services,
-			final ManagedScript mgdScript, final EliminationTask eTask, final PqeTechniques techniques,
-			final SimplificationTechnique simplificationTechnique) throws ElimStorePlainException {
-		final Term quantified = SmtUtils.quantifier(mgdScript.getScript(), eTask.getQuantifier(),
-				eTask.getEliminatees(), eTask.getTerm());
-		final Term pushed = QuantifierPusher.eliminate(services, mgdScript, true, techniques,
-				simplificationTechnique, quantified);
-
-		final Term pnf = new PrenexNormalForm(mgdScript).transform(pushed);
-		final QuantifierSequence qs = new QuantifierSequence(mgdScript, pnf);
-		final Term matrix = qs.getInnerTerm();
-		final List<QuantifiedVariables> qvs = qs.getQuantifierBlocks();
-
-		final Set<TermVariable> eliminatees1;
-		if (qvs.isEmpty()) {
-			eliminatees1 = Collections.emptySet();
-		} else if (qvs.size() == 1) {
-			eliminatees1 = qvs.get(0).getVariables();
-			if (qvs.get(0).getQuantifier() != eTask.getQuantifier()) {
-				throw new ElimStorePlainException("alternation not yet supported");
-			}
-		} else if (qvs.size() > 1) {
-			throw new ElimStorePlainException("alternation not yet supported: " + pnf);
-		} else {
-			throw new AssertionError();
-		}
-		return new EliminationTask(eTask.getQuantifier(), eliminatees1, matrix, eTask.getQuantifiedFormulaContext());
 	}
 
 	public static class ElimStorePlainException extends Exception {
