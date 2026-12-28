@@ -201,11 +201,6 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 			} else if (!mExpensiveEliminations
 					&& ElimStorePlainException.CASE_SPLIT_MESSAGES.contains(e.getMessage())) {
 				res1 = null;
-			} else if (e.getMessage().equals(ElimStorePlainException.CAPTURED_INDEX)) {
-				if (PRENEX_NORMAL_FORM_FOR_INNERQUANTIFIERS) {
-					throw new AssertionError("Captured index although handling of inner quantfiers is set");
-				}
-				res1 = null;
 			} else {
 				throw new AssertionError(e);
 			}

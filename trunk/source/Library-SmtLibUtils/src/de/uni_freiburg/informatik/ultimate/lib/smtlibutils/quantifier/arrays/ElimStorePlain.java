@@ -287,7 +287,6 @@ public class ElimStorePlain {
 	public static class ElimStorePlainException extends Exception {
 		private static final long serialVersionUID = 7719170889993834143L;
 		public static final String NON_TOP_LEVEL_DER = "DER that is not on top-level";
-		public static final String CAPTURED_INDEX = "Subterm of an index is captued by an inner quantifier";
 		public static final String CASE_SPLIT_SELF_UPDATE = "Self-update requires case split";
 		public static final String CASE_SPLIT_SELECT_OVER_STORE = "Select-over-store requires case split";
 		public static final String CASE_SPLIT_ELIM1STORE = "Elim1Store requires case split";

@@ -68,8 +68,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomi
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialTermTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStore3;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStorePlain;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.simplify.SimplifyDDAWithTimeout;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.simplify.SimplifyQuick;
 import de.uni_freiburg.informatik.ultimate.logic.Annotation;
@@ -173,11 +171,6 @@ public final class SmtUtils {
 
 	private static final boolean EXTENDED_LOCAL_SIMPLIFICATION = true;
 
-	/**
-	 * Has problems with {@link ElimStore3}. Set to true once {@link ElimStore3} has been replace by
-	 * {@link ElimStorePlain}.
-	 */
-	private static final boolean FLATTEN_ARRAY_TERMS = true;
 	private static final boolean DEBUG_ASSERT_ULTIMATE_NORMAL_FORM = false;
 	private static final boolean DEBUG_CHECK_EVERY_SIMPLIFICATION = false;
 
@@ -1676,22 +1669,15 @@ public final class SmtUtils {
 	 * </ul>
 	 */
 	public static Term select(final Script script, final Term array, final Term index) {
-		final Term result;
-		if (FLATTEN_ARRAY_TERMS) {
-			final Term constantArrayValue = getValueOfConstantArray(array);
-			if (constantArrayValue != null) {
-				return constantArrayValue;
-			}
-			final ArrayStore as = ArrayStore.of(array);
-			if (as != null) {
-				result = selectOverStore(script, as, index);
-			} else {
-				result = script.term("select", array, index);
-			}
-		} else {
-			result = script.term("select", array, index);
+		final Term constantArrayValue = getValueOfConstantArray(array);
+		if (constantArrayValue != null) {
+			return constantArrayValue;
 		}
-		return result;
+		final ArrayStore as = ArrayStore.of(array);
+		if (as != null) {
+			return selectOverStore(script, as, index);
+		}
+		return script.term("select", array, index);
 	}
 
 	/**
