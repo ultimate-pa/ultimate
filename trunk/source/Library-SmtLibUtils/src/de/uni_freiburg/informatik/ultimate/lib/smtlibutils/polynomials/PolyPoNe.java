@@ -28,12 +28,15 @@ package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation.TransformInequality;
@@ -173,14 +176,49 @@ public class PolyPoNe {
 	}
 
 	protected final Script mScript;
-	private final PolynomialRelationStore mPolyRelStore = new PolynomialRelationStore();
-	private final Set<Term> mPositive = new HashSet<>();
-	private final Set<Term> mNegative = new HashSet<>();
+	private final PolynomialRelationStore mPolyRelStore;
+	private final Set<Term> mPositive;
+	private final Set<Term> mNegative;
 
 	private boolean mInconsistent = false;
 
 	public PolyPoNe(final Script script) {
 		mScript = script;
+		mPolyRelStore = new PolynomialRelationStore();
+		mPositive = new HashSet<>();
+		mNegative = new HashSet<>();
+	}
+
+	/**
+	 * Copy constructor. The copy and the original can be modified independently.
+	 */
+	protected PolyPoNe(final PolyPoNe other) {
+		mScript = other.mScript;
+		mPolyRelStore = new PolynomialRelationStore(other.mPolyRelStore);
+		mPositive = new HashSet<>(other.mPositive);
+		mNegative = new HashSet<>(other.mNegative);
+		mInconsistent = other.mInconsistent;
+	}
+
+	/**
+	 * Filtering copy constructor. The copy contains only the stored relations that satisfy {@code keepPolyRel} and the
+	 * stored positive and negative parameters that satisfy {@code keepTerm}. The copy and the original can be modified
+	 * independently. Dropping parameters cannot make consistent parameters inconsistent, hence the copy is consistent.
+	 *
+	 * @throws IllegalArgumentException
+	 *             if {@code other} is inconsistent, because then the stored parameters do not describe the parameters
+	 *             that were added
+	 */
+	protected PolyPoNe(final PolyPoNe other, final Predicate<IPolynomialRelation> keepPolyRel,
+			final Predicate<Term> keepTerm) {
+		if (other.mInconsistent) {
+			throw new IllegalArgumentException("Cannot filter inconsistent parameters");
+		}
+		mScript = other.mScript;
+		mPolyRelStore = new PolynomialRelationStore(other.mPolyRelStore, keepPolyRel);
+		mPositive = other.mPositive.stream().filter(keepTerm).collect(Collectors.toCollection(HashSet::new));
+		mNegative = other.mNegative.stream().filter(keepTerm).collect(Collectors.toCollection(HashSet::new));
+		mInconsistent = false;
 	}
 
 	/**
@@ -197,26 +235,43 @@ public class PolyPoNe {
 	 */
 	public void add(final Collection<Term> params, final boolean negate) {
 		for (final Term param : params) {
-			// Integer inequalities are stored non-strict. For disjunctions we store the negated relation, hence we make
-			// the relation strict before we negate it.
-			final TransformInequality transform =
-					negate ? TransformInequality.NONSTRICT2STRICT : TransformInequality.STRICT2NONSTRICT;
-			final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, param, transform);
-			if (polyRel != null) {
-				final IPolynomialRelation addedRel = negate ? polyRel.negate() : polyRel;
-				final boolean isInconsistent = addPolyRel(addedRel);
-				if (isInconsistent) {
-					mInconsistent = true;
-					return;
-				}
-			} else {
-				final Term addedNonPolyRel = negate ? SmtUtils.not(mScript, param) : param;
-				final boolean isInconsistent = addNonPolynomial(addedNonPolyRel);
-				if (isInconsistent) {
-					mInconsistent = true;
-					return;
-				}
+			add(param, negate);
+			if (mInconsistent) {
+				return;
 			}
+		}
+	}
+
+	/**
+	 * Adds {@code param}, negated if {@code negate} is true (for disjunctions). Must not be called if the stored
+	 * parameters are already inconsistent.
+	 */
+	public final void add(final Term param, final boolean negate) {
+		if (mInconsistent) {
+			throw new AssertionError("must not add if already inconsistent");
+		}
+		if (addParam(param, negate)) {
+			mInconsistent = true;
+		}
+	}
+
+	/**
+	 * Adds {@code param}, negated if {@code negate} is true.
+	 *
+	 * @return true iff the stored parameters became inconsistent
+	 */
+	protected boolean addParam(final Term param, final boolean negate) {
+		// Integer inequalities are stored non-strict. For disjunctions we store the negated relation, hence we make
+		// the relation strict before we negate it.
+		final TransformInequality transform =
+				negate ? TransformInequality.NONSTRICT2STRICT : TransformInequality.STRICT2NONSTRICT;
+		final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, param, transform);
+		if (polyRel != null) {
+			final IPolynomialRelation addedRel = negate ? polyRel.negate() : polyRel;
+			return addPolyRel(addedRel);
+		} else {
+			final Term addedNonPolyRel = negate ? SmtUtils.not(mScript, param) : param;
+			return addNonPolynomial(addedNonPolyRel);
 		}
 	}
 
@@ -239,6 +294,13 @@ public class PolyPoNe {
 	public ImplicationStatus checkImplication(final Term term) {
 		if (mInconsistent) {
 			return ImplicationStatus.IMPLIED;
+		}
+		// Callers often construct the term with SmtUtils, which may simplify it to a literal, e.g., `(= x x)` to true.
+		if (SmtUtils.isTrueLiteral(term)) {
+			return ImplicationStatus.IMPLIED;
+		}
+		if (SmtUtils.isFalseLiteral(term)) {
+			return ImplicationStatus.CONTRADICTED;
 		}
 		final IPolynomialRelation polyRel = IPolynomialRelation.of(mScript, term, TransformInequality.STRICT2NONSTRICT);
 		final ParamVerdict verdict;
@@ -359,6 +421,27 @@ public class PolyPoNe {
 			return comp.fusedRelation().negate();
 		}
 		return null;
+	}
+
+	/**
+	 * @return the stored relations (for disjunctions the negated parameters)
+	 */
+	protected final List<IPolynomialRelation> getStoredPolyRels() {
+		return mPolyRelStore.getRelations();
+	}
+
+	/**
+	 * @return the stored positive parameters, unmodifiable
+	 */
+	protected final Set<Term> getStoredPositive() {
+		return Collections.unmodifiableSet(mPositive);
+	}
+
+	/**
+	 * @return the stored negative parameters (without the negation), unmodifiable
+	 */
+	protected final Set<Term> getStoredNegative() {
+		return Collections.unmodifiableSet(mNegative);
 	}
 
 	/**
@@ -504,7 +587,27 @@ public class PolyPoNe {
 	 * can be found quickly. Relations are grouped by {@link #key}.
 	 */
 	private static final class PolynomialRelationStore {
-		private final HashRelation<Map<?, Rational>, IPolynomialRelation> mKey2Relations = new HashRelation<>();
+		private final HashRelation<Map<?, Rational>, IPolynomialRelation> mKey2Relations;
+
+		PolynomialRelationStore() {
+			mKey2Relations = new HashRelation<>();
+		}
+
+		PolynomialRelationStore(final PolynomialRelationStore other) {
+			mKey2Relations = new HashRelation<>(other.mKey2Relations);
+		}
+
+		/**
+		 * Copy that contains only the relations of {@code other} that satisfy {@code keep}.
+		 */
+		PolynomialRelationStore(final PolynomialRelationStore other, final Predicate<IPolynomialRelation> keep) {
+			mKey2Relations = new HashRelation<>();
+			for (final Entry<Map<?, Rational>, IPolynomialRelation> pair : other.mKey2Relations) {
+				if (keep.test(pair.getValue())) {
+					mKey2Relations.addPair(pair.getKey(), pair.getValue());
+				}
+			}
+		}
 
 		/**
 		 * The variable part of the polynomial of {@code rel}, i.e., the variables with their coefficients but without

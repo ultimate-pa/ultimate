@@ -37,8 +37,11 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndex;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalNestedStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelect;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverNestedStore;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.RelationSymbol;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.SolvedBinaryRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.egraph.EGraph;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeContext;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
@@ -74,6 +77,33 @@ public final class SimplificationUtils {
 			}
 			final PolynomialRelation polyRel = PolynomialRelation.of(mgdScript.getScript(), conjunct);
 			if (polyRel != null) {
+				final SolvedBinaryRelation sbr = polyRel.isSimpleEquality(mgdScript.getScript());
+				if (sbr != null) {
+					substitutionMapping.put(sbr.getLeftHandSide(), sbr.getRightHandSide());
+				}
+			}
+		}
+		if (substitutionMapping.isEmpty()) {
+			return term;
+		}
+		return Substitution.apply(mgdScript, substitutionMapping, term);
+	}
+
+	/**
+	 * Use the equalities of the form `x=l` (where x is a constant symbol or variable and l is a number) of the context
+	 * to substitute all occurrences of x by the number l.
+	 *
+	 * @param context
+	 *            Context whose {@link IPolynomialRelation}s we check for equalities. The context is not added to the
+	 *            result.
+	 * @param term
+	 *            Term in which we apply the substitution.
+	 */
+	public static Term applyConstantPropagation(final ManagedScript mgdScript, final PolyPoNeContext context,
+			final Term term) {
+		final Map<Term, Term> substitutionMapping = new HashMap<>();
+		for (final IPolynomialRelation rel : context.getPolynomialRelations()) {
+			if (rel instanceof final PolynomialRelation polyRel && polyRel.getRelationSymbol() == RelationSymbol.EQ) {
 				final SolvedBinaryRelation sbr = polyRel.isSimpleEquality(mgdScript.getScript());
 				if (sbr != null) {
 					substitutionMapping.put(sbr.getLeftHandSide(), sbr.getRightHandSide());
