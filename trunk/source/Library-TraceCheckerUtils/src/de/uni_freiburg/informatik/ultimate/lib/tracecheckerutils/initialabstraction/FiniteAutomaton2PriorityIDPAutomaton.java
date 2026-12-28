@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.automata.nestedword.INwaOutgoingLetterAndTransitionProvider;
@@ -31,23 +30,22 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 		implements INwaOutgoingLetterAndTransitionProvider<L, IPredicate> {
 	private final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> mFiniteAutomaton;
-	private final Function<IPredicate, IcfgLocation[]> mState2LocationsFunction;
 	private final PriorityStateFactory mStateFactory;
 	private final Map<IElement, InterruptAnnotation> mInterruptAnnotations = new HashMap<>();
+	private final Map<IElement, SetPriorityAnnotation> mSetPriorityAnnotations = new HashMap<>();
 	private final Map<IPredicate, Set<L>> mLettersInternal = new HashMap<>();
 
 	/**
-	 * Construct an IDP-DFA which supports priorities between ISRs and dynamic priority changes
+	 * One-the-fly construction of an IDP (interrupt-driven program) DFA which supports priorities for ISRs/Threads and
+	 * dynamic priority changes by set_priority statements.
 	 *
 	 * @param operand
 	 *            Underlying automaton representing the program
 	 * @param state2Locations
 	 *            Function that maps states of the operand to Icfg locations of the original program
 	 */
-	public FiniteAutomaton2PriorityIDPAutomaton(final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> operand,
-			final Function<IPredicate, IcfgLocation[]> state2Locations) {
+	public FiniteAutomaton2PriorityIDPAutomaton(final INwaOutgoingLetterAndTransitionProvider<L, IPredicate> operand) {
 		mFiniteAutomaton = operand;
-		mState2LocationsFunction = state2Locations;
 		mStateFactory = new PriorityStateFactory(operand.getEmptyStackState());
 	}
 
@@ -77,14 +75,16 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 
 	private Set<OutgoingInternalTransition<L, IPredicate>>
 			constructPrioritySuccessorTransitions(final PriorityStatePredicate predState, final L letter) {
-		final var letterPrioAnnotation = SetPriorityAnnotation.getAnnotation(letter);
+		final var letterPrioAnnotation = getSetPriorityAnnotation(letter);
 		final var newPriorities = new HashMap<>(predState.getStatePriorities());
 		if (letterPrioAnnotation != null) {
+			// Modify the priority mapping in case of a set priority statement annotation
 			newPriorities.put(letterPrioAnnotation.getIrqIndex(), letterPrioAnnotation.getPriority());
 		}
 		final var underlyingSucc = mFiniteAutomaton.internalSuccessors(predState.getUnderlying(), letter);
 		final Set<OutgoingInternalTransition<L, IPredicate>> outgoingTransitions = new HashSet<>();
 		for (final OutgoingInternalTransition<L, IPredicate> outgoingInternalTransition : underlyingSucc) {
+			// Add the current priority mapping to the underlying state
 			final var newState = mStateFactory
 					.getOrCreatePriorityState((IMLPredicate) outgoingInternalTransition.getSucc(), newPriorities);
 			assert newState != null;
@@ -95,7 +95,9 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 
 	/**
 	 * Check whether the transition of the underlying automaton is also a successor of the state for the IDP transition
-	 * function.
+	 * function with dynamic priorities. Transitions of higher priority threads than all currently active threads
+	 * (including the main) and transitions belonging to the currently active thread with the highest priority are valid
+	 * IDP transitions
 	 *
 	 * @param transition
 	 *            Outgoing transition of the state
@@ -105,8 +107,8 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 	 */
 	private boolean isIdpTransition(final L letter, final ArrayList<IcfgLocation> activeIsrLocations,
 			final PriorityStatePredicate priorityState) {
-		// If no ISR is active, no transition gets filtered out
 		if (activeIsrLocations.isEmpty()) {
+			// If no ISR is active, no transition gets filtered out
 			return true;
 		}
 		final var letterPriority = getLetterPriority(letter, priorityState);
@@ -116,6 +118,8 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 
 		final var hasHigherPrio = maxPriority.compareTo(letterPriority) < 0;
 
+		// Returns true if the transition belongs to a higher priority ISR than all currently active ISRs or when the
+		// transition belongs the the current max priority ISR
 		return hasHigherPrio || letter.getSource() == maxIsrLoc;
 	}
 
@@ -130,6 +134,7 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 			if (locPrio == null) {
 				locPrio = BigInteger.ONE;
 			}
+			assert maxPrio.compareTo(locPrio) != 0 : "There cannot be two active ISRs with the same priority!";
 			if (maxPrio.compareTo(locPrio) < 0) {
 				maxPrio = locPrio;
 				maxLocation = icfgLocation;
@@ -152,11 +157,12 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 			// Default priority is 1
 			return BigInteger.ONE;
 		}
+		assert priority.compareTo(BigInteger.ONE) >= 0 : "Interrupt priorities must be at least 1 or greater";
 		return priority;
 	}
 
-	private ArrayList<IcfgLocation> getActiveIsrLocations(final IPredicate state) {
-		final var stateIcfgLocations = List.of(mState2LocationsFunction.apply(state));
+	private ArrayList<IcfgLocation> getActiveIsrLocations(final PriorityStatePredicate priorityStatePredicate) {
+		final var stateIcfgLocations = List.of(priorityStatePredicate.getProgramPoints());
 		final var isrLocations = new ArrayList<IcfgLocation>(stateIcfgLocations.size());
 		for (final IcfgLocation icfgLocation : stateIcfgLocations) {
 			final var annotation = getInterruptAnnotation(icfgLocation);
@@ -176,6 +182,10 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 		return mInterruptAnnotations.computeIfAbsent(element, e -> InterruptAnnotation.getAnnotation(e));
 	}
 
+	private SetPriorityAnnotation getSetPriorityAnnotation(final IElement element) {
+		return mSetPriorityAnnotations.computeIfAbsent(element, e -> SetPriorityAnnotation.getAnnotation(e));
+	}
+
 	private PriorityStatePredicate toPriorityStatePredicate(final IPredicate predicate) {
 		if (predicate instanceof final PriorityStatePredicate priorityStatePredicate) {
 			return priorityStatePredicate;
@@ -187,7 +197,7 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 	public Set<L> lettersInternal(final IPredicate state) {
 		final var priorityState = toPriorityStatePredicate(state);
 		final var underlyingState = priorityState.getUnderlying();
-		final var activeIsrLocs = getActiveIsrLocations(underlyingState);
+		final var activeIsrLocs = getActiveIsrLocations(priorityState);
 		if (activeIsrLocs.isEmpty()) {
 			return mFiniteAutomaton.lettersInternal(underlyingState);
 		}
@@ -248,6 +258,10 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 		return Collections.emptySet();
 	}
 
+	/**
+	 * Class for wrapped automata states comprised of a state from the underlying automaton and a priority mapping for
+	 * the ISRs/Threads of the state.
+	 */
 	public static class PriorityStatePredicate extends AnnotatedMLPredicate<Map<Integer, BigInteger>> {
 
 		protected PriorityStatePredicate(final IMLPredicate underlying, final Map<Integer, BigInteger> annotation) {
@@ -264,8 +278,8 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 	}
 
 	/**
-	 * State factory for PriorityStatePredicate which ensures unique state objects for each pair of control state and
-	 * priority mapping.
+	 * State factory for PriorityStatePredicate which ensures unique/canonical state objects for each pair of control
+	 * state and priority mapping.
 	 */
 	public class PriorityStateFactory implements IEmptyStackStateFactory<IPredicate> {
 		private final IPredicate mEmptyStack;

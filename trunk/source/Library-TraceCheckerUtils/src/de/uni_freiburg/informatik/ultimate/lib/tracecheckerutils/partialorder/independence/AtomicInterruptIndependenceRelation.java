@@ -45,7 +45,6 @@ import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IAction;
-import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions.TransFormula;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.variables.IProgramVar;
@@ -97,14 +96,14 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	 *            ICFG of the IDP annotated with InterruptAnnotations
 	 */
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
-			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
+			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying,
 			final Function<S, ImmutableList<IPredicate>> contextToConjuncts,
 			final Function<List<IPredicate>, S> conjunctContext) {
-		this(services, logger, script, underlying, icfg, Map.of(), contextToConjuncts, conjunctContext);
+		this(services, logger, script, underlying, Map.of(), contextToConjuncts, conjunctContext);
 	}
 
 	public AtomicInterruptIndependenceRelation(final IUltimateServiceProvider services, final ILogger logger,
-			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying, final IIcfg<?> icfg,
+			final ManagedScript script, final IIndependenceRelation<S, IAction> underlying,
 			final Map<IIcfgTransition<?>, RegionInfo> regions,
 			final Function<S, ImmutableList<IPredicate>> contextToConjuncts,
 			final Function<List<IPredicate>, S> conjunctContext) {

@@ -90,6 +90,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.tracehandling.IRefinementStrategy;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.Counterexample;
+import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstraction.FiniteAutomaton2PriorityIDPAutomaton.PriorityStatePredicate;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.BetterLockstepOrder;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.IDPLockStepAlternating;
 import de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.partialorder.LoopLockstepOrder.PredicateWithLastThread;
@@ -456,6 +457,7 @@ public class PartialOrderCegarLoop<L extends IIcfgTransition<?>>
 
 		// Sanity check to ensure we didn't forget to handle a case above.
 		assert conjunction.getClass() == MLPredicate.class || conjunction.getClass() == BasicPredicate.class
+				|| conjunction.getClass() == PriorityStatePredicate.class
 				: "unexpected predicate type: " + conjunction.getClass();
 		return ImmutableList.singleton(conjunction);
 	}
