@@ -44,6 +44,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayIndexEqua
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayOccurrenceAnalysis;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverNestedStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverStoreEliminationUtils;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverStoreEliminationUtils.SelectOverStoreReplacement;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer.QuantifierHandling;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionQuantifierElimination.EliminationResult;
@@ -101,9 +102,17 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.ThreeValuedEquiva
  */
 public class ElimStorePlain {
 
+	/**
+	 * @param useSolver
+	 *            If false, we do not use an SMT solver for comparing indices (see {@link ArrayIndexEqualityManager}).
+	 * @param allowCaseSplits
+	 *            If false, we do not introduce case splits, e.g., because the equality of two indices is unknown. If
+	 *            the elimination would need a case split, we throw an {@link ElimStorePlainException} whose message is
+	 *            one of {@link ElimStorePlainException#CASE_SPLIT_MESSAGES}.
+	 */
 	public static EliminationResult applyComplexEliminationRules(final IUltimateServiceProvider services,
-			final ILogger logger, final ManagedScript mgdScript, final EliminationTask eTask)
-			throws ElimStorePlainException {
+			final ILogger logger, final ManagedScript mgdScript, final EliminationTask eTask, final boolean useSolver,
+			final boolean allowCaseSplits) throws ElimStorePlainException {
 		if (!QuantifierUtils.isQuantifierFree(eTask.getTerm())) {
 			throw new AssertionError("Alternating quantifiers not yet supported");
 		}
@@ -154,7 +163,7 @@ public class ElimStorePlain {
 				final ThreeValuedEquivalenceRelation<Term> tver = new ThreeValuedEquivalenceRelation<>();
 				final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
 						eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger,
-						mgdScript);
+						mgdScript, useSolver);
 				try {
 					de = new DerPreprocessor(services, mgdScript, eTask.getQuantifier(), eliminatee, eTask.getTerm(),
 							aoa.getDerRelations(eTask.getQuantifier()), aiem);
@@ -164,12 +173,16 @@ public class ElimStorePlain {
 				}
 				aiem.unlockSolver();
 			}
+			if (!allowCaseSplits && de.getNumberOfCaseSplits() > 0) {
+				throw new ElimStorePlainException(ElimStorePlainException.CASE_SPLIT_SELF_UPDATE);
+			}
 			newAuxVars.addAll(de.getNewAuxVars());
 			termAfterDerPreprocessing = de.getResult();
 			if (de.introducedDerPossibility()) {
 				// do DER
 				final EliminationTask afterDer = ElimStorePlain.applyNonSddEliminations(services, mgdScript,
-						eTask.update(termAfterDerPreprocessing), PqeTechniques.ONLY_DER);
+						eTask.update(termAfterDerPreprocessing), PqeTechniques.ONLY_DER,
+						useSolver ? SimplificationTechnique.SIMPLIFY_DDA : SimplificationTechnique.POLY_PAC);
 				if (!afterDer.getEliminatees().isEmpty()) {
 					throw new AssertionError(" unsuccessful DER");
 				}
@@ -203,15 +216,20 @@ public class ElimStorePlain {
 		// Step 3: select-over-store preprocessing
 		final ThreeValuedEquivalenceRelation<Term> tver = new ThreeValuedEquivalenceRelation<>();
 		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
-				eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger, mgdScript);
+				eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger, mgdScript,
+				useSolver);
 		ArrayOccurrenceAnalysis sosAoa = aoaAfterAntiDerPreprocessing;
 		Term sosTerm = termAfterAntiDerPreprocessing;
 		while (!sosAoa.getArraySelectOverStores().isEmpty()) {
 			final MultiDimensionalSelectOverNestedStore mdsos = sosAoa.getArraySelectOverStores().get(0);
-			final Term replaced =
+			final SelectOverStoreReplacement replaced =
 					MultiDimensionalSelectOverStoreEliminationUtils.replace(mgdScript, aiem, sosTerm, mdsos);
+			if (!allowCaseSplits && replaced.numberOfCaseSplits() > 0) {
+				aiem.unlockSolver();
+				throw new ElimStorePlainException(ElimStorePlainException.CASE_SPLIT_SELECT_OVER_STORE);
+			}
 			final Term replacedInNnf =
-					new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP).transform(replaced);
+					new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP).transform(replaced.term());
 			sosTerm = replacedInNnf;
 			sosAoa = new ArrayOccurrenceAnalysis(mgdScript.getScript(), sosTerm, eliminatee);
 			if (!varOccurs(eliminatee, replacedInNnf)) {
@@ -225,7 +243,7 @@ public class ElimStorePlain {
 
 		final EliminationTask eTaskForStoreElimination = eTask.update(termAfterSos);
 		final EliminationResult resOfStoreElimination =
-				new Elim1Store(mgdScript, services).elim1(eTaskForStoreElimination);
+				new Elim1Store(mgdScript, services, useSolver, allowCaseSplits).elim1(eTaskForStoreElimination);
 		// if (res.getEliminatees().contains(eliminatee)) {
 		// throw new AssertionError("elimination failed");
 		// }
@@ -238,12 +256,12 @@ public class ElimStorePlain {
 	}
 
 	private static EliminationTask applyNonSddEliminations(final IUltimateServiceProvider services,
-			final ManagedScript mgdScript, final EliminationTask eTask, final PqeTechniques techniques)
-			throws ElimStorePlainException {
+			final ManagedScript mgdScript, final EliminationTask eTask, final PqeTechniques techniques,
+			final SimplificationTechnique simplificationTechnique) throws ElimStorePlainException {
 		final Term quantified = SmtUtils.quantifier(mgdScript.getScript(), eTask.getQuantifier(),
 				eTask.getEliminatees(), eTask.getTerm());
 		final Term pushed = QuantifierPusher.eliminate(services, mgdScript, true, techniques,
-				SimplificationTechnique.SIMPLIFY_DDA, quantified);
+				simplificationTechnique, quantified);
 
 		final Term pnf = new PrenexNormalForm(mgdScript).transform(pushed);
 		final QuantifierSequence qs = new QuantifierSequence(mgdScript, pnf);
@@ -270,6 +288,14 @@ public class ElimStorePlain {
 		private static final long serialVersionUID = 7719170889993834143L;
 		public static final String NON_TOP_LEVEL_DER = "DER that is not on top-level";
 		public static final String CAPTURED_INDEX = "Subterm of an index is captued by an inner quantifier";
+		public static final String CASE_SPLIT_SELF_UPDATE = "Self-update requires case split";
+		public static final String CASE_SPLIT_SELECT_OVER_STORE = "Select-over-store requires case split";
+		public static final String CASE_SPLIT_ELIM1STORE = "Elim1Store requires case split";
+		/**
+		 * Messages of exceptions that are thrown if case splits are not allowed but the elimination would need one.
+		 */
+		public static final Set<String> CASE_SPLIT_MESSAGES =
+				Set.of(CASE_SPLIT_SELF_UPDATE, CASE_SPLIT_SELECT_OVER_STORE, CASE_SPLIT_ELIM1STORE);
 		private final String mMessage;
 		private final TermVariable mEliminatee;
 

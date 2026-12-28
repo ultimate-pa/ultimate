@@ -64,10 +64,25 @@ public class ArrayIndexEqualityManager {
 	private final ILogger mLogger;
 	private final HashRelation<Term, Term> mAlreadyCheckedBySolver;
 	private final PolyPoNe mPolyPoNe;
+	/**
+	 * Solver that checks implications of the critical constraint. Null if we do not use a solver or if the critical
+	 * constraint is equivalent to false.
+	 */
 	final IncrementalPlicationChecker mIea;
 
 	public ArrayIndexEqualityManager(final ThreeValuedEquivalenceRelation<Term> tver, final Term critConstr,
 			final ILogger logger, final ManagedScript mgdScript) {
+		this(tver, critConstr, logger, mgdScript, true);
+	}
+
+	/**
+	 * @param useSolver
+	 *            If false, we do not use an SMT solver. Equality and disequality of indices is then only detected via
+	 *            the {@link ThreeValuedEquivalenceRelation}, via simplifications that are applied while constructing
+	 *            the equality, and via {@link PolyPoNe}.
+	 */
+	public ArrayIndexEqualityManager(final ThreeValuedEquivalenceRelation<Term> tver, final Term critConstr,
+			final ILogger logger, final ManagedScript mgdScript, final boolean useSolver) {
 		mTver = tver;
 		mLogger = logger;
 		mMgdScript = mgdScript;
@@ -79,6 +94,11 @@ public class ArrayIndexEqualityManager {
 		mPolyPoNe.add(Arrays.asList(SmtUtils.getConjuncts(critConstr)), false);
 		if (mPolyPoNe.isInconsistent()) {
 			mCritConstrEquivalentToFalse = true;
+			mIea = null;
+			return;
+		}
+		if (!useSolver) {
+			mCritConstrEquivalentToFalse = false;
 			mIea = null;
 			return;
 		}
@@ -179,6 +199,10 @@ public class ArrayIndexEqualityManager {
 			assert !tver.isInconsistent() : "inconsistent equality information";
 			return;
 		}
+		if (iea == null) {
+			// we do not use a solver
+			return;
+		}
 		final Validity isEqual = iea.checkImplication(eq);
 		if (isEqual == Validity.UNKNOWN && mLogger.isWarnEnabled()) {
 			mLogger.warn("solver failed to check if following equality is implied: " + eq);
@@ -248,7 +272,9 @@ public class ArrayIndexEqualityManager {
 	}
 
 	public void unlockSolver() {
-		mIea.unlockSolver();
+		if (mIea != null) {
+			mIea.unlockSolver();
+		}
 	}
 
 	/**

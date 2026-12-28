@@ -107,7 +107,7 @@ public abstract class SpWpInterpolantProvider<LETTER extends IIcfgTransition<?>>
 		final var stores =
 				MultiDimensionalSelectOverNestedStore.extractMultiDimensionalSelectOverNestedStore(result, false);
 		for (final var m : stores) {
-			result = MultiDimensionalSelectOverStoreEliminationUtils.replace(mManagedScript, mAiem, result, m);
+			result = MultiDimensionalSelectOverStoreEliminationUtils.replace(mManagedScript, mAiem, result, m).term();
 		}
 		return mPredicateUnifier.getOrConstructPredicate(result);
 	}

@@ -150,6 +150,14 @@ public class Elim1Store {
 	private final ManagedScript mMgdScript;
 	private final IUltimateServiceProvider mServices;
 	private final ILogger mLogger;
+	/**
+	 * If false, we do not use an SMT solver for comparing indices (see {@link ArrayIndexEqualityManager}).
+	 */
+	private final boolean mUseSolver;
+	/**
+	 * If false, we throw an {@link ElimStorePlainException} if the result would contain a case split.
+	 */
+	private final boolean mAllowCaseSplits;
 	private static final boolean DEBUG_EXTENDED_RESULT_CHECK = false;
 	private static final boolean APPLY_DOUBLE_CASE_SIMPLIFICATION = true;
 	private static final boolean APPLY_RESULT_SIMPLIFICATION = false;
@@ -159,11 +167,14 @@ public class Elim1Store {
 
 	private static final boolean DEBUG_DUMP_TEST_FOR_BUG = false;
 
-	public Elim1Store(final ManagedScript mgdScript, final IUltimateServiceProvider services) {
+	public Elim1Store(final ManagedScript mgdScript, final IUltimateServiceProvider services, final boolean useSolver,
+			final boolean allowCaseSplits) {
 		mScript = mgdScript.getScript();
 		mMgdScript = mgdScript;
 		mServices = services;
 		mLogger = mServices.getLoggingService().getLogger(SmtLibUtils.PLUGIN_ID);
+		mUseSolver = useSolver;
+		mAllowCaseSplits = allowCaseSplits;
 	}
 
 	public EliminationResult elim1(final EliminationTask input) throws ElimStorePlainException {
@@ -197,7 +208,7 @@ public class Elim1Store {
 		}
 
 		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(equalityInformation,
-				input.constructSubformulaContext(mScript).getCriticalConstraint(), mLogger, mMgdScript);
+				input.constructSubformulaContext(mScript).getCriticalConstraint(), mLogger, mMgdScript, mUseSolver);
 		if (aiem.isCriticalConstraintFalse()) {
 			aiem.unlockSolver();
 			final Term absobingElement = QuantifierUtils.getNeutralElement(mScript, quantifier);
@@ -276,6 +287,9 @@ public class Elim1Store {
 		doubleCaseJuncts.addAll(cc.getSecond());
 
 		aiem.unlockSolver();
+		if (!mAllowCaseSplits && !doubleCaseJuncts.isEmpty()) {
+			throw new ElimStorePlainException(ElimStorePlainException.CASE_SPLIT_ELIM1STORE);
+		}
 		final Term indexEqualityInformationTerm =
 				indexEquivalencesToTerm(mScript, indexEqualityInformation, quantifier, aiem);
 		assert indexEqualityInformationTerm == QuantifierUtils.getAbsorbingElement(mScript, quantifier)
