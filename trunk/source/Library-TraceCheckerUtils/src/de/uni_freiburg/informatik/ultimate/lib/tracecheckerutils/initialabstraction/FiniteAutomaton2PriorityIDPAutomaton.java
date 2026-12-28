@@ -3,6 +3,7 @@ package de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.initialabstrac
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -25,6 +26,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.I
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.AnnotatedMLPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IMLPredicate;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.smt.predicates.IPredicate;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRelation;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
@@ -281,10 +283,13 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 	 * State factory for PriorityStatePredicate which ensures unique/canonical state objects for each pair of control
 	 * state and priority mapping.
 	 */
-	public class PriorityStateFactory implements IEmptyStackStateFactory<IPredicate> {
+	private class PriorityStateFactory implements IEmptyStackStateFactory<IPredicate> {
 		private final IPredicate mEmptyStack;
 		private final Map<Pair<IMLPredicate, Map<Integer, BigInteger>>, PriorityStatePredicate> mPriorityStates =
 				new HashMap<>();
+
+		private final HashRelation<List<Integer>, PriorityStatePredicate> mPriorityOrderToStatePredicate =
+				new HashRelation<>();
 
 		public PriorityStateFactory(final IPredicate emptyStack) {
 			mEmptyStack = emptyStack;
@@ -299,6 +304,37 @@ public class FiniteAutomaton2PriorityIDPAutomaton<L extends IIcfgTransition<?>>
 		@Override
 		public IPredicate createEmptyStackState() {
 			return mEmptyStack;
+		}
+
+		private List<Integer> getPriorityOrder(final Map<Integer, BigInteger> priorities) {
+			return priorities.keySet().stream().sorted(Comparator.<Integer, BigInteger> comparing(priorities::get)
+					.reversed().thenComparingInt(Integer::intValue)).toList();
+		}
+
+		private boolean areOrderEquivalent(final IMLPredicate state, final Map<Integer, BigInteger> priorities,
+				final PriorityStatePredicate other) {
+			if (!state.equals(other.getUnderlying())) {
+				return false;
+			}
+			final var letters = mFiniteAutomaton.getAlphabet();
+			for (final L letter : letters) {
+				if (getSetPriorityAnnotation(letter) == null) {
+					continue;
+				}
+				if (getSuccessorOrder(letter, priorities)
+						.equals(getSuccessorOrder(letter, other.getStatePriorities()))) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		private List<Integer> getSuccessorOrder(final L letter, final Map<Integer, BigInteger> priorities) {
+			final var priorityAnnotation = getSetPriorityAnnotation(letter);
+			assert priorityAnnotation != null;
+			final var newPriorities = Map.copyOf(priorities);
+			newPriorities.put(priorityAnnotation.getIrqIndex(), priorityAnnotation.getPriority());
+			return getPriorityOrder(newPriorities);
 		}
 	}
 }
