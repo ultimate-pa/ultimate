@@ -66,7 +66,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJuncti
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.EliminationTask;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.EqualityInformation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStorePlain.ElimStorePlainException;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.QuotedObject;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
@@ -151,7 +150,7 @@ public class Elim1Store {
 	 */
 	private final boolean mUseSolver;
 	/**
-	 * If false, we throw an {@link ElimStorePlainException} if the result would contain a case split.
+	 * If false, {@link #elim1} returns null if the result would contain a case split.
 	 */
 	private final boolean mAllowCaseSplits;
 	private static final boolean DEBUG_EXTENDED_RESULT_CHECK = false;
@@ -171,7 +170,7 @@ public class Elim1Store {
 		mAllowCaseSplits = allowCaseSplits;
 	}
 
-	public EliminationResult elim1(final EliminationTask input) throws ElimStorePlainException {
+	public EliminationResult elim1(final EliminationTask input) {
 		assert UltimateNormalFormUtils.respectsUltimateNormalForm(input.getTerm()) : "invalid input";
 		if (input.getEliminatees().size() != 1) {
 			throw new IllegalArgumentException("Can only eliminate one variable");
@@ -278,7 +277,7 @@ public class Elim1Store {
 
 		aiem.unlockSolver();
 		if (!mAllowCaseSplits && !doubleCaseJuncts.isEmpty()) {
-			throw new ElimStorePlainException(ElimStorePlainException.CASE_SPLIT_ELIM1STORE);
+			return null;
 		}
 		final Term indexEqualityInformationTerm =
 				indexEquivalencesToTerm(mScript, indexEqualityInformation, quantifier, aiem);

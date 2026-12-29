@@ -45,7 +45,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimension
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelect;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.BinaryEqualityRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStorePlain.ElimStorePlainException;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
@@ -93,7 +92,7 @@ public class DerPreprocessor {
 
 	public DerPreprocessor(final IUltimateServiceProvider services, final ManagedScript mgdScript, final int quantifier,
 			final TermVariable eliminatee, final Term input, final List<BinaryEqualityRelation> bers,
-			final ArrayIndexEqualityManager aiem) throws ElimStorePlainException {
+			final ArrayIndexEqualityManager aiem) {
 		final HashRelation<DerCase, BinaryEqualityRelation> classification =
 				classify(mgdScript.getScript(), bers, eliminatee);
 		boolean existsEqualityThatIsNotOnTopLevel = false;
@@ -105,7 +104,7 @@ public class DerPreprocessor {
 			if (topLevelDualJuncts.contains(ber.toTerm(mgdScript.getScript()))) {
 				throw new AssertionError("Should have been eliminated by DER");
 			} else {
-				throw new ElimStorePlain.ElimStorePlainException(ElimStorePlainException.NON_TOP_LEVEL_DER);
+				throw new AssertionError("DER relation that is not a dualJunct, ElimStorePlain should have returned null");
 			}
 		}
 		for (final BinaryEqualityRelation ber : classification.getImage(DerCase.EQ_SELECT)) {

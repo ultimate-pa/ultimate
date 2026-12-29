@@ -74,12 +74,12 @@ public class ElimStorePlain {
 	 *            If false, we do not use an SMT solver for comparing indices (see {@link ArrayIndexEqualityManager}).
 	 * @param allowCaseSplits
 	 *            If false, we do not introduce case splits, e.g., because the equality of two indices is unknown. If
-	 *            the elimination would need a case split, we throw an {@link ElimStorePlainException} whose message is
-	 *            one of {@link ElimStorePlainException#CASE_SPLIT_MESSAGES}.
+	 *            the elimination would need a case split, we return null.
+	 * @return null if we cannot eliminate the eliminatee
 	 */
 	public static EliminationResult applyComplexEliminationRules(final IUltimateServiceProvider services,
 			final ILogger logger, final ManagedScript mgdScript, final EliminationTask eTask, final boolean useSolver,
-			final boolean allowCaseSplits) throws ElimStorePlainException {
+			final boolean allowCaseSplits) {
 		if (!QuantifierUtils.isQuantifierFree(eTask.getTerm())) {
 			throw new AssertionError("Alternating quantifiers not yet supported");
 		}
@@ -98,9 +98,9 @@ public class ElimStorePlain {
 		{
 			// We do not eliminate if a correspondingFiniteJunction (disjunction for ∃, conjunction for ∀) that is a
 			// dualJunct contains a DER relation or an anti-DER relation for the eliminatee. The DerPreprocessor can
-			// handle such relations only if they are dualJuncts (otherwise it throws a NON_TOP_LEVEL_DER exception) and
-			// we treat anti-DER relations (ArrayEqualityExplicator) the same way. Returning null allows the
-			// QuantifierPusher to apply distributivity, afterwards these relations are dualJuncts.
+			// handle such relations only if they are dualJuncts and we treat anti-DER relations
+			// (ArrayEqualityExplicator) the same way. Returning null allows the QuantifierPushTermWalker to apply
+			// distributivity, afterwards these relations are dualJuncts.
 			// Introduced in ab9c32ac244, see
 			// QuantifierEliminationRegressionTest#someNonSelfUpdateCasesButNoTopLevelDerRelation.
 			final Term[] dualJuncts = QuantifierUtils.getDualFiniteJuncts(eTask.getQuantifier(), eTask.getTerm());
@@ -131,17 +131,12 @@ public class ElimStorePlain {
 				final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
 						eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger,
 						mgdScript, useSolver);
-				try {
-					de = new DerPreprocessor(services, mgdScript, eTask.getQuantifier(), eliminatee, eTask.getTerm(),
-							aoa.getDerRelations(eTask.getQuantifier()), aiem);
-				} catch (final ElimStorePlainException espe) {
-					aiem.unlockSolver();
-					throw espe;
-				}
+				de = new DerPreprocessor(services, mgdScript, eTask.getQuantifier(), eliminatee, eTask.getTerm(),
+						aoa.getDerRelations(eTask.getQuantifier()), aiem);
 				aiem.unlockSolver();
 			}
 			if (!allowCaseSplits && de.getNumberOfCaseSplits() > 0) {
-				throw new ElimStorePlainException(ElimStorePlainException.CASE_SPLIT_SELF_UPDATE);
+				return null;
 			}
 			newAuxVars.addAll(de.getNewAuxVars());
 			termAfterDerPreprocessing = de.getResult();
@@ -194,7 +189,7 @@ public class ElimStorePlain {
 					MultiDimensionalSelectOverStoreEliminationUtils.replace(mgdScript, aiem, sosTerm, mdsos);
 			if (!allowCaseSplits && replaced.numberOfCaseSplits() > 0) {
 				aiem.unlockSolver();
-				throw new ElimStorePlainException(ElimStorePlainException.CASE_SPLIT_SELECT_OVER_STORE);
+				return null;
 			}
 			final Term replacedInNnf =
 					new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP).transform(replaced.term());
@@ -210,29 +205,15 @@ public class ElimStorePlain {
 		final EliminationTask eTaskForStoreElimination = eTask.update(sosTerm);
 		final EliminationResult resOfStoreElimination =
 				new Elim1Store(mgdScript, services, useSolver, allowCaseSplits).elim1(eTaskForStoreElimination);
+		if (resOfStoreElimination == null) {
+			return null;
+		}
 		newAuxVars.addAll(resOfStoreElimination.getNewEliminatees());
 		return new EliminationResult(resOfStoreElimination.getEliminationTask(), newAuxVars);
 	}
 
 	private static boolean varOccurs(final TermVariable var, final Term term) {
 		return Arrays.stream(term.getFreeVars()).anyMatch(x -> (x == var));
-	}
-
-	public static class ElimStorePlainException extends Exception {
-		private static final long serialVersionUID = 7719170889993834143L;
-		public static final String NON_TOP_LEVEL_DER = "DER that is not on top-level";
-		public static final String CASE_SPLIT_SELF_UPDATE = "Self-update requires case split";
-		public static final String CASE_SPLIT_SELECT_OVER_STORE = "Select-over-store requires case split";
-		public static final String CASE_SPLIT_ELIM1STORE = "Elim1Store requires case split";
-		/**
-		 * Messages of exceptions that are thrown if case splits are not allowed but the elimination would need one.
-		 */
-		public static final Set<String> CASE_SPLIT_MESSAGES =
-				Set.of(CASE_SPLIT_SELF_UPDATE, CASE_SPLIT_SELECT_OVER_STORE, CASE_SPLIT_ELIM1STORE);
-
-		public ElimStorePlainException(final String message) {
-			super(message);
-		}
 	}
 
 }

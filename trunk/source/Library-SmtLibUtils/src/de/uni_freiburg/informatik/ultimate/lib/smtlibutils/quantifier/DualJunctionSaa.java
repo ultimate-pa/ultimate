@@ -37,8 +37,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayOccurrenceAnalysis;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStorePlain;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStorePlain.ElimStorePlainException;
-import de.uni_freiburg.informatik.ultimate.logic.SMTLIBException;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
@@ -177,22 +175,8 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 	}
 
 	private EliminationResult tryToEliminateArrayEliminateeStep3(final EliminationTask inputEt) {
-		EliminationResult res1;
-		try {
-			res1 = ElimStorePlain.applyComplexEliminationRules(mServices, mLogger, mMgdScript, inputEt,
-					mExpensiveEliminations, mExpensiveEliminations);
-		} catch (final SMTLIBException e) {
-			throw new AssertionError(e);
-		} catch (final ElimStorePlainException e) {
-			if (e.getMessage().equals(ElimStorePlainException.NON_TOP_LEVEL_DER)) {
-				res1 = null;
-			} else if (!mExpensiveEliminations
-					&& ElimStorePlainException.CASE_SPLIT_MESSAGES.contains(e.getMessage())) {
-				res1 = null;
-			} else {
-				throw new AssertionError(e);
-			}
-		}
+		final EliminationResult res1 = ElimStorePlain.applyComplexEliminationRules(mServices, mLogger, mMgdScript,
+				inputEt, mExpensiveEliminations, mExpensiveEliminations);
 		final TermVariable eliminatee = inputEt.getEliminatees().iterator().next();
 		if ((res1 != null) && Arrays.asList(res1.getEliminationTask().getTerm().getFreeVars()).contains(eliminatee)) {
 			throw new AssertionError("Var not eliminated: " + eliminatee + " " + inputEt.toTerm(mScript));
