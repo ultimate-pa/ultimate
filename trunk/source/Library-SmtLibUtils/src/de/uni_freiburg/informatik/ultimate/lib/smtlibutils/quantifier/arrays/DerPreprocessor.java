@@ -48,9 +48,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.Quantifier
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays.ElimStorePlain.ElimStorePlainException;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
-import de.uni_freiburg.informatik.ultimate.logic.TermTransformer;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
-import de.uni_freiburg.informatik.ultimate.util.ConstructionCache;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRelation;
 
 /**
@@ -58,17 +56,17 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRela
  *
  * Let's assume that arr is the variable that we want to eliminate.
  *
- * The term (= arr (store b k v)) is replaced by (= (select arr k') v') if arr==b and replaced by (= arr (store b k' v')
- * if arr!=b. The term (= arr (select b k) is replaced by (= arr (select b k'). In all cases k'==k (resp. v'==v) if arr
- * is not a subterm of arr. In case arr is a subterm of k, we k' is a fresh variable and we set
- * mIntroducedDerPossibility to true.
+ * The term (= arr (store b k v)) is replaced by (= (select arr k') v') if arr==b and replaced by
+ * (= arr (store b k' v')) if arr!=b. The term (= arr (select b k)) is replaced by (= arr (select b k')). In all cases
+ * k'==k (resp. v'==v) if arr is not a subterm of k (resp. v), otherwise k' (resp. v') is a fresh variable. In the
+ * cases arr!=b and select, the result contains a DER relation for arr and we set mIntroducedDerPossibility to true.
  *
- * The result should be used as follows. If mIntroducedDerPossibility == false the result can be used directly. The
- * variable might still be there but the annoying DER term is gone (sef-update case only)> If mIntroducedDerPossibility
- * == false we introduced a equality (resp. disequality for universal quantification) that allow us the eliminate arr
- * via the DER quantifier elimination technique. (Apply DER for the variable arr only!). However, we also introduced
- * auxiliary variables that have to be quantified and we introduced additional conjuncts (resp. disjuncts for universal
- * quantification) of the form k'=k that have to be merged to the operand term of the quantifier elimination.
+ * The result should be used as follows. If mIntroducedDerPossibility == false (self-update case only), the result can
+ * be used directly. The variable might still be there but the annoying DER term is gone. If
+ * mIntroducedDerPossibility == true, we introduced an equality (resp. disequality for universal quantification) that
+ * allows us to eliminate arr via DER. The result contains the definitions k'=k of the auxiliary variables as
+ * additional conjuncts (resp. disjuncts for universal quantification), and the auxiliary variables (see
+ * {@link #getNewAuxVars()}) have to be quantified.
  *
  * TODO 20220210 Matthias: Take also care of cases like {@link QuantifierEliminationTodos#selfUpdateAraucariaSimplified}
  * Idea: Introduce auxiliary variable for subterm, use subterm of dimension lower than arr to avoid nontermination.
@@ -76,7 +74,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.HashRela
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
  */
-public class DerPreprocessor extends TermTransformer {
+public class DerPreprocessor {
 
 	private static final String AUX_VAR_PREFIX = "DerPreprocessor";
 
@@ -194,7 +192,7 @@ public class DerPreprocessor extends TermTransformer {
 	}
 
 	private static HashRelation<DerCase, BinaryEqualityRelation> classify(final Script script,
-			final List<BinaryEqualityRelation> bers, final TermVariable eliminatee) throws ElimStorePlainException {
+			final List<BinaryEqualityRelation> bers, final TermVariable eliminatee) {
 		final HashRelation<DerCase, BinaryEqualityRelation> result = new HashRelation<>();
 		for (final BinaryEqualityRelation ber : bers) {
 			final Term otherSide = getOtherSide(ber, eliminatee);
@@ -216,8 +214,7 @@ public class DerPreprocessor extends TermTransformer {
 		return otherSide;
 	}
 
-	private static DerCase classify(final Script script, final Term otherSide, final TermVariable eliminatee)
-			throws ElimStorePlainException {
+	private static DerCase classify(final Script script, final Term otherSide, final TermVariable eliminatee) {
 		if (!Arrays.asList(otherSide.getFreeVars()).contains(eliminatee)) {
 			return DerCase.CLASSICAL_DER;
 		}
@@ -299,27 +296,6 @@ public class DerPreprocessor extends TermTransformer {
 					eliminatee);
 		}
 		return result;
-	}
-
-	private static List<Term> constructReplacementsIfNeeded(final List<Term> indices,
-			final ConstructionCache<Term, TermVariable> auxVarCc, final TermVariable eliminatee) {
-		final List<Term> newIndices = new ArrayList<>();
-		boolean replacementMade = false;
-		for (final Term index : indices) {
-			Term newIndex;
-			if (Arrays.asList(index.getFreeVars()).contains(eliminatee)) {
-				newIndex = auxVarCc.getOrConstruct(index);
-				replacementMade = true;
-			} else {
-				newIndex = index;
-			}
-			newIndices.add(newIndex);
-		}
-		if (replacementMade) {
-			return newIndices;
-		} else {
-			return indices;
-		}
 	}
 
 	private static Term constructReplacementForSelectCase(final Term array, final ArrayIndex arrayIndex,

@@ -53,42 +53,16 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.ThreeValuedEquivalenceRelation;
 
 /**
- * TODO 2017-10-17 Matthias: The following documentation is outdated. Let aElim be the array variable that we want to
- * eliminate. We presume that there is only one term of the form (store aElim storeIndex newValue), for some index
- * element storeIndex and some value element newValue.
- *
- * The basic idea is the following. Let Idx be the set of all indices of select terms that have aElim as (first)
- * argument. We introduce
- * <ul>
- * <li>a new array variable aNew that represents the store term
- * <li>a new value variable oldCell_i for each i∈Idx that represents the value of the array cell before the update.
- * </ul>
- * We replace
- * <ul>
- * <li>(store aElim storeIndex newValue) by aNew, and
- * <li>(select aElim i) by oldCell_i for each i∈Idx.
- * </ul>
- * Furthermore, we add the following conjuncts for each i∈Idx.
- * <ul>
- * <li>(i == storeIndex)==> (aNew[i] == newValue && ∀k∈Idx. i == k ==> oldCell_i == oldCell_k)
- * <li>(i != storeIndex) ==> (aNew[i] == oldCell_i)
- * </ul>
- *
- * Optimizations:
- * <ul>
- * <li>Optim1: We check equality and disequality for each pair of indices and evaluate (dis)equalities in the formula
- * above directly. Each equality/disequality that is not valid (i.e. only true in this context) has to be added as an
- * additional conjunct.
- * <li>Optim2: We do not work with all indices but build equivalence classes and work only with the representatives. (We
- * introduce only one oldCell variable for each equivalence class)
- * <li>Optim3: For each index i that is disjoint for the store index we do not introduce the variable oldCell_i, but use
- * aNew[i] instead.
- * <li>Optim4: For each i∈Idx we check the context if we find some term tEq that is equivalent to oldCell_i. In case we
- * found some we use tEq instead of oldCell_i.
- * <li>Optim5: (Only sound in combination with Optim3. For each pair i,k∈Idx that are both disjoint from storeIndex, we
- * can drop the "i == k ==> oldCell_i == oldCell_k" term. Rationale: we use aNew[i] and aNew[k] instead of oldCell_i and
- * oldCell_k, hence the congruence information is already given implicitly.
- * </ul>
+ * Elimination of a single array variable. Applies the following steps until the eliminatee does not occur any more.
+ * <ol>
+ * <li>DER preprocessing ({@link DerPreprocessor}) if the eliminatee is one side of an array equality (resp. array
+ * disequality for universal quantification). If the {@link DerPreprocessor} introduced a DER relation, we eliminate
+ * the eliminatee via {@link DualJunctionDer}.
+ * <li>Anti-DER preprocessing ({@link ArrayEqualityExplicator}) for array disequalities (resp. array equalities for
+ * universal quantification) that contain the eliminatee.
+ * <li>Elimination of select-over-store terms ({@link MultiDimensionalSelectOverStoreEliminationUtils}).
+ * <li>Elimination of the remaining stores and selects ({@link Elim1Store}).
+ * </ol>
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
@@ -232,15 +206,10 @@ public class ElimStorePlain {
 			}
 		}
 		aiem.unlockSolver();
-		final Term termAfterSos = sosTerm;
-		final ArrayOccurrenceAnalysis aoaAfterSos = sosAoa;
 
-		final EliminationTask eTaskForStoreElimination = eTask.update(termAfterSos);
+		final EliminationTask eTaskForStoreElimination = eTask.update(sosTerm);
 		final EliminationResult resOfStoreElimination =
 				new Elim1Store(mgdScript, services, useSolver, allowCaseSplits).elim1(eTaskForStoreElimination);
-		// if (res.getEliminatees().contains(eliminatee)) {
-		// throw new AssertionError("elimination failed");
-		// }
 		newAuxVars.addAll(resOfStoreElimination.getNewEliminatees());
 		return new EliminationResult(resOfStoreElimination.getEliminationTask(), newAuxVars);
 	}
@@ -260,20 +229,10 @@ public class ElimStorePlain {
 		 */
 		public static final Set<String> CASE_SPLIT_MESSAGES =
 				Set.of(CASE_SPLIT_SELF_UPDATE, CASE_SPLIT_SELECT_OVER_STORE, CASE_SPLIT_ELIM1STORE);
-		private final String mMessage;
-		private final TermVariable mEliminatee;
 
 		public ElimStorePlainException(final String message) {
 			super(message);
-			mEliminatee = null;
-			mMessage = message;
 		}
-
-		@Override
-		public String getMessage() {
-			return mMessage;
-		}
-
 	}
 
 }

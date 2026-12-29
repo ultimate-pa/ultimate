@@ -51,15 +51,6 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 
 	/**
-	 * Our array elimination does not support if the term of the elimination task contains quantified formulas. If this
-	 * variable is set, we bring the term in prenex normal form. Apply the elimination to the "matrix" of the prenex
-	 * normal form and add prepend the quantifiers to the result. If the elimination new introduces auxiliary quantified
-	 * variables, these have to be added at the same level as the eliminatee, i.e., have to be prepended to the result.
-	 * If this variable is not set the elimination may crash or return unsound results.
-	 */
-	private static final boolean PRENEX_NORMAL_FORM_FOR_INNERQUANTIFIERS = true;
-
-	/**
 	 * @see constructor
 	 */
 	private final boolean mExpensiveEliminations;
@@ -152,23 +143,20 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 		return new EliminationResult(resultEliminationTask, er.getNewEliminatees());
 	}
 
+	/**
+	 * Our array elimination does not support if the term of the elimination task contains quantified formulas. Hence
+	 * we bring the term in prenex normal form, apply the elimination to the "matrix" of the prenex normal form and
+	 * prepend the quantifiers to the result. If the elimination introduces new auxiliary quantified variables, these
+	 * have to be added at the same level as the eliminatee, i.e., have to be prepended to the result.
+	 *
+	 * TODO 20261114 Matthias: Fix bound by ancestor handling for calls. Find out how we put together the result for
+	 * alternating quantifiers.
+	 */
 	private EliminationResult tryToEliminateArrayEliminateeStep2(final EliminationTask inputEt) {
-		final EliminationResult er;
-		if (PRENEX_NORMAL_FORM_FOR_INNERQUANTIFIERS) {
-			er = tryToEliminateArrayEliminateeStep3(inputEt);
-		} else {
-			er = tryToEliminateArrayEliminateeStep4(inputEt);
-		}
-		return er;
-	}
-
-	// TODO 20261114 Matthias: Fix bound by ancestor handling for calls. Find out how we put together the result for
-	// alternating quantifiers.
-	private EliminationResult tryToEliminateArrayEliminateeStep3(final EliminationTask inputEt) {
 		final Term pnf = new PrenexNormalForm(mMgdScript).transform(inputEt.getTerm());
 		final QuantifierSequence qs = new QuantifierSequence(mMgdScript, pnf);
 		final EliminationTask et = inputEt.update(qs.getInnerTerm());
-		final EliminationResult res = tryToEliminateArrayEliminateeStep4(et);
+		final EliminationResult res = tryToEliminateArrayEliminateeStep3(et);
 		if (res == null) {
 			return null;
 		} else {
@@ -188,7 +176,7 @@ public class DualJunctionSaa extends DualJunctionQuantifierElimination {
 		}
 	}
 
-	private EliminationResult tryToEliminateArrayEliminateeStep4(final EliminationTask inputEt) {
+	private EliminationResult tryToEliminateArrayEliminateeStep3(final EliminationTask inputEt) {
 		EliminationResult res1;
 		try {
 			res1 = ElimStorePlain.applyComplexEliminationRules(mServices, mLogger, mMgdScript, inputEt,
