@@ -46,8 +46,6 @@ import java.util.stream.Collectors;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.DagSizePrinter;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.IncrementalPlicationChecker;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.IncrementalPlicationChecker.Validity;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtLibUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtTestGenerationUtils;
@@ -219,7 +217,6 @@ public class Elim1Store {
 		if (durationMs > 100) {
 			mLogger.info("Index analysis took " + durationMs + " ms");
 		}
-		assert indexEqualityInformation != null;
 
 		// inferences of select term equalities might lead
 		// to better index replacements because a select term
@@ -648,24 +645,15 @@ public class Elim1Store {
 
 		mgdScript.getScript().echo(new QuotedObject("starting to analyze index equalities"));
 
-		if (aiem.isCriticalConstraintFalse()) {
-			aiem.unlockSolver();
-			return null;
-		}
-
 		final ArrayList<ArrayIndex> allIndicesList = new ArrayList<>(selectIndices);
 		for (final MultiDimensionalNestedStore store : stores) {
 			allIndicesList.addAll(store.getIndices());
 		}
 
 		final List<Term> allValues = new ArrayList<>();
-		final Map<Term, ArrayIndex> value2selectIndex = new HashMap<>();
-		final Map<ArrayIndex, Term> selectIndex2value = new HashMap<>();
 		for (final ArrayIndex selectIndex : selectIndices) {
 			final Term oldSelect = constructOldSelectTerm(mgdScript, eliminatee, selectIndex);
 			allValues.add(oldSelect);
-			value2selectIndex.put(oldSelect, selectIndex);
-			selectIndex2value.put(selectIndex, oldSelect);
 		}
 		for (final MultiDimensionalNestedStore arrayStore : stores) {
 			allValues.addAll(arrayStore.getValues());
@@ -780,7 +768,7 @@ public class Elim1Store {
 					continue;
 				case NOT_EQUAL:
 					if (indexEqualityTerm != null) {
-						resultConjuncts1case.add(Elim1Store.notWith1StepPush(mgdScript.getScript(), indexEqualityTerm));
+						resultConjuncts1case.add(notWith1StepPush(mgdScript.getScript(), indexEqualityTerm));
 						continue;
 					} else {
 						throw new AssertionError("input was inconsistent");
@@ -814,7 +802,7 @@ public class Elim1Store {
 		return new Pair<>(resultConjuncts1case, resultConjuncts2cases);
 	}
 
-	public static Term notWith1StepPush(final Script script, final Term term) {
+	private static Term notWith1StepPush(final Script script, final Term term) {
 		final Term libraryPush = NnfTransformer.pushNot1StepInside(script, term, QuantifierHandling.CRASH);
 		if (libraryPush == null) {
 			return SmtUtils.not(script, term);
@@ -907,8 +895,6 @@ public class Elim1Store {
 		final List<Term> list = eq.stream().filter(x -> !occursIn(eliminatee, x)).collect(Collectors.toList());
 		if (list.isEmpty()) {
 			return null;
-		} else {
-
 		}
 		Collections.sort(list, FEWER_VARIABLE_FIRST);
 		return list.get(0);
@@ -921,8 +907,6 @@ public class Elim1Store {
 		final List<ArrayIndex> list = eq.stream().filter(x -> !occursIn(eliminatee, x)).collect(Collectors.toList());
 		if (list.isEmpty()) {
 			return null;
-		} else {
-
 		}
 		Collections.sort(list, INDEX_WITH_FEWER_VARIABLE_FIRST);
 		return list.get(0);
@@ -988,81 +972,6 @@ public class Elim1Store {
 
 		public Set<TermVariable> getConstructedAuxVars() {
 			return mReplacementConstructor.getConstructedAuxVars();
-		}
-
-	}
-
-	public static class ValueEqualityChecker {
-		final TermVariable mEliminatee;
-		final Term mStoreIndex;
-		final Term mStoreValue;
-		final ThreeValuedEquivalenceRelation<Term> mIndices;
-		final ManagedScript mMgdScript;
-		final IncrementalPlicationChecker mIncrementalPlicationChecker;
-		final Map<Term, Term> mOldCellMapping;
-		final List<Term> mValueEqualities = new ArrayList<>();
-
-		public ValueEqualityChecker(final TermVariable eliminatee, final Term storeIndex, final Term storeValue,
-				final ThreeValuedEquivalenceRelation<Term> indices, final ManagedScript mgdScript,
-				final IncrementalPlicationChecker incrementalPlicationChecker, final Map<Term, Term> oldCellMapping) {
-			mEliminatee = eliminatee;
-			mStoreIndex = storeIndex;
-			mStoreValue = storeValue;
-			mIndices = indices;
-			mMgdScript = mgdScript;
-			mIncrementalPlicationChecker = incrementalPlicationChecker;
-			mOldCellMapping = oldCellMapping;
-		}
-
-		public boolean isDistinguishworthyIndexPair(final Term index1, final Term index2) {
-			final Term select1 = SmtUtils.select(mMgdScript.getScript(), mEliminatee, index1);
-			final Term select2 = SmtUtils.select(mMgdScript.getScript(), mEliminatee, index2);
-			final Term eq = SmtUtils.binaryEquality(mMgdScript.getScript(), select1, select2);
-			final Validity cellEqVal = mIncrementalPlicationChecker.checkImplication(eq);
-			if (cellEqVal == Validity.VALID) {
-				final boolean distinguishworthy1 = processStoreIndex(index1, index2, select2);
-				final boolean distinguishworthy2 = processStoreIndex(index2, index1, select1);
-				if (distinguishworthy1 && distinguishworthy2) {
-					return true;
-				} else {
-					final Term cellEq = SmtUtils.binaryEquality(mMgdScript.getScript(), mOldCellMapping.get(index1),
-							mOldCellMapping.get(index2));
-					mValueEqualities.add(cellEq);
-					return false;
-				}
-			} else {
-				return true;
-			}
-		}
-
-		private boolean processStoreIndex(final Term storeIndexCandidate, final Term otherIndex,
-				final Term otherSelect) {
-			if (isStoreIndex(storeIndexCandidate)) {
-				final Term storeEq = SmtUtils.binaryEquality(mMgdScript.getScript(), mStoreValue, otherSelect);
-				final Validity storeEqVal = mIncrementalPlicationChecker.checkImplication(storeEq);
-				if (storeEqVal == Validity.VALID) {
-					final Term storeCellEq = SmtUtils.binaryEquality(mMgdScript.getScript(), mStoreValue,
-							mOldCellMapping.get(otherIndex));
-					mValueEqualities.add(storeCellEq);
-					return false;
-				} else {
-					return true;
-				}
-			} else {
-				return false;
-			}
-		}
-
-		boolean isStoreIndex(final Term index1) {
-			if (mStoreIndex == null) {
-				return false;
-			} else {
-				return mIndices.getRepresentative(index1).equals(mIndices.getRepresentative(mStoreIndex));
-			}
-		}
-
-		public List<Term> getValueEqualities() {
-			return mValueEqualities;
 		}
 
 	}
