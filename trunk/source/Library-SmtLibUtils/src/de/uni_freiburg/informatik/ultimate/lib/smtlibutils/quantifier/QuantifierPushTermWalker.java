@@ -78,8 +78,9 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 	private final boolean mApplyDistributivity;
 
 	/**
-	 * This class provides the new (2020) quantifier elimination and replaces the now deprecated
-	 * {@link QuantifierPusher}. The purpose of this class is to traverse the formula and to call
+	 * This class provides the new (2020) quantifier elimination and replaces the old recursive quantifier elimination
+	 * of {@link QuantifierPusher}, which now only provides auxiliary methods for this class. The purpose of this class
+	 * is to traverse the formula and to call
 	 * {@link DualJunctionQuantifierElimination}s which to the explicit eliminations and to call simplifications. This
 	 * class does a stack-based traversal that uses {@link TermContextTransformationEngine} instead of an explicit
 	 * recursion based on java methods.
@@ -147,7 +148,7 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 			case DUAL_QUANTIFIER: {
 				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm, context);
 				final Term tmp = QuantifierPusher.processDualQuantifier(mServices, mMgdScript, mApplyDistributivity,
-						mPqeTechniques, mSimplificationTechnique, et, QuantifierPushTermWalker::eliminate);
+						mPqeTechniques, mSimplificationTechnique, et);
 				final FormulaClassification tmpClassification = QuantifierPusher.classify(tmp);
 				if (tmpClassification == FormulaClassification.DUAL_QUANTIFIER) {
 					// unable to push, we have to take this subformula as result
@@ -169,9 +170,8 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 					// no more eliminations possible
 					// let's recurse, there may be quantifiers in subformulas
 					final Term res = QuantifierPusher.pushInner(mServices, mMgdScript, mApplyDistributivity,
-							mPqeTechniques, mSimplificationTechnique, context.getBoundByAncestors(),
-							(QuantifiedFormula) currentTerm, context.getCriticalConstraint(),
-							QuantifierPushTermWalker::eliminate);
+							mPqeTechniques, mSimplificationTechnique, context,
+							(QuantifiedFormula) currentTerm);
 					return new TermContextTransformationEngine.FinalResultForAscend(res);
 				}
 				currentTerm = tmp;
@@ -181,14 +181,13 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm, context);
 				final Term tmp =
 						QuantifierPusher.tryToPushOverDualFiniteConnective(mServices, mMgdScript, mApplyDistributivity,
-								mPqeTechniques, mSimplificationTechnique, et, QuantifierPushTermWalker::eliminate);
+								mPqeTechniques, mSimplificationTechnique, et);
 				if (tmp == null) {
 					// no more eliminations possible
 					// let's recurse, there may be quantifiers in subformulas
 					final Term res = QuantifierPusher.pushInner(mServices, mMgdScript, mApplyDistributivity,
-							mPqeTechniques, mSimplificationTechnique, context.getBoundByAncestors(),
-							(QuantifiedFormula) currentTerm, context.getCriticalConstraint(),
-							QuantifierPushTermWalker::eliminate);
+							mPqeTechniques, mSimplificationTechnique, context,
+							(QuantifiedFormula) currentTerm);
 					return new TermContextTransformationEngine.FinalResultForAscend(res);
 				}
 				currentTerm = tmp;

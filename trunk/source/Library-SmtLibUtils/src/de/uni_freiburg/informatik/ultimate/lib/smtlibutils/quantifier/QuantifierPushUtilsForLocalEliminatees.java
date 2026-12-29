@@ -39,7 +39,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.FormulaClassification;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.PqeTechniques;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils.IQuantifierEliminator;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
@@ -63,8 +62,7 @@ public class QuantifierPushUtilsForLocalEliminatees {
 	 */
 	public static Term pushLocalEliminateesOverCorrespondingFiniteJunction(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final boolean applyDistributivity, final PqeTechniques pqeTechniques,
-			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe) {
+			final SimplificationTechnique simplificationTechnique, final EliminationTask et) {
 		Term[] currentDualFiniteJuncts = QuantifierUtils.getDualFiniteJuncts(et.getQuantifier(), et.getTerm());
 		if (currentDualFiniteJuncts.length <= 1) {
 			throw new AssertionError(QuantifierPushUtils.NOT_DUAL_FINITE_CONNECTIVE);
@@ -80,7 +78,7 @@ public class QuantifierPushUtilsForLocalEliminatees {
 					mgdScript.getScript(), new ArrayList<>(otherEliminatess));
 			final Term tmp = pushLocalEliminateeSetToDualJunct(services, mgdScript, applyDistributivity, pqeTechniques,
 					simplificationTechnique, currentEt.getQuantifier(), currentEt.getTerm(),
-					qualifiedDualJunct2LocalEliminatees, context, qe);
+					qualifiedDualJunct2LocalEliminatees, context);
 			otherEliminatess.retainAll(Arrays.asList(tmp.getFreeVars()));
 			if (otherEliminatess.isEmpty()) {
 				return tmp;
@@ -112,8 +110,7 @@ public class QuantifierPushUtilsForLocalEliminatees {
 	private static Term pushLocalEliminateeSetToDualJunct(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final boolean applyDistributivity, final PqeTechniques pqeTechniques,
 			final SimplificationTechnique simplificationTechnique, final int quantifier, final Term dualFiniteJunction,
-			final Pair<Term, Set<TermVariable>> dualJunctEliminateesPair, final Context context,
-			final IQuantifierEliminator qe) {
+			final Pair<Term, Set<TermVariable>> dualJunctEliminateesPair, final Context context) {
 		final Term[] dualFiniteJuncts = QuantifierUtils.getDualFiniteJuncts(quantifier, dualFiniteJunction);
 		if (dualFiniteJuncts.length <= 1) {
 			throw new AssertionError(QuantifierPushUtils.NOT_DUAL_FINITE_CONNECTIVE);
@@ -123,8 +120,8 @@ public class QuantifierPushUtilsForLocalEliminatees {
 				dualJunctEliminateesPair.getSecond(), dualJunctEliminateesPair.getFirst());
 		final Context childContextForIthTerm = context.constructChildContextForConDis(services, mgdScript,
 				((ApplicationTerm) dualFiniteJunction).getFunction(), Arrays.asList(dualFiniteJuncts), i);
-		final Term ithTermPushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
-				simplificationTechnique, childContextForIthTerm, ithTermQuantified);
+		final Term ithTermPushed = QuantifierPushTermWalker.eliminate(services, mgdScript, applyDistributivity,
+				pqeTechniques, simplificationTechnique, childContextForIthTerm, ithTermQuantified);
 		final List<Term> resultDualJuncts = new ArrayList<>(Arrays.asList(dualFiniteJuncts));
 		resultDualJuncts.set(i, ithTermPushed);
 		return QuantifierUtils.applyDualFiniteConnective(mgdScript.getScript(), quantifier, resultDualJuncts);

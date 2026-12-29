@@ -127,16 +127,7 @@ public class DualJunctionDer extends DualJunctionQuantifierElimination {
 			helpers = new IDerHelper[] { new DerHelperSbr(),
 					new DerHelperMcsbr(IntricateOperations.ADDITIONAL_DUAL_JUNCTS) };
 		}
-		final EliminationResult er = tryExhaustivelyToEliminate(inputEt, helpers);
-		if (er != null && false) {
-			final XnfDer oldDer = new XnfDer(mMgdScript, mServices);
-			final DualJunctionQeAdapter2014 adapter = new DualJunctionQeAdapter2014(mMgdScript, mServices, oldDer);
-			final EliminationResult resultOld = adapter.tryToEliminate(inputEt);
-			if (!er.getEliminationTask().getEliminatees().equals(resultOld.getEliminationTask().getEliminatees())) {
-				throw new AssertionError("Resuts of old and new differ");
-			}
-		}
-		return er;
+		return tryExhaustivelyToEliminate(inputEt, helpers);
 	}
 
 	/**
