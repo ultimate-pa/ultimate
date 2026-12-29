@@ -26,6 +26,7 @@
  */
 package de.uni_freiburg.informatik.ultimate.lib.tracecheckerutils.interrupts;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,6 +39,7 @@ import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions.UnmodifiableTransFormula;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 
 /**
  * Composes multiple ICFG transitions into one action with a composed transformula for independence analysis of multiple
@@ -47,7 +49,7 @@ public class StatementWordAction implements IInternalAction {
 
 	private static final SimplificationTechnique SIMPLIFICATION_TECHNIQUE = SimplificationTechnique.SIMPLIFY_DDA;
 
-	private static final boolean ENABLE_AUXVAR_ELIMINATION = false;
+	private static final boolean ENABLE_AUXVAR_ELIMINATION = true;
 
 	private final IUltimateServiceProvider mServices;
 	private final ILogger mLogger;
@@ -95,6 +97,9 @@ public class StatementWordAction implements IInternalAction {
 				.map(formulaList -> TransFormulaUtils.sequentialComposition(mLogger, mServices, mManagedScript, false,
 						ENABLE_AUXVAR_ELIMINATION, false, SIMPLIFICATION_TECHNIQUE, formulaList))
 				.toArray(UnmodifiableTransFormula[]::new);
+		if (transitionBranches.size() == 1) {
+			return DataStructureUtils.getOneAndOnly(Arrays.asList(sequentialCompositionSet), "isr trace");
+		}
 		return TransFormulaUtils.parallelComposition(mLogger, mServices, mManagedScript, null, false, true,
 				sequentialCompositionSet);
 

@@ -45,7 +45,6 @@ import de.uni_freiburg.informatik.ultimate.core.model.models.IElement;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IAction;
-import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfg;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.structure.IIcfgTransition;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.transitions.TransFormula;
 import de.uni_freiburg.informatik.ultimate.lib.modelcheckerutils.cfg.variables.IProgramVar;
@@ -190,6 +189,9 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 	private Dependence getPairwiseIndependence(final S state, final Set<L> regionA, final Set<L> regionB,
 			final IAction guardA, final IAction guardB) {
 		final var guardPair = new Pair<>(guardA, guardB);
+		if (getCachedUnconditionalPairwiseDependence(guardPair) == Dependence.INDEPENDENT) {
+			return Dependence.INDEPENDENT;
+		}
 		final var contextCache = mPairwiseIndependence.get(state);
 		var cached = contextCache != null ? contextCache.get(guardPair) : null;
 		if (cached == null && isSymmetric()) {
@@ -198,20 +200,38 @@ public class AtomicInterruptIndependenceRelation<S, L extends IIcfgTransition<?>
 		if (cached != null) {
 			return cached;
 		}
-		final var res = compareRegionMembers(state, regionA, regionB);
-		assert res != null;
-		mPairwiseIndependence.computeIfAbsent(state, s -> new HashMap<>()).put(new Pair<>(guardA, guardB), res);
-		return res;
-	}
-
-	private Dependence compareRegionMembers(final S state, final Set<L> regionA, final Set<L> regionB) {
 		S context = null;
 		if (USE_CONTEXT_IN_PAIRWISE_INDEPENDENCE) {
 			context = constructIndependentContext(state, regionA, regionB);
 		}
+		final var res = compareRegionMembers(context, regionA, regionB);
+		assert res != null;
+		mPairwiseIndependence.computeIfAbsent(state, s -> new HashMap<>()).put(new Pair<>(guardA, guardB), res);
+		if (context != state) {
+			mPairwiseIndependence.computeIfAbsent(context, s -> new HashMap<>()).put(new Pair<>(guardA, guardB), res);
+		}
+		return res;
+	}
+
+	private Dependence getCachedUnconditionalPairwiseDependence(final Pair<IAction, IAction> guardsAB) {
+		final var uncondCache = mPairwiseIndependence.get(null);
+		if (uncondCache == null) {
+			return Dependence.UNKNOWN;
+		}
+		var independence = uncondCache.get(guardsAB);
+		if (independence == null && isSymmetric()) {
+			independence = uncondCache.get(new Pair<>(guardsAB.getSecond(), guardsAB.getFirst()));
+		}
+		if (independence == null) {
+			return Dependence.UNKNOWN;
+		}
+		return independence;
+	}
+
+	private Dependence compareRegionMembers(final S state, final Set<L> regionA, final Set<L> regionB) {
 		for (final L left : regionA) {
 			for (final L right : regionB) {
-				if (mUnderlying.isIndependent(context, left, right) != Dependence.INDEPENDENT) {
+				if (mUnderlying.isIndependent(state, left, right) != Dependence.INDEPENDENT) {
 					return Dependence.DEPENDENT;
 				}
 			}
