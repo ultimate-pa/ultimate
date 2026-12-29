@@ -44,7 +44,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Simplificati
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.Substitution;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.FormulaClassification;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.PqeTechniques;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils.IQuantifierEliminator;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
@@ -101,8 +100,7 @@ public class QuantifierPushUtils {
 	public static Pair<Boolean, Term> preprocessDualFiniteJunction(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final boolean applyDistributivity, final PqeTechniques pqeTechniques,
 			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe, final boolean pushLocalEliminatees,
-			final boolean pushDualQuantifiersInParams) {
+			final boolean pushLocalEliminatees, final boolean pushDualQuantifiersInParams) {
 		EliminationTask currentEt = et;
 		int i = 0;
 		// Each preprocessing step may change the structure of the formula completely
@@ -179,7 +177,7 @@ public class QuantifierPushUtils {
 			if (pushLocalEliminatees) {
 				final Term localsEliminated = QuantifierPushUtilsForLocalEliminatees
 						.pushLocalEliminateesOverCorrespondingFiniteJunction(services, mgdScript, applyDistributivity,
-								pqeTechniques, simplificationTechnique, currentEt, qe);
+								pqeTechniques, simplificationTechnique, currentEt);
 				if (localsEliminated != null) {
 					if (localsEliminated instanceof QuantifiedFormula) {
 						final QuantifiedFormula qf = (QuantifiedFormula) localsEliminated;
@@ -201,7 +199,7 @@ public class QuantifierPushUtils {
 			// Step 5 (optional) Push dual quantifiers of dualFiniteJuncts
 			if (pushDualQuantifiersInParams) {
 				final Term tmp = pushDualQuantifiersInParams(services, mgdScript, applyDistributivity, pqeTechniques,
-						simplificationTechnique, currentEt, qe);
+						simplificationTechnique, currentEt);
 				// WARNING 1: We expect that we get null if the push was not successful. If we
 				// always get a non-null result we will run into an infinite loop.
 				// WARNING 2: Even if we do not run into an infinite loop this step can be
@@ -326,8 +324,7 @@ public class QuantifierPushUtils {
 
 	public static Term pushDualQuantifiersInParams(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final boolean applyDistributivity, final PqeTechniques pqeTechniques,
-			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe) {
+			final SimplificationTechnique simplificationTechnique, final EliminationTask et) {
 		final Term[] dualFiniteParams = QuantifierUtils.getDualFiniteJuncts(et.getQuantifier(), et.getTerm());
 		assert dualFiniteParams.length > 1 : NOT_DUAL_FINITE_CONNECTIVE;
 		final List<Term> resultDualFiniteParams = new ArrayList<>();
@@ -337,8 +334,8 @@ public class QuantifierPushUtils {
 				final Context childContext = et.constructSubformulaContext(mgdScript.getScript())
 						.constructChildContextForConDis(services, mgdScript,
 								((ApplicationTerm) et.getTerm()).getFunction(), Arrays.asList(dualFiniteParams), i);
-				final Term resultDualFiniteParamI = qe.eliminate(services, mgdScript, applyDistributivity,
-						pqeTechniques, simplificationTechnique, childContext, dualFiniteParams[i]);
+				final Term resultDualFiniteParamI = QuantifierPushTermWalker.eliminate(services, mgdScript,
+						applyDistributivity, pqeTechniques, simplificationTechnique, childContext, dualFiniteParams[i]);
 				if (resultDualFiniteParamI != dualFiniteParams[i]) {
 					atLeastOneParameterModified = true;
 				}

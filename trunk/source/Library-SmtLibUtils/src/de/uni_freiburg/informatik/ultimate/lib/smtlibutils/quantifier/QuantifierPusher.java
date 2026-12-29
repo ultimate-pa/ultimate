@@ -29,11 +29,8 @@ package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -47,40 +44,30 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.Simplificati
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SubTermFinder;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionQuantifierElimination.EliminationResult;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils.IQuantifierEliminator;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
-import de.uni_freiburg.informatik.ultimate.logic.TermTransformer;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
-import de.uni_freiburg.informatik.ultimate.smtinterpol.util.DAGSize;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 /**
- * Transform a Term into form where quantifier are pushed as much inwards as possible and quantifiers are eliminated via
- * local quantifier elimination techniques if possible
+ * Auxiliary methods for {@link QuantifierPushTermWalker}, which transforms a Term into a form where quantifiers are
+ * pushed as much inwards as possible and quantifiers are eliminated via local quantifier elimination techniques if
+ * possible.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
  */
-public class QuantifierPusher extends TermTransformer {
+public final class QuantifierPusher {
 
 	public enum PqeTechniques {
-		/**
-		 * Apply only the DER partial quantifier elimination technique
-		 */
-		ONLY_DER,
 		/**
 		 * Apply all our partial quantifier elimination techniques that can be applied locally to subterms without
 		 * knowing the input term on which the quantifier elimination was called on.
 		 */
 		ALL_LOCAL,
-		/**
-		 * Same as {@link #ALL_LOCAL}, except that we do not use UPD.
-		 */
-		NO_UPD,
 		/**
 		 * Include also elimination techniques that need to know the context of subterms.
 		 */
@@ -118,161 +105,18 @@ public class QuantifierPusher extends TermTransformer {
 		}
 	}
 
-	private static final boolean DEBUG_CHECK_RESULT = false;
-
-	private final Script mScript;
-	private final IUltimateServiceProvider mServices;
-	private final ManagedScript mMgdScript;
-	private final PqeTechniques mPqeTechniques;
-	private final SimplificationTechnique mSimplificationTechnique;
-	private final Set<TermVariable> mBannedForDivCapture;
-	/**
-	 * Try to apply distributivity rules to get connectives over which we can push quantifiers. E.g. if we have a
-	 * formula or the form (A && (B || C)) we cannot directly push an existential quantifier. We can apply
-	 * distributivity, obtain (A && B) || (A && C) and can now push the existential quantifier one step further.
-	 */
-	private final boolean mApplyDistributivity;
-
-	private QuantifierPusher(final ManagedScript script, final IUltimateServiceProvider services,
-			final boolean applyDistributivity, final PqeTechniques quantifierEliminationTechniques,
-			final SimplificationTechnique simplificationTechnique, final Set<TermVariable> bannedForDivCapture) {
-		mServices = services;
-		mMgdScript = script;
-		mScript = script.getScript();
-		mApplyDistributivity = applyDistributivity;
-		mPqeTechniques = quantifierEliminationTechniques;
-		mSimplificationTechnique = simplificationTechnique;
-		mBannedForDivCapture = bannedForDivCapture;
-	}
-
-	/**
-	 * @deprecated Use {@link QuantifierPushTermWalker instead}.
-	 */
-	@Deprecated
-	public static Term eliminate(final IUltimateServiceProvider services, final ManagedScript script,
-			final boolean applyDistributivity, final PqeTechniques quantifierEliminationTechniques,
-			final SimplificationTechnique simplificationTechnique, final Set<TermVariable> bannedForDivCapture,
-			final Term inputTerm) {
-		final ILogger logger = services.getLoggingService().getLogger(QuantifierPusher.class);
-		final ExtendedSimplificationResult esr1 =
-				SmtUtils.simplifyWithStatistics(script, inputTerm, services, SimplificationTechnique.POLY_PAC);
-		logger.info(esr1.buildSizeReductionMessage());
-		final Term result = new QuantifierPusher(script, services, applyDistributivity, quantifierEliminationTechniques,
-				simplificationTechnique, bannedForDivCapture).transform(esr1.getSimplifiedTerm());
-		final ExtendedSimplificationResult esr2 =
-				SmtUtils.simplifyWithStatistics(script, result, services, SimplificationTechnique.POLY_PAC);
-		logger.info(esr2.buildSizeReductionMessage() + " " + new DAGSize().treesize(esr2.getSimplifiedTerm()));
-		if (DEBUG_CHECK_RESULT) {
-			final boolean tolerateUnknown = true;
-			SmtUtils.checkLogicalEquivalenceForDebugging(script.getScript(), result, inputTerm, QuantifierPusher.class,
-					tolerateUnknown);
-		}
-		return result;
-	}
-
-	public static Term eliminate(final IUltimateServiceProvider services, final ManagedScript script,
-			final boolean applyDistributivity, final PqeTechniques quantifierEliminationTechniques,
-			final SimplificationTechnique simplificationTechnique, final Context context, final Term inputTerm) {
-		services.getLoggingService().getLogger(QuantifierPusher.class).warn("Ignoring assumption.");
-		return eliminate(services, script, applyDistributivity, quantifierEliminationTechniques,
-				simplificationTechnique, inputTerm);
-	}
-
-	public static Term eliminate(final IUltimateServiceProvider services, final ManagedScript script,
-			final boolean applyDistributivity, final PqeTechniques quantifierEliminationTechniques,
-			final SimplificationTechnique simplificationTechnique, final Term inputTerm) {
-		return eliminate(services, script, applyDistributivity, quantifierEliminationTechniques,
-				simplificationTechnique, Collections.emptySet(), inputTerm);
-	}
-
-	@Override
-	protected void convert(final Term term) {
-		FormulaClassification classification = null;
-		Term currentTerm = term;
-		int iterations = 0;
-		while (true) {
-			classification = classify(currentTerm);
-			switch (classification) {
-			case NOT_QUANTIFIED: {
-				// let's recurse, there may be quantifiers in subformulas
-				super.convert(currentTerm);
-				return;
-			}
-			case SAME_QUANTIFIER: {
-				currentTerm = QuantifierUtils.flattenQuantifiers(mScript, (QuantifiedFormula) currentTerm);
-				break;
-			}
-			case DUAL_QUANTIFIER: {
-				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm,
-						new Context(mMgdScript.getScript(), mMgdScript.term(null, "true"), mBannedForDivCapture));
-				final Term tmp = processDualQuantifier(mServices, mMgdScript, mApplyDistributivity, mPqeTechniques,
-						mSimplificationTechnique, et, QuantifierPusher::eliminate);
-				final FormulaClassification tmpClassification = classify(tmp);
-				if (tmpClassification == FormulaClassification.DUAL_QUANTIFIER) {
-					// unable to push, we have to take this subformula as result
-					setResult(tmp);
-					return;
-				} else {
-					currentTerm = tmp;
-					break;
-				}
-			}
-			case CORRESPONDING_FINITE_CONNECTIVE: {
-				currentTerm = pushOverCorrespondingFiniteConnective(mScript, (QuantifiedFormula) currentTerm);
-				assert currentTerm != null : "corresponding connective case must never fail";
-				break;
-			}
-			case ATOM: {
-				final Term tmp = applyEliminationToAtom(mServices, mMgdScript, mApplyDistributivity, mPqeTechniques,
-						new Context(mMgdScript.getScript(), mMgdScript.term(null, "true"), mBannedForDivCapture),
-						(QuantifiedFormula) currentTerm);
-				if (tmp == null) {
-					// no more eliminations possible
-					// let's recurse, there may be quantifiers in subformulas
-					final Term res = pushInner(mServices, mMgdScript, mApplyDistributivity, mPqeTechniques,
-							mSimplificationTechnique, mBannedForDivCapture, (QuantifiedFormula) currentTerm,
-							mMgdScript.term(null, "true"), QuantifierPusher::eliminate);
-					setResult(res);
-					return;
-				} else {
-					currentTerm = tmp;
-					break;
-				}
-			}
-			case DUAL_FINITE_CONNECTIVE: {
-				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm,
-						new Context(mMgdScript.getScript(), mMgdScript.term(null, "true"), mBannedForDivCapture));
-				final Term tmp = tryToPushOverDualFiniteConnective(mServices, mMgdScript, mApplyDistributivity,
-						mPqeTechniques, mSimplificationTechnique, et, QuantifierPusher::eliminate);
-				if (tmp == null) {
-					// no more eliminations possible
-					// let's recurse, there may be quantifiers in subformulas
-					final Term res = pushInner(mServices, mMgdScript, mApplyDistributivity, mPqeTechniques,
-							mSimplificationTechnique, mBannedForDivCapture, (QuantifiedFormula) currentTerm,
-							mMgdScript.term(null, "true"), QuantifierPusher::eliminate);
-					setResult(res);
-					return;
-				} else {
-					currentTerm = tmp;
-					break;
-				}
-			}
-			default:
-				throw new AssertionError("unknown value " + classification);
-			}
-			iterations++;
-		}
+	private QuantifierPusher() {
+		// do not instantiate
 	}
 
 	public static Term pushInner(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final boolean applyDistributivity, final PqeTechniques pqeTechniques,
-			final SimplificationTechnique simplificationTechnique, final Set<TermVariable> bannedForDivCapture,
-			final QuantifiedFormula quantifiedFormula, final Term criticalConstraint, final IQuantifierEliminator qe) {
-		final Context context = new Context(mgdScript.getScript(), criticalConstraint, bannedForDivCapture);
+			final SimplificationTechnique simplificationTechnique, final Context context,
+			final QuantifiedFormula quantifiedFormula) {
 		final Context childContext = context.constructChildContextForQuantifiedFormula(mgdScript.getScript(),
 				Arrays.asList(quantifiedFormula.getVariables()));
-		final Term subFormulaPushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
-				simplificationTechnique, childContext, quantifiedFormula.getSubformula());
+		final Term subFormulaPushed = QuantifierPushTermWalker.eliminate(services, mgdScript, applyDistributivity,
+				pqeTechniques, simplificationTechnique, childContext, quantifiedFormula.getSubformula());
 		final Term res = SmtUtils.quantifier(mgdScript.getScript(), quantifiedFormula.getQuantifier(),
 				new HashSet<>(Arrays.asList(quantifiedFormula.getVariables())), subFormulaPushed);
 		return res;
@@ -287,7 +131,7 @@ public class QuantifierPusher extends TermTransformer {
 			// instant removal of variables that do not occur
 			elimResult = et.toTerm(mgdScript.getScript());
 		} else {
-			elimResult = applyDualJunctionEliminationTechniques(et, mgdScript, services, pqeTechniques);
+			elimResult = applyNewEliminationTechniquesExhaustively(services, mgdScript, pqeTechniques, et);
 		}
 		return elimResult;
 	}
@@ -309,11 +153,10 @@ public class QuantifierPusher extends TermTransformer {
 
 	public static Term tryToPushOverDualFiniteConnective(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final boolean applyDistributivity, final PqeTechniques pqeTechniques,
-			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe) {
+			final SimplificationTechnique simplificationTechnique, final EliminationTask et) {
 
 		final Pair<Boolean, Term> pair = QuantifierPushUtils.preprocessDualFiniteJunction(services, mgdScript,
-				applyDistributivity, pqeTechniques, simplificationTechnique, et, qe, false, true);
+				applyDistributivity, pqeTechniques, simplificationTechnique, et, false, true);
 
 		if (!pair.getFirst()) {
 			return pair.getSecond();
@@ -322,7 +165,7 @@ public class QuantifierPusher extends TermTransformer {
 				new EliminationTask((QuantifiedFormula) pair.getSecond(), et.getQuantifiedFormulaContext());
 
 		final Term eliminationResult =
-				applyDualJunctionEliminationTechniques(preprocessedEt, mgdScript, services, pqeTechniques);
+				applyNewEliminationTechniquesExhaustively(services, mgdScript, pqeTechniques, preprocessedEt);
 		if (eliminationResult != null) {
 			// quantifier was at least partially removed
 			return eliminationResult;
@@ -335,30 +178,20 @@ public class QuantifierPusher extends TermTransformer {
 
 		if (QuantifierPushUtils.OPTION_ELIMINATEE_SEQUENTIALIZATION) {
 			final Term seq = QuantifierPushUtilsForSubsetPush.sequentialSubsetPush(services, mgdScript,
-					applyDistributivity, pqeTechniques, simplificationTechnique, preprocessedEt, qe);
+					applyDistributivity, pqeTechniques, simplificationTechnique, preprocessedEt);
 			if (seq != null) {
 				return seq;
 			}
 		}
 		return applyDistributivityAndPush(services, mgdScript, pqeTechniques, simplificationTechnique, preprocessedEt,
-				qe, QuantifierPushUtils.OPTION_SCOUT_BASED_DISTRIBUTIVITY_RECOMMENDATION,
+				QuantifierPushUtils.OPTION_SCOUT_BASED_DISTRIBUTIVITY_RECOMMENDATION,
 				QuantifierPushUtils.OPTION_EVALUATE_SUCCESS_OF_DISTRIBUTIVITY_APPLICATION);
 	}
 
-	private static boolean isDualFiniteConnective(final EliminationTask et) {
-		if (et.getTerm() instanceof ApplicationTerm) {
-			final ApplicationTerm appTerm = (ApplicationTerm) et.getTerm();
-			return appTerm.getFunction().getApplicationString()
-					.equals(SmtUtils.getCorrespondingFiniteConnective(SmtUtils.getOtherQuantifier(et.getQuantifier())));
-		} else {
-			return false;
-		}
-	}
-
-	public static Term applyDistributivityAndPush(final IUltimateServiceProvider services,
+	private static Term applyDistributivityAndPush(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final PqeTechniques pqeTechniques,
 			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe, final boolean derBasedDistributivityParameterPreselection,
+			final boolean derBasedDistributivityParameterPreselection,
 			final boolean evaluateSuccessOfDistributivityApplication) {
 		final Term[] dualFiniteParams = QuantifierUtils.getDualFiniteJuncts(et.getQuantifier(), et.getTerm());
 		if (dualFiniteParams.length == 1) {
@@ -398,8 +231,8 @@ public class QuantifierPusher extends TermTransformer {
 				// Since this is already the distributivity method, we assume that application
 				// of distributivity is desired for subsequent calls.
 				final boolean applyDistributivity = true;
-				final Term pushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
-						simplificationTechnique, et.getQuantifiedFormulaContext(), correspondingFinite);
+				final Term pushed = QuantifierPushTermWalker.eliminate(services, mgdScript, applyDistributivity,
+						pqeTechniques, simplificationTechnique, et.getQuantifiedFormulaContext(), correspondingFinite);
 				if (allStillQuantified(et.getEliminatees(), pushed)) {
 					// we should not pay the high price for applying distributivity if we do not get
 					// a formula with less quantified variales in return
@@ -418,31 +251,6 @@ public class QuantifierPusher extends TermTransformer {
 		}
 		// failed to apply distributivity, return original
 		return null;
-	}
-
-	private Map<TermVariable, Long> computeTreesizeOfInhabitedParams(final List<TermVariable> eliminatees,
-			final List<Term> currentDualFiniteParams) {
-		final List<Long> treeSize =
-				currentDualFiniteParams.stream().map(x -> new DAGSize().treesize(x)).collect(Collectors.toList());
-		final Map<TermVariable, Long> result = new HashMap<>();
-		for (final TermVariable eliminatee : eliminatees) {
-			long s = 0;
-			for (int i = 0; i < currentDualFiniteParams.size(); i++) {
-				if (Arrays.asList(currentDualFiniteParams.get(i).getFreeVars()).contains(eliminatee)) {
-					s += treeSize.get(i);
-				}
-			}
-			result.put(eliminatee, s);
-		}
-		return result;
-	}
-
-	private static List<TermVariable> remaningEliminateeThatDoNotOccurInAllParams(
-			final List<TermVariable> remainingEliminatees, final List<Term> currentDualFiniteParams) {
-		return remainingEliminatees.stream()
-				.filter(eliminatee -> currentDualFiniteParams.stream()
-						.anyMatch(param -> !Arrays.asList(param.getFreeVars()).contains(eliminatee)))
-				.collect(Collectors.toList());
 	}
 
 	/**
@@ -511,11 +319,6 @@ public class QuantifierPusher extends TermTransformer {
 		return false;
 	}
 
-	private static Term applyDualJunctionEliminationTechniques(final EliminationTask et, final ManagedScript mgdScript,
-			final IUltimateServiceProvider services, final PqeTechniques pqeTechniques) {
-		return applyNewEliminationTechniquesExhaustively(services, mgdScript, pqeTechniques, et);
-	}
-
 	private static Term applyNewEliminationTechniquesExhaustively(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final PqeTechniques pqeTechniques, final EliminationTask inputEt) {
 		final List<DualJunctionQuantifierElimination> elimtechniques =
@@ -571,34 +374,6 @@ public class QuantifierPusher extends TermTransformer {
 		return null;
 	}
 
-	@Deprecated
-	private List<DualJunctionQuantifierElimination> generateOldEliminationTechniquesWithAdapter(
-			final PqeTechniques pqeTechniques, final ManagedScript mgdScript, final IUltimateServiceProvider services) {
-		final List<DualJunctionQuantifierElimination> elimtechniques = new ArrayList<>();
-		switch (pqeTechniques) {
-		case ALL_LOCAL:
-			new DualJunctionQeAdapter2014(mgdScript, services, null);
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfPlr(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfDer(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfIrd(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfTir(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfUpd(mgdScript, services)));
-			break;
-		case NO_UPD:
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfPlr(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfDer(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfIrd(mgdScript, services)));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfTir(mgdScript, services)));
-			break;
-		case ONLY_DER:
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfDer(mgdScript, services)));
-			break;
-		default:
-			throw new AssertionError("unknown value " + pqeTechniques);
-		}
-		return elimtechniques;
-	}
-
 	private static List<DualJunctionQuantifierElimination> generateNewEliminationTechniques(
 			final PqeTechniques pqeTechniques, final ManagedScript mgdScript, final IUltimateServiceProvider services) {
 		final List<DualJunctionQuantifierElimination> elimtechniques = new ArrayList<>();
@@ -627,48 +402,11 @@ public class QuantifierPusher extends TermTransformer {
 			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfUpd(mgdScript, services)));
 			elimtechniques.add(new DualJunctionDer(mgdScript, services, true));
 			break;
-		case NO_UPD:
-			elimtechniques.add(new DualJunctionDer(mgdScript, services, false));
-			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfIrd(mgdScript, services)));
-			elimtechniques.add(new DualJunctionTir(mgdScript, services, false));
-			elimtechniques.add(new DualJunctionDer(mgdScript, services, true));
-			break;
-		case ONLY_DER:
-			elimtechniques.add(new DualJunctionDer(mgdScript, services, false));
-			elimtechniques.add(new DualJunctionDer(mgdScript, services, true));
-			break;
 		case LIGHT:
 			elimtechniques.add(new DualJunctionDer(mgdScript, services, false));
 			elimtechniques.add(new DualJunctionQeAdapter2014(mgdScript, services, new XnfIrd(mgdScript, services)));
 			elimtechniques.add(new DualJunctionTir(mgdScript, services, false));
 			elimtechniques.add(new DualJunctionAvt(mgdScript, services, false));
-			break;
-		default:
-			throw new AssertionError("unknown value " + pqeTechniques);
-		}
-		return elimtechniques;
-	}
-
-	@Deprecated
-	private static List<XjunctPartialQuantifierElimination> generateOldEliminationTechniques(
-			final PqeTechniques pqeTechniques, final ManagedScript mgdScript, final IUltimateServiceProvider services) {
-		final List<XjunctPartialQuantifierElimination> elimtechniques = new ArrayList<>();
-		switch (pqeTechniques) {
-		case ALL_LOCAL:
-			elimtechniques.add(new XnfPlr(mgdScript, services));
-			elimtechniques.add(new XnfDer(mgdScript, services));
-			elimtechniques.add(new XnfIrd(mgdScript, services));
-			elimtechniques.add(new XnfTir(mgdScript, services));
-			elimtechniques.add(new XnfUpd(mgdScript, services));
-			break;
-		case NO_UPD:
-			elimtechniques.add(new XnfPlr(mgdScript, services));
-			elimtechniques.add(new XnfDer(mgdScript, services));
-			elimtechniques.add(new XnfIrd(mgdScript, services));
-			elimtechniques.add(new XnfTir(mgdScript, services));
-			break;
-		case ONLY_DER:
-			elimtechniques.add(new XnfDer(mgdScript, services));
 			break;
 		default:
 			throw new AssertionError("unknown value " + pqeTechniques);
@@ -711,16 +449,15 @@ public class QuantifierPusher extends TermTransformer {
 
 	public static Term processDualQuantifier(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final boolean applyDistributivity, final PqeTechniques pqeTechniques,
-			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe) {
+			final SimplificationTechnique simplificationTechnique, final EliminationTask et) {
 		assert et.getTerm() instanceof QuantifiedFormula;
 		final QuantifiedFormula quantifiedSubFormula = (QuantifiedFormula) et.getTerm();
 		assert quantifiedSubFormula.getQuantifier() == SmtUtils.getOtherQuantifier(et.getQuantifier());
 		// The subformula of `et` is the quantified formula quantifiedSubFormula, hence it gets the context of the
 		// subformula. The context inside quantifiedSubFormula is constructed when quantifiedSubFormula is processed.
 		final Context subformulaContext = et.constructSubformulaContext(mgdScript.getScript());
-		final Term quantifiedSubFormulaPushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
-				simplificationTechnique, subformulaContext, quantifiedSubFormula);
+		final Term quantifiedSubFormulaPushed = QuantifierPushTermWalker.eliminate(services, mgdScript,
+				applyDistributivity, pqeTechniques, simplificationTechnique, subformulaContext, quantifiedSubFormula);
 		final Term result = SmtUtils.quantifier(mgdScript.getScript(), et.getQuantifier(),
 				new HashSet<>(et.getEliminatees()), quantifiedSubFormulaPushed);
 		return result;
@@ -738,19 +475,6 @@ public class QuantifierPusher extends TermTransformer {
 					+ ": " + esr.buildSizeReductionMessage() + " CDC code " + termCdc);
 		}
 		return esr.getSimplifiedTerm();
-	}
-
-	@Override
-	public void convertApplicationTerm(final ApplicationTerm appTerm, final Term[] newArgs) {
-		// apply local simplifications if term is "and", "or"
-		// helps that we do not get terms like, e.g., ("and" true true)
-		if (appTerm.getFunction().getApplicationString().equals("and")) {
-			setResult(SmtUtils.and(mScript, newArgs));
-		} else if (appTerm.getFunction().getApplicationString().equals("or")) {
-			setResult(SmtUtils.or(mScript, newArgs));
-		} else {
-			super.convertApplicationTerm(appTerm, newArgs);
-		}
 	}
 
 }

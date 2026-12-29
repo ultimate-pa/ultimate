@@ -41,7 +41,6 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.FormulaClassification;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierPusher.PqeTechniques;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierUtils.IQuantifierEliminator;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
@@ -88,8 +87,7 @@ public class QuantifierPushUtilsForSubsetPush {
 	 */
 	public static Term sequentialSubsetPush(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final boolean applyDistributivity, final PqeTechniques pqeTechniques,
-			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe) {
+			final SimplificationTechnique simplificationTechnique, final EliminationTask et) {
 		List<Term> currentDualFiniteJuncts =
 				Arrays.asList(QuantifierUtils.getDualFiniteJuncts(et.getQuantifier(), et.getTerm()));
 		// TODO Reduce the following checks
@@ -136,7 +134,7 @@ public class QuantifierPushUtilsForSubsetPush {
 			final Term pushSubformula;
 			{
 				final Term pushed = pushMinionEliminatees(services, mgdScript, applyDistributivity, pqeTechniques,
-						simplificationTechnique, et, qe, minionEliminatees, parti, currentEliminatees);
+						simplificationTechnique, et, minionEliminatees, parti, currentEliminatees);
 				iterations++;
 				if (pushed == null) {
 					// not pushable, mark eliminatee as failed an continue with the same dual juncts
@@ -194,7 +192,7 @@ public class QuantifierPushUtilsForSubsetPush {
 				final boolean pushLocalEliminatees = false;
 				final boolean pushDualQuantifiersInParams = true;
 				final Pair<Boolean, Term> pair = QuantifierPushUtils.preprocessDualFiniteJunction(services, mgdScript,
-						applyDistributivity, pqeTechniques, simplificationTechnique, etForPreprocessing, qe,
+						applyDistributivity, pqeTechniques, simplificationTechnique, etForPreprocessing,
 						pushLocalEliminatees, pushDualQuantifiersInParams);
 				if (!pair.getFirst()) {
 					return pair.getSecond();
@@ -226,8 +224,8 @@ public class QuantifierPushUtilsForSubsetPush {
 	private static Term pushMinionEliminatees(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final boolean applyDistributivity, final PqeTechniques pqeTechniques,
 			final SimplificationTechnique simplificationTechnique, final EliminationTask et,
-			final IQuantifierEliminator qe, final List<TermVariable> minionEliminatees,
-			final PartitionByEliminateeOccurrence parti, final List<TermVariable> currentEliminatees) {
+			final List<TermVariable> minionEliminatees, final PartitionByEliminateeOccurrence parti,
+			final List<TermVariable> currentEliminatees) {
 		final Term dualFiniteJunction = QuantifierUtils.applyDualFiniteConnective(mgdScript.getScript(),
 				et.getQuantifier(), parti.getFiniteDualJunctsWithEliminatee());
 		final Term quantified = SmtUtils.quantifier(mgdScript.getScript(), et.getQuantifier(),
@@ -244,7 +242,7 @@ public class QuantifierPushUtilsForSubsetPush {
 				QuantifierUtils.getDualFiniteConnective(et.getQuantifier()),
 				parti.getFiniteDualJunctsWithoutEliminatee());
 		// Evaluate success: return null if there was not progress.
-		final Term pushed = qe.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
+		final Term pushed = QuantifierPushTermWalker.eliminate(services, mgdScript, applyDistributivity, pqeTechniques,
 				simplificationTechnique, context, quantified);
 		final Term result;
 		if (pushed == quantified) {
