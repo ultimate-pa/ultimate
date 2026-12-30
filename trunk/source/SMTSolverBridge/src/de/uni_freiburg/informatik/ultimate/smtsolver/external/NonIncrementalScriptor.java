@@ -256,7 +256,7 @@ public class NonIncrementalScriptor extends NoopScript {
 				throw new UnsupportedOperationException();
 			}
 		}
-		mExecutor.input(SmtCommandUtils.GetValueCommand.buildString(terms));
+		mExecutor.input((out, pt) -> SmtCommandUtils.GetValueCommand.write(out, pt, terms));
 		return mExecutor.parseGetValueResult();
 	}
 

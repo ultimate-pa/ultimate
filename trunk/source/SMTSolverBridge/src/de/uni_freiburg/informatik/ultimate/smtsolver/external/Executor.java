@@ -49,6 +49,7 @@ import de.uni_freiburg.informatik.ultimate.core.lib.util.MonitoredProcess;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.logic.Assignments;
+import de.uni_freiburg.informatik.ultimate.logic.PrintTerm;
 import de.uni_freiburg.informatik.ultimate.logic.SMTLIBException;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
@@ -184,6 +185,35 @@ public class Executor {
 		} catch (final IOException e) {
 			throw convertIOException(e);
 		}
+	}
+
+	/**
+	 * Streams one command into the solver, without building it as a {@link String}.
+	 */
+	public void input(final SmtCommandWriter command) {
+		if (mLogger.isDebugEnabled()) {
+			mLogger.debug(getLogStringPrefix() + " " + SmtCommandWriter.toString(command));
+		}
+		try {
+			command.write(mWriter, getTermPrinter());
+			mWriter.write(System.lineSeparator() + System.lineSeparator());
+			mWriter.flush();
+		} catch (final IOException e) {
+			throw convertIOException(e);
+		} catch (final RuntimeException e) {
+			// PrintTerm wraps the IOException of its Appendable
+			if (e.getCause() instanceof IOException) {
+				throw convertIOException((IOException) e.getCause());
+			}
+			throw e;
+		}
+	}
+
+	/**
+	 * @return the printer for the terms and sorts of the commands to the solver
+	 */
+	public PrintTerm getTermPrinter() {
+		return new PrintTerm();
 	}
 
 	public void exit() {
