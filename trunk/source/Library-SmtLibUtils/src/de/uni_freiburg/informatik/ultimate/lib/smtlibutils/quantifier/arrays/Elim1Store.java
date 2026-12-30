@@ -159,6 +159,11 @@ public class Elim1Store {
 	private static final boolean DEBUG_CRASH_ON_LARGE_SIMPLIFICATION_POTENTIAL = false;
 
 	private static final boolean DEBUG_DUMP_TEST_FOR_BUG = false;
+	/**
+	 * If set, we write markers for the start and the end of the index analysis to the SMT script (via echo). This
+	 * helps to find the corresponding queries in a dump of the solver communication.
+	 */
+	private static final boolean DEBUG_ECHO_INDEX_ANALYSIS = false;
 
 	public Elim1Store(final ManagedScript mgdScript, final IUltimateServiceProvider services, final boolean useSolver,
 			final boolean allowCaseSplits) {
@@ -279,10 +284,8 @@ public class Elim1Store {
 		if (!mAllowCaseSplits && !doubleCaseJuncts.isEmpty()) {
 			return null;
 		}
-		final Term indexEqualityInformationTerm =
-				indexEquivalencesToTerm(mScript, indexEqualityInformation, quantifier, aiem);
-		assert indexEqualityInformationTerm == QuantifierUtils.getAbsorbingElement(mScript, quantifier)
-				: "strange equivalences";
+		assert indexEquivalencesToTerm(mScript, indexEqualityInformation, quantifier, aiem) == QuantifierUtils
+				.getAbsorbingElement(mScript, quantifier) : "strange equivalences";
 		final Term hiddenWeakArrayEqualities =
 				computeHiddenWeakArrayEqualities(mScript, quantifier, storeTermEquivalenceMapping,
 						auxVarConstructor.getConstructedAuxVars(),
@@ -642,7 +645,9 @@ public class Elim1Store {
 			final ThreeValuedEquivalenceRelation<Term> tver, final TermVariable eliminatee,
 			final ManagedScript mgdScript, final ArrayIndexEqualityManager aiem) {
 
-		mgdScript.getScript().echo(new QuotedObject("starting to analyze index equalities"));
+		if (DEBUG_ECHO_INDEX_ANALYSIS) {
+			mgdScript.getScript().echo(new QuotedObject("starting to analyze index equalities"));
+		}
 
 		final ArrayList<ArrayIndex> allIndicesList = new ArrayList<>(selectIndices);
 		for (final MultiDimensionalNestedStore store : stores) {
@@ -699,7 +704,9 @@ public class Elim1Store {
 			}
 		}
 
-		mgdScript.getScript().echo(new QuotedObject("finished analysis of index equalities"));
+		if (DEBUG_ECHO_INDEX_ANALYSIS) {
+			mgdScript.getScript().echo(new QuotedObject("finished analysis of index equalities"));
+		}
 		return result;
 	}
 

@@ -27,10 +27,12 @@
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.arrays;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
@@ -42,6 +44,7 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.ArrayOccurrenc
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverNestedStore;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverStoreEliminationUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.arrays.MultiDimensionalSelectOverStoreEliminationUtils.SelectOverStoreReplacement;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.binaryrelation.BinaryEqualityRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer.QuantifierHandling;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.DualJunctionDer;
@@ -83,133 +86,142 @@ public class ElimStorePlain {
 		if (!QuantifierUtils.isQuantifierFree(eTask.getTerm())) {
 			throw new AssertionError("Alternating quantifiers not yet supported");
 		}
-		final TermVariable eliminatee;
 		if (eTask.getEliminatees().size() != 1) {
 			throw new AssertionError("need exactly one eliminatee");
-		} else {
-			eliminatee = eTask.getEliminatees().iterator().next();
 		}
+		final TermVariable eliminatee = eTask.getEliminatees().iterator().next();
+		final int quantifier = eTask.getQuantifier();
 		final ArrayOccurrenceAnalysis aoa =
 				new ArrayOccurrenceAnalysis(mgdScript.getScript(), eTask.getTerm(), eliminatee);
 		if (!aoa.getValueOfStore().isEmpty() || !aoa.getOtherFunctionApplications().isEmpty()) {
 			// cannot eliminated this array
 			return null;
 		}
-		{
-			// We do not eliminate if a correspondingFiniteJunction (disjunction for ∃, conjunction for ∀) that is a
-			// dualJunct contains a DER relation or an anti-DER relation for the eliminatee. The DerPreprocessor can
-			// handle such relations only if they are dualJuncts and we treat anti-DER relations
-			// (ArrayEqualityExplicator) the same way. Returning null allows the QuantifierPushTermWalker to apply
-			// distributivity, afterwards these relations are dualJuncts.
-			// Introduced in ab9c32ac244, see
-			// QuantifierEliminationRegressionTest#someNonSelfUpdateCasesButNoTopLevelDerRelation.
-			final Term[] dualJuncts = QuantifierUtils.getDualFiniteJuncts(eTask.getQuantifier(), eTask.getTerm());
-			final Map<Boolean, List<Term>> part = Arrays.stream(dualJuncts).collect(Collectors
-					.partitioningBy(x -> QuantifierUtils.isCorrespondingFiniteJunction(eTask.getQuantifier(), x)));
-			final Term distributers = QuantifierUtils.applyDualFiniteConnective(mgdScript.getScript(),
-					eTask.getQuantifier(), part.get(true));
-			final ArrayOccurrenceAnalysis resetAoa =
-					new ArrayOccurrenceAnalysis(mgdScript.getScript(), distributers, eliminatee);
-			if (!resetAoa.getDerRelations(eTask.getQuantifier()).isEmpty()
-					|| !resetAoa.getAntiDerRelations(eTask.getQuantifier()).isEmpty()) {
-				return null;
-			}
+		if (someDerOrAntiDerRelationIsNotDualJunct(mgdScript, eTask, eliminatee)) {
+			return null;
 		}
-
+		// Each step returns null if it fails. Otherwise it returns its result and the auxiliary variables that it
+		// introduced. We stop as soon as the eliminatee does not occur any more.
+		final List<Function<EliminationTask, EliminationResult>> steps = List.of(
+				et -> applyDerPreprocessing(services, logger, mgdScript, et, eliminatee,
+						aoa.getDerRelations(quantifier), useSolver, allowCaseSplits),
+				et -> applyAntiDerPreprocessing(mgdScript, et, eliminatee, aoa.getAntiDerRelations(quantifier)),
+				et -> eliminateSelectOverStores(services, logger, mgdScript, et, eliminatee, useSolver,
+						allowCaseSplits),
+				et -> new Elim1Store(mgdScript, services, useSolver, allowCaseSplits).elim1(et));
 		final Set<TermVariable> newAuxVars = new LinkedHashSet<>();
-
-		// Step 1: DER preprocessing
-		final Term termAfterDerPreprocessing;
-		final ArrayOccurrenceAnalysis aoaAfterDerPreprocessing;
-		if (aoa.getDerRelations(eTask.getQuantifier()).isEmpty()) {
-			termAfterDerPreprocessing = eTask.getTerm();
-			aoaAfterDerPreprocessing = aoa;
-		} else {
-			final DerPreprocessor de;
-			{
-				final ThreeValuedEquivalenceRelation<Term> tver = new ThreeValuedEquivalenceRelation<>();
-				final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
-						eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger,
-						mgdScript, useSolver);
-				de = new DerPreprocessor(services, mgdScript, eTask.getQuantifier(), eliminatee, eTask.getTerm(),
-						aoa.getDerRelations(eTask.getQuantifier()), aiem);
-				aiem.unlockSolver();
-			}
-			if (!allowCaseSplits && de.getNumberOfCaseSplits() > 0) {
+		EliminationTask current = eTask;
+		for (final Function<EliminationTask, EliminationResult> step : steps) {
+			final EliminationResult stepResult = step.apply(current);
+			if (stepResult == null) {
 				return null;
 			}
-			newAuxVars.addAll(de.getNewAuxVars());
-			termAfterDerPreprocessing = de.getResult();
-			if (de.introducedDerPossibility()) {
-				// The DerPreprocessor introduced a DER relation for the eliminatee as a dualJunct, hence DER
-				// eliminates the eliminatee. We do not try to eliminate the new auxiliary variables here, the caller
-				// gets them as new eliminatees.
-				final EliminationResult afterDer = new DualJunctionDer(mgdScript, services, false)
-						.tryToEliminate(eTask.update(termAfterDerPreprocessing));
-				if (afterDer == null || !afterDer.getEliminationTask().getEliminatees().isEmpty()) {
-					throw new AssertionError("unsuccessful DER");
-				}
-				newAuxVars.addAll(afterDer.getNewEliminatees());
-				return new EliminationResult(afterDer.getEliminationTask(), newAuxVars);
-			} else {
-				aoaAfterDerPreprocessing =
-						new ArrayOccurrenceAnalysis(mgdScript.getScript(), termAfterDerPreprocessing, eliminatee);
-				newAuxVars.add(eliminatee);
+			newAuxVars.addAll(stepResult.getNewEliminatees());
+			current = stepResult.getEliminationTask();
+			if (!varOccurs(eliminatee, current.getTerm())) {
+				return new EliminationResult(current, newAuxVars);
 			}
 		}
+		throw new AssertionError("var is still there: " + eliminatee);
+	}
 
-		// Step 2: anti-DER preprocessing
-		final Term termAfterAntiDerPreprocessing;
-		final ArrayOccurrenceAnalysis aoaAfterAntiDerPreprocessing;
-		if (aoa.getAntiDerRelations(eTask.getQuantifier()).isEmpty()) {
-			termAfterAntiDerPreprocessing = termAfterDerPreprocessing;
-			aoaAfterAntiDerPreprocessing = aoaAfterDerPreprocessing;
-		} else {
-			final ArrayEqualityExplicator aadk = new ArrayEqualityExplicator(mgdScript, eTask.getQuantifier(),
-					eliminatee, termAfterDerPreprocessing, aoa.getAntiDerRelations(eTask.getQuantifier()));
-			termAfterAntiDerPreprocessing = aadk.getResultTerm();
-			newAuxVars.addAll(aadk.getNewAuxVars());
-			aoaAfterAntiDerPreprocessing =
-					new ArrayOccurrenceAnalysis(mgdScript.getScript(), termAfterAntiDerPreprocessing, eliminatee);
-			if (!varOccurs(eliminatee, termAfterAntiDerPreprocessing)) {
-				return new EliminationResult(eTask.update(termAfterAntiDerPreprocessing), newAuxVars);
-			}
+	/**
+	 * We do not eliminate if a correspondingFiniteJunction (disjunction for ∃, conjunction for ∀) that is a dualJunct
+	 * contains a DER relation or an anti-DER relation for the eliminatee. The {@link DerPreprocessor} can handle such
+	 * relations only if they are dualJuncts and we treat anti-DER relations ({@link ArrayEqualityExplicator}) the same
+	 * way. Returning null allows the QuantifierPushTermWalker to apply distributivity, afterwards these relations are
+	 * dualJuncts. Introduced in ab9c32ac244, see
+	 * QuantifierEliminationRegressionTest#someNonSelfUpdateCasesButNoTopLevelDerRelation.
+	 */
+	private static boolean someDerOrAntiDerRelationIsNotDualJunct(final ManagedScript mgdScript,
+			final EliminationTask eTask, final TermVariable eliminatee) {
+		final int quantifier = eTask.getQuantifier();
+		final Term[] dualJuncts = QuantifierUtils.getDualFiniteJuncts(quantifier, eTask.getTerm());
+		final Map<Boolean, List<Term>> part = Arrays.stream(dualJuncts).collect(
+				Collectors.partitioningBy(x -> QuantifierUtils.isCorrespondingFiniteJunction(quantifier, x)));
+		final Term distributers =
+				QuantifierUtils.applyDualFiniteConnective(mgdScript.getScript(), quantifier, part.get(true));
+		final ArrayOccurrenceAnalysis aoa =
+				new ArrayOccurrenceAnalysis(mgdScript.getScript(), distributers, eliminatee);
+		return !aoa.getDerRelations(quantifier).isEmpty() || !aoa.getAntiDerRelations(quantifier).isEmpty();
+	}
+
+	/**
+	 * Step 1: DER preprocessing, see {@link DerPreprocessor}. If the {@link DerPreprocessor} introduced a DER relation
+	 * for the eliminatee as a dualJunct, we eliminate the eliminatee via DER. We do not try to eliminate the new
+	 * auxiliary variables here, the caller gets them as new eliminatees.
+	 */
+	private static EliminationResult applyDerPreprocessing(final IUltimateServiceProvider services,
+			final ILogger logger, final ManagedScript mgdScript, final EliminationTask et,
+			final TermVariable eliminatee, final List<BinaryEqualityRelation> derRelations, final boolean useSolver,
+			final boolean allowCaseSplits) {
+		if (derRelations.isEmpty()) {
+			return new EliminationResult(et, Collections.emptySet());
 		}
-
-		// Step 3: select-over-store preprocessing
-		final ThreeValuedEquivalenceRelation<Term> tver = new ThreeValuedEquivalenceRelation<>();
-		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(tver,
-				eTask.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger, mgdScript,
+		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(new ThreeValuedEquivalenceRelation<>(),
+				et.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger, mgdScript,
 				useSolver);
-		ArrayOccurrenceAnalysis sosAoa = aoaAfterAntiDerPreprocessing;
-		Term sosTerm = termAfterAntiDerPreprocessing;
-		while (!sosAoa.getArraySelectOverStores().isEmpty()) {
-			final MultiDimensionalSelectOverNestedStore mdsos = sosAoa.getArraySelectOverStores().get(0);
+		final DerPreprocessor de = new DerPreprocessor(services, mgdScript, et.getQuantifier(), eliminatee,
+				et.getTerm(), derRelations, aiem);
+		aiem.unlockSolver();
+		if (!allowCaseSplits && de.getNumberOfCaseSplits() > 0) {
+			return null;
+		}
+		final Set<TermVariable> newAuxVars = new LinkedHashSet<>(de.getNewAuxVars());
+		if (!de.introducedDerPossibility()) {
+			return new EliminationResult(et.update(de.getResult()), newAuxVars);
+		}
+		final EliminationResult afterDer =
+				new DualJunctionDer(mgdScript, services, false).tryToEliminate(et.update(de.getResult()));
+		if (afterDer == null || !afterDer.getEliminationTask().getEliminatees().isEmpty()) {
+			throw new AssertionError("unsuccessful DER");
+		}
+		newAuxVars.addAll(afterDer.getNewEliminatees());
+		return new EliminationResult(afterDer.getEliminationTask(), newAuxVars);
+	}
+
+	/**
+	 * Step 2: anti-DER preprocessing, see {@link ArrayEqualityExplicator}.
+	 */
+	private static EliminationResult applyAntiDerPreprocessing(final ManagedScript mgdScript,
+			final EliminationTask et, final TermVariable eliminatee,
+			final List<BinaryEqualityRelation> antiDerRelations) {
+		if (antiDerRelations.isEmpty()) {
+			return new EliminationResult(et, Collections.emptySet());
+		}
+		final ArrayEqualityExplicator aadk =
+				new ArrayEqualityExplicator(mgdScript, et.getQuantifier(), eliminatee, et.getTerm(), antiDerRelations);
+		return new EliminationResult(et.update(aadk.getResultTerm()), new LinkedHashSet<>(aadk.getNewAuxVars()));
+	}
+
+	/**
+	 * Step 3: Replace all select-over-store terms on the eliminatee, see
+	 * {@link MultiDimensionalSelectOverStoreEliminationUtils}.
+	 */
+	private static EliminationResult eliminateSelectOverStores(final IUltimateServiceProvider services,
+			final ILogger logger, final ManagedScript mgdScript, final EliminationTask et,
+			final TermVariable eliminatee, final boolean useSolver, final boolean allowCaseSplits) {
+		Term term = et.getTerm();
+		ArrayOccurrenceAnalysis aoa = new ArrayOccurrenceAnalysis(mgdScript.getScript(), term, eliminatee);
+		if (aoa.getArraySelectOverStores().isEmpty()) {
+			return new EliminationResult(et, Collections.emptySet());
+		}
+		final ArrayIndexEqualityManager aiem = new ArrayIndexEqualityManager(new ThreeValuedEquivalenceRelation<>(),
+				et.constructSubformulaContext(mgdScript.getScript()).getCriticalConstraint(), logger, mgdScript,
+				useSolver);
+		while (!aoa.getArraySelectOverStores().isEmpty()) {
+			final MultiDimensionalSelectOverNestedStore mdsos = aoa.getArraySelectOverStores().get(0);
 			final SelectOverStoreReplacement replaced =
-					MultiDimensionalSelectOverStoreEliminationUtils.replace(mgdScript, aiem, sosTerm, mdsos);
+					MultiDimensionalSelectOverStoreEliminationUtils.replace(mgdScript, aiem, term, mdsos);
 			if (!allowCaseSplits && replaced.numberOfCaseSplits() > 0) {
 				aiem.unlockSolver();
 				return null;
 			}
-			final Term replacedInNnf =
-					new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP).transform(replaced.term());
-			sosTerm = replacedInNnf;
-			sosAoa = new ArrayOccurrenceAnalysis(mgdScript.getScript(), sosTerm, eliminatee);
-			if (!varOccurs(eliminatee, replacedInNnf)) {
-				aiem.unlockSolver();
-				return new EliminationResult(eTask.update(replacedInNnf), newAuxVars);
-			}
+			term = new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP).transform(replaced.term());
+			aoa = new ArrayOccurrenceAnalysis(mgdScript.getScript(), term, eliminatee);
 		}
 		aiem.unlockSolver();
-
-		final EliminationTask eTaskForStoreElimination = eTask.update(sosTerm);
-		final EliminationResult resOfStoreElimination =
-				new Elim1Store(mgdScript, services, useSolver, allowCaseSplits).elim1(eTaskForStoreElimination);
-		if (resOfStoreElimination == null) {
-			return null;
-		}
-		newAuxVars.addAll(resOfStoreElimination.getNewEliminatees());
-		return new EliminationResult(resOfStoreElimination.getEliminationTask(), newAuxVars);
+		return new EliminationResult(et.update(term), Collections.emptySet());
 	}
 
 	private static boolean varOccurs(final TermVariable var, final Term term) {
