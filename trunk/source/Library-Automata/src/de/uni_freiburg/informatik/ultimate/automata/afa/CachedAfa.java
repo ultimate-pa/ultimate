@@ -30,7 +30,7 @@ import java.util.Set;
 
 import com.github.javabdd.BDD;
 
-import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap2;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.NestedMap3;
 
 public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	private final Cache<L, S> mCache;
@@ -76,13 +76,13 @@ public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 
 	@Override
 	public BDD getSuccessors(final S state, final L letter, final BddFactory<S> bddFactory) {
-		final BDD cached = mCache.get(state, letter);
+		final BDD cached = mCache.get(state, letter, bddFactory);
 		if (cached != null) {
 			return cached;
 		}
 
 		final BDD successors = mAfa.getSuccessors(state, letter, bddFactory);
-		mCache.put(state, letter, successors);
+		mCache.put(state, letter, bddFactory, successors);
 		return successors;
 	}
 
@@ -92,27 +92,38 @@ public class CachedAfa<L, S> implements IAlternatingFiniteAutomaton<L, S> {
 	}
 
 	public static class Cache<L, S> {
-		private final NestedMap2<S, L, BDD> mCache = new NestedMap2<>();
+		private final NestedMap3<BddFactory<S>, S, L, BDD> mCache = new NestedMap3<>();
 
-		public BDD get(final S state, final L letter) {
-			final var bdd = mCache.get(state, letter);
+		public BDD get(final S state, final L letter, final BddFactory<S> bddFactory) {
+			final var bdd = mCache.get(bddFactory, state, letter);
 			if (bdd != null) {
 				return bdd.id();
 			}
 			return null;
 		}
 
-		public void put(final S state, final L letter, final BDD transition) {
-			final var oldBdd = mCache.put(state, letter, transition.id());
+		public void put(final S state, final L letter, final BddFactory<S> bddFactory, final BDD transition) {
+			final var oldBdd = mCache.put(bddFactory, state, letter, transition.id());
 			if (oldBdd != null) {
 				oldBdd.free();
 			}
 		}
 
+		// TODO Call this method when a certain BDD factory is no longer going to be used.
+		public void removeEntries(final BddFactory<S> factory) {
+			final var cache = mCache.remove(factory);
+			if (cache != null) {
+				cache.values().forEach(BDD::free);
+			}
+		}
+
 		public void remove(final S state) {
-			assert mCache.containsKey(state) : "state not in cache";
-			final var cachedBDDs = mCache.remove(state);
-			cachedBDDs.values().stream().forEach(BDD::free);
+			for (final var factory : mCache.keySet()) {
+				final var cachedBDDs = mCache.remove(factory, state);
+				if (cachedBDDs != null) {
+					cachedBDDs.values().forEach(BDD::free);
+				}
+			}
 		}
 
 		public void clear() {
