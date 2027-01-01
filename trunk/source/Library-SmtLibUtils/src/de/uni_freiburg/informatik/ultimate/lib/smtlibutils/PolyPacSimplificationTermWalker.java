@@ -192,9 +192,13 @@ public class PolyPacSimplificationTermWalker extends TermWalker<PolyPoNeContext>
 
 	public static Term simplify(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final Term context, final Term term) {
+		return simplify(services, mgdScript, PolyPoNeContext.of(mgdScript.getScript(), context), term);
+	}
+
+	public static Term simplify(final IUltimateServiceProvider services, final ManagedScript mgdScript,
+			final PolyPoNeContext initialContext, final Term term) {
 		final Term result;
 		try {
-			final PolyPoNeContext initialContext = PolyPoNeContext.of(mgdScript.getScript(), context);
 			final Comparator<Term> siblingOrder = null;
 			final Term tmp = TermContextTransformationEngine.transform(
 					new PolyPacSimplificationTermWalker(services, mgdScript), siblingOrder, initialContext, term);

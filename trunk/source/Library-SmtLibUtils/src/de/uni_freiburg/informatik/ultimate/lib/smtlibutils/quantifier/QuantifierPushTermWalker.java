@@ -80,10 +80,9 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 	/**
 	 * This class provides the new (2020) quantifier elimination and replaces the old recursive quantifier elimination
 	 * of {@link QuantifierPusher}, which now only provides auxiliary methods for this class. The purpose of this class
-	 * is to traverse the formula and to call
-	 * {@link DualJunctionQuantifierElimination}s which to the explicit eliminations and to call simplifications. This
-	 * class does a stack-based traversal that uses {@link TermContextTransformationEngine} instead of an explicit
-	 * recursion based on java methods.
+	 * is to traverse the formula and to call {@link DualJunctionQuantifierElimination}s which to the explicit
+	 * eliminations and to call simplifications. This class does a stack-based traversal that uses
+	 * {@link TermContextTransformationEngine} instead of an explicit recursion based on java methods.
 	 *
 	 * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
 	 *
@@ -124,7 +123,7 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 		// to improve the {@link TermContextTransformationEngine} (probably by something
 		// similar than this PolyPac simplification).
 		Term currentTerm =
-				PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript, context.getCriticalConstraint(), term);
+				PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript, context.getPolyPoNeContext(), term);
 		int iterations = 0;
 		while (true) {
 			classification = QuantifierPusher.classify(currentTerm);
@@ -170,8 +169,7 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 					// no more eliminations possible
 					// let's recurse, there may be quantifiers in subformulas
 					final Term res = QuantifierPusher.pushInner(mServices, mMgdScript, mApplyDistributivity,
-							mPqeTechniques, mSimplificationTechnique, context,
-							(QuantifiedFormula) currentTerm);
+							mPqeTechniques, mSimplificationTechnique, context, (QuantifiedFormula) currentTerm);
 					return new TermContextTransformationEngine.FinalResultForAscend(res);
 				}
 				currentTerm = tmp;
@@ -179,15 +177,13 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 			}
 			case DUAL_FINITE_CONNECTIVE: {
 				final EliminationTask et = new EliminationTask((QuantifiedFormula) currentTerm, context);
-				final Term tmp =
-						QuantifierPusher.tryToPushOverDualFiniteConnective(mServices, mMgdScript, mApplyDistributivity,
-								mPqeTechniques, mSimplificationTechnique, et);
+				final Term tmp = QuantifierPusher.tryToPushOverDualFiniteConnective(mServices, mMgdScript,
+						mApplyDistributivity, mPqeTechniques, mSimplificationTechnique, et);
 				if (tmp == null) {
 					// no more eliminations possible
 					// let's recurse, there may be quantifiers in subformulas
 					final Term res = QuantifierPusher.pushInner(mServices, mMgdScript, mApplyDistributivity,
-							mPqeTechniques, mSimplificationTechnique, context,
-							(QuantifiedFormula) currentTerm);
+							mPqeTechniques, mSimplificationTechnique, context, (QuantifiedFormula) currentTerm);
 					return new TermContextTransformationEngine.FinalResultForAscend(res);
 				}
 				currentTerm = tmp;
@@ -217,10 +213,10 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 			final Term result;
 			if (OPTION_SIMPLIFY_CONSTRUCTED_APPLICATION_TERMS) {
 				final Term tmp = SmtUtils.and(mMgdScript.getScript(), resultParams);
-				result = PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript,
-						context.getCriticalConstraint(), tmp);
+				result = PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript, context.getPolyPoNeContext(),
+						tmp);
 			} else {
-				result = PolyPoNeUtils.and(mMgdScript.getScript(), context.getCriticalConstraint(),
+				result = PolyPoNeUtils.and(mMgdScript.getScript(), context.getPolyPoNeContext(),
 						Arrays.asList(resultParams));
 			}
 			return result;
@@ -229,10 +225,10 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 			final Term result;
 			if (OPTION_SIMPLIFY_CONSTRUCTED_APPLICATION_TERMS) {
 				final Term tmp = SmtUtils.or(mMgdScript.getScript(), resultParams);
-				result = PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript,
-						context.getCriticalConstraint(), tmp);
+				result = PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript, context.getPolyPoNeContext(),
+						tmp);
 			} else {
-				result = PolyPoNeUtils.or(mMgdScript.getScript(), context.getCriticalConstraint(),
+				result = PolyPoNeUtils.or(mMgdScript.getScript(), context.getPolyPoNeContext(),
 						Arrays.asList(resultParams));
 			}
 			return result;
@@ -242,7 +238,7 @@ public class QuantifierPushTermWalker extends TermWalker<Context> {
 		if (originalApplicationTerm.getFunction().getName().equals("=")) {
 			final Term eq = SmtUtils.equality(mMgdScript.getScript(), resultParams);
 			if (OPTION_SIMPLIFY_CONSTRUCTED_APPLICATION_TERMS) {
-				return PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript, context.getCriticalConstraint(),
+				return PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript, context.getPolyPoNeContext(),
 						eq);
 			} else {
 				return eq;

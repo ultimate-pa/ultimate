@@ -51,8 +51,8 @@ import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransf
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.IPolynomialRelation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CondisDepthCodeGenerator.CondisDepthCode;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.Context;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.Context.CcTransformation;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CriticalConstraintUtils;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CriticalConstraintUtils.CcTransformation;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierOverapproximator;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.QuantifierOverapproximator.Quantifier;
 import de.uni_freiburg.informatik.ultimate.logic.ApplicationTerm;
@@ -217,8 +217,8 @@ public class SimplifyDDA2 extends TermWalker<Term> {
 		}
 		mMgdScript.getScript().push(1);
 		mAssertionStackHeight++;
-		return Context.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context, vars,
-				CcTransformation.TO_NNF);
+		return CriticalConstraintUtils.buildCriticalContraintForQuantifiedFormula(mMgdScript.getScript(), context,
+				vars, CcTransformation.TO_NNF);
 	}
 
 	/**
