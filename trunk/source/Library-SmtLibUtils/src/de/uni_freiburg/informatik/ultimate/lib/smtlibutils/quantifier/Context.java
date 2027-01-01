@@ -26,8 +26,6 @@
  */
 package de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,25 +34,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.PolyPacSimplificationTermWalker;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer;
-import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.normalforms.NnfTransformer.QuantifierHandling;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.polynomials.PolyPoNeContext;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.quantifier.CriticalConstraintUtils.CcTransformation;
 import de.uni_freiburg.informatik.ultimate.logic.FunctionSymbol;
 import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 
 /**
  * While considering a subformula φ of a formula. The <i>context</i> provides some information about siblings and
  * ancestors of φ. The <i>critical constraint</i> is explained in "Small Formulas for Large Programms: On-Line
  * Constraint Simplification in Scalable Static Analysis" by Isil Dillig, Thomas Dillig and Alex Aiken.
+ * <p>
+ * The critical constraint is stored as a {@link PolyPoNeContext}, whose facts are converted to polynomial relations
+ * only once. The facts that a child adds to the critical constraint are computed by {@link CriticalConstraintUtils}.
+ * The critical constraint as a {@link Term} is computed on demand from the {@link PolyPoNeContext}.
  *
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  *
@@ -62,40 +61,7 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
 public class Context {
 	private static final CcTransformation OPTION_CCTRANSFORMATION = CcTransformation.OVERAPPROXIMATE_QUANTIFIERS;
 
-	/**
-	 * Transformations that can be done with the critical constraint.
-	 *
-	 *
-	 */
-	public enum CcTransformation {
-		NONE,
-		/**
-		 * Bring negated siblings in for critical constraint in NNF. This seems beneficial for the
-		 * {@link PolyPacSimplificationTermWalker}: If the sibling is a disjunction, we effectively add the negated
-		 * disjuncts conjunctively to the critical constraint negated conjuncts are potentially polynomials. One may
-		 * wonder if negated siblings can be disjunctions, since we negate the siblings only if the root is a
-		 * disjunction. However this happens at a stage of the algorithm where children of the disjunction are
-		 * processed, children may become disjunctions during the processing and and the root disjunction is only
-		 * flattened after the processing. This comes however with two shortcomings.
-		 * <li>(1) The obvious costs for the NNF transformation.
-		 * <li>(2) If a sibling `(not F)` is in NNF, the {@link PolyPacSimplificationTermWalker} will not see that it is
-		 * the negation of `F` (unless `F` is an atom).
-		 */
-		TO_NNF,
-		/**
-		 * Bring siblings to NNF and replace all quantified formulas by true.
-		 */
-		OVERAPPROXIMATE_QUANTIFIERS,
-		/**
-		 * Optimization of {@link #TO_NNF} that addresses both shortcomings mentioned in {@link #TO_NNF}. The negated
-		 * siblings are only pushed one step inwards if the sibling is a disjunction. However an empirical evaluation
-		 * shows that {@link #NONE} outputs smaller slightly smaller results than {@link #PUSH_DISJUNCTION_ONE_STEP} and
-		 * is faster.
-		 */
-		PUSH_DISJUNCTION_ONE_STEP
-	}
-
-	private final Term mCriticalConstraint;
+	private final PolyPoNeContext mCriticalConstraint;
 	private final CcTransformation mCcTransformation;
 	/**
 	 * Contains the variables that are bound in {@link QuantifiedFormula}s that are ancestors of this context's
@@ -104,9 +70,7 @@ public class Context {
 	private final Set<TermVariable> mBoundByAncestors;
 
 	public Context(final Script script) {
-		mCcTransformation = OPTION_CCTRANSFORMATION;
-		mCriticalConstraint = script.term("true");
-		mBoundByAncestors = Collections.emptySet();
+		this(PolyPoNeContext.of(script, script.term("true")), Collections.emptySet(), OPTION_CCTRANSFORMATION);
 	}
 
 	/**
@@ -115,14 +79,15 @@ public class Context {
 	 * constraint by true.
 	 */
 	public Context(final Script script, final Term criticalConstraint, final Set<TermVariable> boundByAncestors) {
-		this(transformInitialCriticalConstraint(script, Objects.requireNonNull(criticalConstraint),
-				OPTION_CCTRANSFORMATION), boundByAncestors, OPTION_CCTRANSFORMATION);
+		this(PolyPoNeContext.of(script, CriticalConstraintUtils.transformInitialCriticalConstraint(script,
+				Objects.requireNonNull(criticalConstraint), OPTION_CCTRANSFORMATION)), boundByAncestors,
+				OPTION_CCTRANSFORMATION);
 	}
 
 	/**
 	 * Context whose critical constraint was already transformed according to the {@link CcTransformation}.
 	 */
-	private Context(final Term criticalConstraint, final Set<TermVariable> boundByAncestors,
+	private Context(final PolyPoNeContext criticalConstraint, final Set<TermVariable> boundByAncestors,
 			final CcTransformation ccTransformation) {
 		mCcTransformation = ccTransformation;
 		Objects.requireNonNull(criticalConstraint);
@@ -131,15 +96,17 @@ public class Context {
 		mBoundByAncestors = boundByAncestors;
 	}
 
-	private static Term transformInitialCriticalConstraint(final Script script, final Term criticalConstraint,
-			final CcTransformation ccTransformation) {
-		if (ccTransformation == CcTransformation.OVERAPPROXIMATE_QUANTIFIERS) {
-			return QuantifierOverapproximator.apply(script, criticalConstraint);
-		}
-		return criticalConstraint;
+	/**
+	 * @return the critical constraint as a {@link Term}, the conjunction of the facts of {@link #getPolyPoNeContext()}
+	 */
+	public Term getCriticalConstraint() {
+		return mCriticalConstraint.toTerm();
 	}
 
-	public Term getCriticalConstraint() {
+	/**
+	 * @return the critical constraint as a {@link PolyPoNeContext}, e.g., for the PolyPac simplification
+	 */
+	public PolyPoNeContext getPolyPoNeContext() {
 		return mCriticalConstraint;
 	}
 
@@ -149,36 +116,48 @@ public class Context {
 
 	public Context constructChildContextForQuantifiedFormula(final Script script,
 			final Collection<TermVariable> quantifiedVars) {
+		final Set<TermVariable> freeVars = mCriticalConstraint.getFreeVars();
 		{
 			// Throw UnsupportedOperationException if there are different variables with same name.
-			final Set<TermVariable> all =
-					Stream.concat(Arrays.asList(mCriticalConstraint.getFreeVars()).stream(), quantifiedVars.stream())
-							.collect(Collectors.toSet());
+			final Set<TermVariable> all = new HashSet<>(freeVars);
+			all.addAll(quantifiedVars);
 			final String nameOfTwoDifferentVars = checkForDifferentVariablesWithSameName(all);
 			if (nameOfTwoDifferentVars != null) {
 				throw new UnsupportedOperationException(
 						"Different variables with same name: " + nameOfTwoDifferentVars);
 			}
 		}
-		final Term criticalConstraint = buildCriticalContraintForQuantifiedFormula(script, mCriticalConstraint,
-				quantifiedVars, mCcTransformation);
 		final Set<TermVariable> boundByAncestors = new HashSet<>(mBoundByAncestors);
 		boundByAncestors.addAll(quantifiedVars);
-		return new Context(criticalConstraint, boundByAncestors, mCcTransformation);
+		if (quantifiedVars.stream().noneMatch(freeVars::contains)) {
+			// No quantified variable occurs in the critical constraint, hence it is also the critical constraint of
+			// the subformula.
+			return new Context(mCriticalConstraint, boundByAncestors, mCcTransformation);
+		}
+		final Term criticalConstraint = CriticalConstraintUtils.buildCriticalContraintForQuantifiedFormula(script,
+				getCriticalConstraint(), quantifiedVars, mCcTransformation);
+		return new Context(PolyPoNeContext.of(script, criticalConstraint), boundByAncestors, mCcTransformation);
 	}
 
 	public Context constructChildContextForConDis(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final FunctionSymbol symb, final List<Term> allParams,
 			final int selectedParam) {
-		final Term criticalConstraint = buildCriticalConstraintForConDis(services, mgdScript, mCriticalConstraint, symb,
-				allParams, selectedParam, mCcTransformation);
-		return new Context(criticalConstraint, mBoundByAncestors, mCcTransformation);
+		final List<Term> otherParams = DataStructureUtils.copyAllButOne(allParams, selectedParam);
+		return constructChildContextForConDis(services, mgdScript, symb.getApplicationString(), otherParams);
 	}
 
 	public Context constructChildContextForConDis(final IUltimateServiceProvider services,
 			final ManagedScript mgdScript, final String connective, final List<Term> otherParams) {
-		final Term criticalConstraint = buildCriticalConstraintForConDis(services, mgdScript, mCriticalConstraint,
+		final List<Term> newConjuncts = CriticalConstraintUtils.buildNewConjunctsForConDis(services, mgdScript,
 				connective, otherParams, mCcTransformation);
+		assert mCcTransformation != CcTransformation.OVERAPPROXIMATE_QUANTIFIERS
+				|| newConjuncts.stream().allMatch(QuantifierUtils::isQuantifierFree) : "not overapproximated";
+		if (newConjuncts.isEmpty()) {
+			return this;
+		}
+		// The new conjuncts are already transformed, hence we add them as conjuncts.
+		final PolyPoNeContext criticalConstraint =
+				mCriticalConstraint.constructChildContextForConDis("and", newConjuncts, -1);
 		return new Context(criticalConstraint, mBoundByAncestors, mCcTransformation);
 	}
 
@@ -188,150 +167,6 @@ public class Context {
 	 */
 	public Context constructContextWithBoundByAncestors(final Set<TermVariable> boundByAncestors) {
 		return new Context(mCriticalConstraint, boundByAncestors, mCcTransformation);
-	}
-
-	/**
-	 * @param parentCriticalConstraint
-	 *            If ccTransformation is {@link CcTransformation#OVERAPPROXIMATE_QUANTIFIERS}, the critical constraint
-	 *            of the parent must not contain quantified formulas (which holds for the critical constraint of a
-	 *            {@link Context}).
-	 */
-	public static Term buildCriticalContraintForQuantifiedFormula(final Script script,
-			final Term parentCriticalConstraint, final Collection<TermVariable> boundVars,
-			final CcTransformation ccTransformation) {
-		final Term quantified =
-				SmtUtils.quantifier(script, QuantifiedFormula.EXISTS, boundVars, parentCriticalConstraint);
-		final Term result;
-		if (ccTransformation == CcTransformation.OVERAPPROXIMATE_QUANTIFIERS) {
-			assert QuantifierUtils.isQuantifierFree(parentCriticalConstraint) : "parent was not overapproximated";
-			// The only quantified formula is the one that we constructed here (if some boundVar occurs in the parent's
-			// critical constraint). We replace it by true.
-			result = (quantified instanceof QuantifiedFormula ? script.term("true") : quantified);
-		} else {
-			result = quantified;
-		}
-		return result;
-	}
-
-	/**
-	 * Keep only the conjuncts of the parentCriticalConstraint that do not contain any of the bound variables. We assume
-	 * that the parentCriticalConstraint is a conjunction of atoms.
-	 */
-	public static Term buildConjunctiveCriticalContraintForQuantifiedFormula(final Script script,
-			final Term parentCriticalConstraint, final List<TermVariable> boundVars) {
-		final Term[] conjuncts = SmtUtils.getConjuncts(parentCriticalConstraint);
-		final List<Term> resultConjuncts = new ArrayList<>();
-		for (final Term conjunct : conjuncts) {
-			assert SmtUtils.isAtomicFormula(conjunct) : "non-atom in critical constraint";
-			if (!Arrays.stream(conjunct.getFreeVars()).anyMatch(boundVars::contains)) {
-				resultConjuncts.add(conjunct);
-			}
-		}
-		return SmtUtils.and(script, resultConjuncts);
-	}
-
-	/**
-	 * @param parentCriticalConstraint
-	 *            If ccTransformation is {@link CcTransformation#OVERAPPROXIMATE_QUANTIFIERS}, the critical constraint
-	 *            of the parent must not contain quantified formulas (which holds for the critical constraint of a
-	 *            {@link Context}).
-	 */
-	public static Term buildCriticalConstraintForConDis(final IUltimateServiceProvider services,
-			final ManagedScript mgdScript, final Term parentCriticalConstraint, final FunctionSymbol symb,
-			final List<Term> allParams, final int selectedParam, final CcTransformation ccTransformation) {
-		final List<Term> otherParams = new ArrayList<>(allParams);
-		otherParams.remove(selectedParam);
-		return buildCriticalConstraintForConDis(services, mgdScript, parentCriticalConstraint,
-				symb.getApplicationString(), otherParams, ccTransformation);
-	}
-
-	private static Term buildCriticalConstraintForConDis(final IUltimateServiceProvider services,
-			final ManagedScript mgdScript, final Term parentCriticalConstraint, final String connective,
-			final List<Term> otherParams, final CcTransformation ccTransformation) {
-		final List<Term> ccConjuncts = new ArrayList<>(otherParams.size() + 1);
-		assert (ccTransformation != CcTransformation.OVERAPPROXIMATE_QUANTIFIERS
-				|| QuantifierUtils.isQuantifierFree(parentCriticalConstraint)) : "parent was not overapproximated";
-		ccConjuncts.add(parentCriticalConstraint);
-		if (connective.equals("and")) {
-			if (ccTransformation == CcTransformation.OVERAPPROXIMATE_QUANTIFIERS) {
-				for (final Term otherParam : otherParams) {
-					ccConjuncts.add(QuantifierOverapproximator.apply(mgdScript.getScript(), otherParam));
-				}
-			} else {
-				ccConjuncts.addAll(otherParams);
-			}
-		} else if (connective.equals("or")) {
-			for (final Term otherParam : otherParams) {
-				final Term otherParamNegated;
-				switch (ccTransformation) {
-				case NONE:
-					otherParamNegated = SmtUtils.not(mgdScript.getScript(), otherParam);
-					break;
-				case PUSH_DISJUNCTION_ONE_STEP:
-					assert !SmtUtils.isFunctionApplication(otherParam, "=>") : "Implication not allowed here";
-					if (SmtUtils.isFunctionApplication(otherParam, "or")) {
-						otherParamNegated = NnfTransformer.pushNot1StepInside(mgdScript.getScript(), otherParam,
-								QuantifierHandling.CRASH);
-					} else {
-						otherParamNegated = SmtUtils.not(mgdScript.getScript(), otherParam);
-					}
-					break;
-				case OVERAPPROXIMATE_QUANTIFIERS:
-					otherParamNegated = QuantifierOverapproximator.apply(mgdScript.getScript(),
-							new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP)
-									.transform(SmtUtils.not(mgdScript.getScript(), otherParam)));
-					break;
-				case TO_NNF:
-					otherParamNegated = new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP)
-							.transform(SmtUtils.not(mgdScript.getScript(), otherParam));
-					break;
-				default:
-					throw new AssertionError("unknown value " + ccTransformation);
-
-				}
-				ccConjuncts.add(otherParamNegated);
-			}
-		} else if (connective.equals("=")) {
-			// Do not add any conjuncts. Equalities do not contribute to the critical constraint.
-			// TODO 20210516 Matthias: Decide whether we really want to support non-NNF
-			// terms here.
-		} else {
-			throw new AssertionError("Supported: conjunction and disjunction. Got: " + connective);
-		}
-		return SmtUtils.and(mgdScript.getScript(), ccConjuncts);
-	}
-
-	public static Term buildConjunctiveCriticalConstraintForConDis(final IUltimateServiceProvider services,
-			final ManagedScript mgdScript, final Term parentCriticalConstraint, final FunctionSymbol symb,
-			final List<Term> allParams, final int selectedParam) {
-		final List<Term> otherParams = new ArrayList<>(allParams);
-		otherParams.remove(selectedParam);
-		return buildConjunctiveCriticalConstraintForConDis(services, mgdScript, parentCriticalConstraint, symb,
-				otherParams);
-	}
-
-	private static Term buildConjunctiveCriticalConstraintForConDis(final IUltimateServiceProvider services,
-			final ManagedScript mgdScript, final Term parentCriticalConstraint, final FunctionSymbol symb,
-			final List<Term> otherParams) {
-		Term result;
-		if (symb.getName().equals("and")) {
-			result = SmtUtils.and(mgdScript.getScript(),
-					otherParams.stream().filter(SmtUtils::isAtomicFormula).collect(Collectors.toList()));
-		} else if (symb.getName().equals("or")) {
-			final List<Term> otherParamsNegated = otherParams.stream().filter(SmtUtils::isAtomicFormula)
-					.map(x -> new NnfTransformer(mgdScript, services, QuantifierHandling.KEEP)
-							.transform(SmtUtils.not(mgdScript.getScript(), x)))
-					.collect(Collectors.toList());
-			result = SmtUtils.and(mgdScript.getScript(), otherParamsNegated);
-		} else if (symb.getName().equals("=")) {
-			// TODO 20210516 Matthias: Decide whether we really want to support non-NNF
-			// terms here.
-			result = mgdScript.getScript().term("true");
-		} else {
-			throw new AssertionError("only conjunction and disjunction are supported");
-		}
-		result = SmtUtils.and(mgdScript.getScript(), result, parentCriticalConstraint);
-		return result;
 	}
 
 	/**

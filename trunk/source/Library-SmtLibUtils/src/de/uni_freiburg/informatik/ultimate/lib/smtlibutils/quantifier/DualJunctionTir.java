@@ -43,6 +43,7 @@ import de.uni_freiburg.informatik.ultimate.core.lib.exceptions.ToolchainCanceled
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.PolyPacSimplificationTermWalker;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtSortUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.ExtendedSimplificationResult;
@@ -182,10 +183,10 @@ public class DualJunctionTir extends DualJunctionQuantifierElimination {
 								resultDualFiniteJuncts);
 						if (SIMPLIFYDDA_AFTER_DIV_INTRODUCTION
 								&& tirPossibility.getCostEstimation().getDifficulty() == Difficulty.NO_SIDE_ONE) {
-							final Term criticalConstraint =
-									inputEt.constructSubformulaContext(mScript).getCriticalConstraint();
-							final Term tmp2 = SmtUtils.simplify(mMgdScript, tmp1, criticalConstraint, mServices,
-									SimplificationTechnique.POLY_PAC);
+							final Context subformulaContext = inputEt.constructSubformulaContext(mScript);
+							final Term criticalConstraint = subformulaContext.getCriticalConstraint();
+							final Term tmp2 = PolyPacSimplificationTermWalker.simplify(mServices, mMgdScript,
+									subformulaContext.getPolyPoNeContext(), tmp1);
 							final ExtendedSimplificationResult tmp3 = SmtUtils.simplifyWithStatistics(mMgdScript, tmp2,
 									criticalConstraint, mServices, SimplificationTechnique.SIMPLIFY_DDA);
 							resultTerm = tmp3.getSimplifiedTerm();

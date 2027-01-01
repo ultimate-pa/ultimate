@@ -42,7 +42,7 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
  * hold. Unlike a critical constraint that is a {@link Term}, the facts are converted to {@link IPolynomialRelation}s
  * only once. The context of a child is a copy of the parent's context to which the siblings are added (see
  * {@link #constructChildContextForConDis}). A context must not be modified after it was used to construct a child
- * context or passed to a {@link PolyPoNeWithContext}.
+ * context, passed to a {@link PolyPoNeWithContext}, or after its term was computed (see {@link #toTerm()}).
  * <p>
  * Facts are stored like the parameters of a conjunction, hence they are fused, e.g., {@code x >= 0} and
  * {@code x != 0} become {@code x >= 1}. This matters: the fused fact may imply parameters that none of the original
@@ -58,6 +58,11 @@ import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
  * @author Matthias Heizmann (heizmann@informatik.uni-freiburg.de)
  */
 public final class PolyPoNeContext extends PolyPoNe {
+
+	/**
+	 * The conjunction of the facts, computed on demand (see {@link #toTerm()}). Afterwards, no facts must be added.
+	 */
+	private Term mTerm;
 
 	private PolyPoNeContext(final Script script) {
 		super(script);
@@ -145,10 +150,32 @@ public final class PolyPoNeContext extends PolyPoNe {
 	}
 
 	/**
-	 * @return the conjunction of the facts
+	 * @return the free variables of the facts. They include the free variables of {@link #toTerm()}.
+	 */
+	public Set<TermVariable> getFreeVars() {
+		final Set<TermVariable> result = new HashSet<>();
+		for (final IPolynomialRelation polyRel : getStoredPolyRels()) {
+			for (final AbstractGeneralizedAffineTerm<?> polynomial : getPolynomials(polyRel)) {
+				addFreeVars(polynomial, result);
+			}
+		}
+		for (final Term term : getStoredPositive()) {
+			result.addAll(Arrays.asList(term.getFreeVars()));
+		}
+		for (final Term term : getStoredNegative()) {
+			result.addAll(Arrays.asList(term.getFreeVars()));
+		}
+		return result;
+	}
+
+	/**
+	 * @return the conjunction of the facts. The term is computed only once, hence no facts must be added afterwards.
 	 */
 	public Term toTerm() {
-		return and();
+		if (mTerm == null) {
+			mTerm = and();
+		}
+		return mTerm;
 	}
 
 	/**
@@ -156,6 +183,9 @@ public final class PolyPoNeContext extends PolyPoNe {
 	 */
 	@Override
 	protected boolean addParam(final Term param, final boolean negate) {
+		if (mTerm != null) {
+			throw new IllegalStateException("Context must not be modified after its term was computed");
+		}
 		final Term unzipped = SmtUtils.unzipNot(param);
 		// The fact that we add is `core` if `positive` is true and `(not core)` otherwise.
 		final Term core;
@@ -189,13 +219,28 @@ public final class PolyPoNeContext extends PolyPoNe {
 	}
 
 	private static boolean containsSomeVar(final IPolynomialRelation polyRel, final Set<TermVariable> vars) {
+		return getPolynomials(polyRel).stream().anyMatch(x -> containsSomeVar(x, vars));
+	}
+
+	/**
+	 * @return the polynomials that contain the variables of the relation
+	 */
+	private static List<AbstractGeneralizedAffineTerm<?>> getPolynomials(final IPolynomialRelation polyRel) {
 		return switch (polyRel) {
-		case final PolynomialRelation rel -> containsSomeVar(rel.getPolynomialTerm(), vars);
-		case final BitvectorInequalityWithConstant rel -> containsSomeVar(rel.getLhs(), vars);
-		case final BitvectorInequalityWithoutConstant rel ->
-			containsSomeVar(rel.getLhs(), vars) || containsSomeVar(rel.getRhs(), vars);
+		case final PolynomialRelation rel -> List.of(rel.getPolynomialTerm());
+		case final BitvectorInequalityWithConstant rel -> List.of(rel.getLhs());
+		case final BitvectorInequalityWithoutConstant rel -> List.of(rel.getLhs(), rel.getRhs());
 		default -> throw new IllegalArgumentException("Unexpected value: " + polyRel);
 		};
+	}
+
+	private static <AVAR> void addFreeVars(final AbstractGeneralizedAffineTerm<AVAR> polynomial,
+			final Set<TermVariable> result) {
+		for (final AVAR abstractVar : polynomial.getAbstractVariable2Coefficient().keySet()) {
+			for (final Term freeVar : polynomial.getFreeVars(abstractVar)) {
+				result.add((TermVariable) freeVar);
+			}
+		}
 	}
 
 	private static <AVAR> boolean containsSomeVar(final AbstractGeneralizedAffineTerm<AVAR> polynomial,

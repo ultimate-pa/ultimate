@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.core.model.services.IUltimateServiceProvider;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.ManagedScript;
+import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.PolyPacSimplificationTermWalker;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.ExtendedSimplificationResult;
 import de.uni_freiburg.informatik.ultimate.lib.smtlibutils.SmtUtils.SimplificationTechnique;
@@ -49,6 +50,7 @@ import de.uni_freiburg.informatik.ultimate.logic.QuantifiedFormula;
 import de.uni_freiburg.informatik.ultimate.logic.Script;
 import de.uni_freiburg.informatik.ultimate.logic.Term;
 import de.uni_freiburg.informatik.ultimate.logic.TermVariable;
+import de.uni_freiburg.informatik.ultimate.smtinterpol.util.DAGSize;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
@@ -202,9 +204,9 @@ public final class QuantifierPusher {
 			final int rec = XnfScout.computeRecommendation(mgdScript.getScript(), et.getEliminatees(), dualFiniteParams,
 					et.getQuantifier());
 			if (rec != -1) {
-				final Term correspondingFinite = applyDistributivityAndPushOneStep(services, mgdScript,
-						et.getQuantifier(), et.getEliminatees(), et.getQuantifiedFormulaContext(), dualFiniteParams,
-						rec);
+				final Term correspondingFinite =
+						applyDistributivityAndPushOneStep(services, mgdScript, et.getQuantifier(), et.getEliminatees(),
+								et.getQuantifiedFormulaContext(), dualFiniteParams, rec);
 				return correspondingFinite;
 			}
 		}
@@ -222,8 +224,7 @@ public final class QuantifierPusher {
 					throw new AssertionError("Useless application of distibutivity, no eliminatee involved.");
 				}
 				final Term correspondingFinite = applyDistributivityAndPushOneStep(services, mgdScript,
-						et.getQuantifier(), et.getEliminatees(), et.getQuantifiedFormulaContext(), dualFiniteParams,
-						i);
+						et.getQuantifier(), et.getEliminatees(), et.getQuantifiedFormulaContext(), dualFiniteParams, i);
 				if (!evaluateSuccessOfDistributivityApplication) {
 					return correspondingFinite;
 				}
@@ -333,10 +334,9 @@ public final class QuantifierPusher {
 					: "Illegal modification of context";
 			// 20220807 Matthias: This simplification reduced the size of the formula in
 			// 32 of 191 regression tests.
-			final Term simplifiedTerm =
-					simplify(services, mgdScript, SimplificationOccasion.AFTER_ELIMINATION_TECHNIQUES,
-							SimplificationTechnique.POLY_PAC,
-							resultEt.constructSubformulaContext(mgdScript.getScript()), resultEt.getTerm());
+			final Term simplifiedTerm = simplify(services, mgdScript,
+					SimplificationOccasion.AFTER_ELIMINATION_TECHNIQUES, SimplificationTechnique.POLY_PAC,
+					resultEt.constructSubformulaContext(mgdScript.getScript()), resultEt.getTerm());
 			resultEt = resultEt.update(simplifiedTerm);
 			return resultEt.toTerm(mgdScript.getScript());
 		}
@@ -349,8 +349,8 @@ public final class QuantifierPusher {
 			final EliminationResult er = djqe.tryToEliminate(currentEt);
 			if (logger.isDebugEnabled()) {
 				final CondisDepthCode termCdc = CondisDepthCode.of(currentEt.getTerm());
-				final CondisDepthCode contextCdc = CondisDepthCode
-						.of(currentEt.getQuantifiedFormulaContext().getCriticalConstraint());
+				final CondisDepthCode contextCdc =
+						CondisDepthCode.of(currentEt.getQuantifiedFormulaContext().getCriticalConstraint());
 				if (er != null) {
 					final Set<TermVariable> eliminated = new HashSet<>(currentEt.getEliminatees());
 					eliminated.removeAll(er.getEliminationTask().getEliminatees());
@@ -466,6 +466,19 @@ public final class QuantifierPusher {
 	public static Term simplify(final IUltimateServiceProvider services, final ManagedScript mgdScript,
 			final SimplificationOccasion occasion, final SimplificationTechnique simplificationTechnique,
 			final Context context, final Term term) {
+		if (simplificationTechnique == SimplificationTechnique.POLY_PAC) {
+			// Pass the critical constraint as a PolyPoNeContext, its facts are already converted.
+			final Term result =
+					PolyPacSimplificationTermWalker.simplify(services, mgdScript, context.getPolyPoNeContext(), term);
+			final ILogger logger = services.getLoggingService().getLogger(QuantifierPusher.class);
+			if (logger.isDebugEnabled()) {
+				final CondisDepthCode termCdc = CondisDepthCode.of(term);
+				logger.info(String.format("Simplification %s via %s: tree size %s -> %s CDC code %s",
+						occasion.getLogString(), simplificationTechnique, new DAGSize().treesize(term),
+						new DAGSize().treesize(result), termCdc));
+			}
+			return result;
+		}
 		final ExtendedSimplificationResult esr = SmtUtils.simplifyWithStatistics(mgdScript, term,
 				context.getCriticalConstraint(), services, simplificationTechnique);
 		final ILogger logger = services.getLoggingService().getLogger(QuantifierPusher.class);
