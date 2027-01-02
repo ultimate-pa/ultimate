@@ -51,6 +51,7 @@ import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IAfaInte
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaIntersection.IntersectionState;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization;
 import de.uni_freiburg.informatik.ultimate.automata.afa.AfaNondeterminization.INondeterminizationStateFactory;
+import de.uni_freiburg.informatik.ultimate.automata.afa.BddBasedAntichainDfsBookkeeping;
 import de.uni_freiburg.informatik.ultimate.automata.afa.CachedAfa;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IAlternatingFiniteAutomaton;
 import de.uni_freiburg.informatik.ultimate.automata.afa.IndependenceAutomaton;
@@ -101,6 +102,7 @@ import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tr
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.IpAbStrategyModuleStraightlineAll;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.StrategyFactory;
 import de.uni_freiburg.informatik.ultimate.plugins.generator.traceabstraction.tracehandling.TaCheckAndRefinementPreferences;
+import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S> extends
@@ -286,11 +288,9 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 			final var intersection =
 					new AfaIntersection<>(mAbstraction, mReduction, new IAfaIntersectionStateFactory.Default<>());
 
-			// check the intersection for emptiness (naive emptiness test)
-			// TODO use an optimised emptiness check (possibly depending on settings), once it has been implemented
-			final var nondet =
-					new AfaNondeterminization<>(intersection, new INondeterminizationStateFactory.Default<>());
-			mCounterexample = checkEmptiness(nondet);
+			// check the intersection for emptiness
+			// mCounterexample = checkEmptinessNaive(intersection);
+			mCounterexample = checkEmptinessOptimized(intersection);
 			switchToReadonlyMode();
 
 			if (!REUSE_REDUCTION_BDD_CACHE) {
@@ -311,11 +311,35 @@ public class BiContextualCommutativityCegarLoop<L extends IIcfgTransition<?>, S>
 		return SmtUtils.isFalseLiteral(independenceState.state().getFormula());
 	}
 
-	private <Q> NestedRun<L, Q> checkEmptiness(final INwaOutgoingLetterAndTransitionProvider<L, Q> automaton)
+	private <Q> NestedRun<L, Set<Q>> checkEmptinessNaive(final IAlternatingFiniteAutomaton<L, Q> automaton)
 			throws AutomataOperationCanceledException {
-		final var visitor = new AcceptingRunSearchVisitor<L, Q>(automaton::isFinal);
-		DepthFirstTraversal.traverse(new AutomataLibraryServices(mServices), automaton,
-				new ConstantDfsOrder<L, Q>(Comparator.comparing(L::hashCode)), visitor);
+		// Turn the AFA into an NFA.
+		final var nondet = new AfaNondeterminization<>(automaton, new INondeterminizationStateFactory.Default<>());
+
+		// Check emptiness of the NFA.
+		final var visitor = new AcceptingRunSearchVisitor<L, Set<Q>>(nondet::isFinal);
+		DepthFirstTraversal.traverse(new AutomataLibraryServices(mServices), nondet,
+				new ConstantDfsOrder<L, Set<Q>>(Comparator.comparing(L::hashCode)), visitor);
+		return visitor.getAcceptingRun();
+	}
+
+	// TODO possibly encapsulate some of this functionality in an AFA-specialized DepthFirstTraversal variant
+	private <Q> NestedRun<L, Set<Q>> checkEmptinessOptimized(final IAlternatingFiniteAutomaton<L, Q> automaton)
+			throws AutomataOperationCanceledException {
+		final var nondet = new AfaNondeterminization<>(automaton, new INondeterminizationStateFactory.Default<>());
+		final var visitor = new AcceptingRunSearchVisitor<L, Set<Q>>(nondet::isFinal);
+
+		final var initial =
+				DataStructureUtils.getOnly(nondet.getInitialStates(), "There must only be one initial state");
+		if (initial.isPresent()) {
+			new DepthFirstTraversal<>(new AutomataLibraryServices(mServices), nondet,
+					new ConstantDfsOrder<>(Comparator.comparing(L::hashCode)), visitor, initial.get(),
+					new BddBasedAntichainDfsBookkeeping<>(new AutomataLibraryServices(mServices), automaton));
+		} else {
+			final var logger = mServices.getLoggingService().getLogger(DepthFirstTraversal.class);
+			logger.warn("Depth first traversal did not find any initial state. Returning directly.");
+		}
+
 		return visitor.getAcceptingRun();
 	}
 
