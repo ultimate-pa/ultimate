@@ -44,7 +44,7 @@ import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
  * @param <V>
  *            The type of nodes in the traversed graph
  */
-public class DfsBookkeeping<V> {
+public class DfsBookkeeping<L, V> implements IDfsBookkeeping<L, V> {
 	private final List<V> mStack = new ArrayList<>();
 
 	// Maps each visited node v to the outermost loop head reached from v, and its stack index.
@@ -53,41 +53,23 @@ public class DfsBookkeeping<V> {
 	// not be the case because v is in a loop.
 	private final Map<V, Pair<Integer, V>> mVisited2LoopHeadIndex = new HashMap<>();
 
-	/**
-	 * Determines if the given node has already been visited.
-	 */
+	@Override
 	public boolean isVisited(final V node) {
 		return mVisited2LoopHeadIndex.containsKey(node);
 	}
 
-	/**
-	 * Determines if the DFS has started, i.e., if any node has been visited so far.
-	 */
+	@Override
 	public boolean hasStarted() {
 		return !mVisited2LoopHeadIndex.isEmpty();
 	}
 
-	/**
-	 * Determines if the stack is empty.
-	 */
+	@Override
 	public boolean isStackEmpty() {
 		return mStack.isEmpty();
 	}
 
-	/**
-	 * Returns the index of the given node in the stack (the bottom element has index 0, the top element's index is the
-	 * biggest). Returns -1 if the node is not on the stack.
-	 */
-	public int stackIndexOf(final V node) {
-		return mStack.indexOf(node);
-	}
-
-	/**
-	 * Pushes the given node on the DFS stack.
-	 *
-	 * @return true if this is the first visit to the node, false otherwise.
-	 */
-	public boolean push(final V node) {
+	@Override
+	public boolean push(final V node, final L incomingLabel) {
 		final boolean visitedBefore = isVisited(node);
 		if (!visitedBefore) {
 			mVisited2LoopHeadIndex.put(node, null);
@@ -98,23 +80,16 @@ public class DfsBookkeeping<V> {
 		return !visitedBefore;
 	}
 
-	/**
-	 * Retrieves the top element of the DFS stack.
-	 */
+	@Override
 	public V peek() {
-		return mStack.get(mStack.size() - 1);
+		return mStack.getLast();
 	}
 
 	private V pop() {
-		return mStack.remove(mStack.size() - 1);
+		return mStack.removeLast();
 	}
 
-	/**
-	 * Backtracks the top node on the stack.
-	 *
-	 * @return true if the node is backtracked completely, i.e., all nodes reachable from it have been explored, and
-	 *         were not ignored because the node is part of a loop.
-	 */
+	@Override
 	public boolean backtrack() {
 		final V oldNode = pop();
 		assert isVisited(oldNode) : "stack node must have been visited";
@@ -141,7 +116,7 @@ public class DfsBookkeeping<V> {
 	 * Updates the stored loop head for a given node. I.e., if there is an existing loop head, the loop head deeper on
 	 * the stack is kept. If there is no existing loop head, sets the node's loop head to the given one.
 	 */
-	public void updateLoopHead(final V node, final Pair<Integer, V> newLoopHead) {
+	private void updateLoopHead(final V node, final Pair<Integer, V> newLoopHead) {
 		assert mStack.contains(node) : "loop head can only be updated for stack nodes";
 		assert isVisited(node) : "loop head can only be updated for visited nodes";
 		assert validLoopHead(newLoopHead) : "new loop head is invalid";
@@ -154,10 +129,17 @@ public class DfsBookkeeping<V> {
 		}
 	}
 
-	/**
-	 * When encountering an edge to a previously visited node, propagates loop head information from the successor node
-	 * of the edge back to the current node.
-	 */
+	@Override
+	public boolean updateLoopHeadOnStack(final V node, final V successorOnStack) {
+		final int stackIndex = mStack.indexOf(successorOnStack);
+		if (stackIndex == -1) {
+			return false;
+		}
+		updateLoopHead(node, new Pair<>(stackIndex, successorOnStack));
+		return true;
+	}
+
+	@Override
 	public void backPropagateLoopHead(final V current, final V successor) {
 		final Pair<Integer, V> loopHead = getStackedLoopHead(successor);
 		if (loopHead != null) {
@@ -165,6 +147,7 @@ public class DfsBookkeeping<V> {
 		}
 	}
 
+	@Override
 	public int getVisitedCount() {
 		return mVisited2LoopHeadIndex.size();
 	}

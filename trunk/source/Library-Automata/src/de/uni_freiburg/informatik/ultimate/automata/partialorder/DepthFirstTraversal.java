@@ -39,6 +39,7 @@ import de.uni_freiburg.informatik.ultimate.automata.nestedword.transitions.Outgo
 import de.uni_freiburg.informatik.ultimate.automata.partialorder.visitors.IDfsVisitor;
 import de.uni_freiburg.informatik.ultimate.core.model.services.ILogger;
 import de.uni_freiburg.informatik.ultimate.util.DfsBookkeeping;
+import de.uni_freiburg.informatik.ultimate.util.IDfsBookkeeping;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
@@ -63,7 +64,7 @@ public class DepthFirstTraversal<L, S> {
 	private final IDfsVisitor<L, S> mVisitor;
 
 	private final Deque<Pair<S, OutgoingInternalTransition<L, S>>> mWorklist = new ArrayDeque<>();
-	private final DfsBookkeeping<S> mDfs = new DfsBookkeeping<>();
+	private final IDfsBookkeeping<L, S> mDfs;
 
 	private int mIndentLevel = -1;
 
@@ -86,6 +87,14 @@ public class DepthFirstTraversal<L, S> {
 	public DepthFirstTraversal(final AutomataLibraryServices services,
 			final INwaOutgoingLetterAndTransitionProvider<L, S> operand, final IDfsOrder<L, S> order,
 			final IDfsVisitor<L, S> visitor, final S startingState) throws AutomataOperationCanceledException {
+		this(services, operand, order, visitor, startingState, new DfsBookkeeping<>());
+	}
+
+	// TODO make this non-public and provide a nicer interface via another class
+	public DepthFirstTraversal(final AutomataLibraryServices services,
+			final INwaOutgoingLetterAndTransitionProvider<L, S> operand, final IDfsOrder<L, S> order,
+			final IDfsVisitor<L, S> visitor, final S startingState, final IDfsBookkeeping<L, S> bookkeeping)
+			throws AutomataOperationCanceledException {
 		assert NestedWordAutomataUtils.isFiniteAutomaton(operand) : "DFS supports only finite automata";
 
 		mServices = services;
@@ -94,6 +103,7 @@ public class DepthFirstTraversal<L, S> {
 		mStartState = startingState;
 		mOrder = order;
 		mVisitor = visitor;
+		mDfs = bookkeeping;
 
 		traverse();
 
@@ -129,7 +139,7 @@ public class DepthFirstTraversal<L, S> {
 	}
 
 	private void traverse() throws AutomataOperationCanceledException {
-		final boolean abortImmediately = visitState(mStartState);
+		final boolean abortImmediately = visitState(mStartState, null);
 		if (abortImmediately) {
 			mLogger.debug(ABORT_MSG);
 			return;
@@ -160,18 +170,16 @@ public class DepthFirstTraversal<L, S> {
 				return;
 			}
 
-			final int stackIndex;
 			if (prune) {
 				debugIndent("-> visitor pruned transition");
 			} else if (!mDfs.isVisited(nextState)) {
-				final boolean abortNow = visitState(nextState);
+				final boolean abortNow = visitState(nextState, currentTransition.getLetter());
 				if (abortNow) {
 					mLogger.debug(ABORT_MSG);
 					return;
 				}
-			} else if ((stackIndex = mDfs.stackIndexOf(nextState)) != -1) {
+			} else if (mDfs.updateLoopHeadOnStack(currentState, nextState)) {
 				debugIndent("-> state is on stack -- do not unroll loop");
-				mDfs.updateLoopHead(currentState, new Pair<>(stackIndex, nextState));
 			} else {
 				debugIndent("-> state was visited before -- no re-exploration");
 				mDfs.backPropagateLoopHead(currentState, nextState);
@@ -209,7 +217,7 @@ public class DepthFirstTraversal<L, S> {
 		return mVisitor.isFinished();
 	}
 
-	private boolean visitState(final S state) {
+	private boolean visitState(final S state, final L incomingLabel) {
 		assert !mDfs.isVisited(state) : "must never re-visit state";
 		mIndentLevel++;
 		debugIndent("visiting state %s", state);
@@ -226,8 +234,8 @@ public class DepthFirstTraversal<L, S> {
 		if (mVisitor.isFinished()) {
 			return true;
 		}
-		mDfs.push(state);
-		if (mDfs.getVisitedCount() % 10_000 == 0) {
+		mDfs.push(state, incomingLabel);
+		if (mDfs.getVisitedCount() % 10 == 0) {
 			mLogger.warn("DepthFirstTraversal has seen %d states and continues...", mDfs.getVisitedCount());
 		}
 

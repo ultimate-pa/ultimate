@@ -62,7 +62,6 @@ import de.uni_freiburg.informatik.ultimate.logic.Script.LBool;
 import de.uni_freiburg.informatik.ultimate.util.DfsBookkeeping;
 import de.uni_freiburg.informatik.ultimate.util.HashUtils;
 import de.uni_freiburg.informatik.ultimate.util.datastructures.DataStructureUtils;
-import de.uni_freiburg.informatik.ultimate.util.datastructures.relation.Pair;
 
 /**
  *
@@ -353,7 +352,7 @@ public class IcfgUtils {
 		}
 
 		// Do a DFS search of the CFG.
-		final DfsBookkeeping<IcfgLocation> dfs = new DfsBookkeeping<>();
+		final DfsBookkeeping<Object, IcfgLocation> dfs = new DfsBookkeeping<>();
 		final LinkedList<IcfgLocation> worklist = new LinkedList<>();
 
 		worklist.add(sourceLoc);
@@ -369,7 +368,7 @@ public class IcfgUtils {
 				canReach = knownCanReach == LBool.SAT || canReach != LBool.UNKNOWN ? knownCanReach : canReach;
 
 				worklist.removeLast();
-				dfs.push(currentLoc);
+				dfs.push(currentLoc, null);
 				dfs.backtrack();
 				continue;
 			}
@@ -399,7 +398,7 @@ public class IcfgUtils {
 			}
 
 			// Visit location.
-			dfs.push(currentLoc);
+			dfs.push(currentLoc, null);
 
 			final List<IcfgEdge> outgoing = currentLoc.getOutgoingEdges();
 			final List<IcfgLocation> successors = new ArrayList<>(outgoing.size());
@@ -421,13 +420,12 @@ public class IcfgUtils {
 				if (!dfs.isVisited(succ)) {
 					// If the successor has not been visited before, explore it now.
 					successors.add(succ);
-				} else if ((stackIndex = dfs.stackIndexOf(succ)) != -1) {
+				} else if (dfs.updateLoopHeadOnStack(currentLoc, succ)) {
 					// If the edge leads back to the stack, reachability is unknown until succ (or an even earlier loop
 					// head) is backtracked. To avoid infinite looping, we do not explore succ.
 					assert getCachedResult.apply(succ) == LBool.UNKNOWN
 							: "Loop heads on stack must have UNKNOWN status";
 					canReach = LBool.UNKNOWN;
-					dfs.updateLoopHead(currentLoc, new Pair<>(stackIndex, succ));
 				} else {
 					// If the successor has been visited before, but is not on the stack, then we know its reachability
 					// is either UNSAT or UNKNOWN.
