@@ -38,6 +38,7 @@ import java.util.stream.StreamSupport;
 
 import com.github.javabdd.BDD;
 import com.github.javabdd.BDDFactory;
+import com.github.javabdd.BDDVarSet;
 import com.github.javabdd.JFactory;
 
 /**
@@ -61,6 +62,14 @@ public class BddFactory<V> {
 	public static <V> BddFactory<V> create() {
 		final var manager = JFactory.init(1000, 50); // TODO are these values good?
 		return new BddFactory<>(manager, new SimpleBddSignature<>(manager));
+	}
+
+	public IBddSignature<V> getSignature() {
+		return mSignature;
+	}
+
+	public BDDFactory getManager() {
+		return mManager;
 	}
 
 	public BDD variable(final V variable) {
@@ -129,5 +138,33 @@ public class BddFactory<V> {
 
 	public <W> BddFactory<W> withRenaming(final Function<W, V> renamer) {
 		return new BddFactory<>(mManager, new RenamingBddSignature<>(mSignature, renamer));
+	}
+
+	public BDDVarSet emptySet() {
+		return mManager.emptySet();
+	}
+
+	public static boolean isPositive(final BDD bdd) {
+		if (bdd.isOne() || bdd.isZero()) {
+			return true;
+		}
+
+		final var low = bdd.low();
+		final var high = bdd.high();
+		try {
+			return entails(low, high) && isPositive(low) && isPositive(high);
+		} finally {
+			low.free();
+			high.free();
+		}
+	}
+
+	public static boolean entails(final BDD assumption, final BDD consequence) {
+		final var impBDD = assumption.imp(consequence);
+		try {
+			return impBDD.isOne();
+		} finally {
+			impBDD.free();
+		}
 	}
 }
